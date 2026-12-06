@@ -4,219 +4,13 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 2,
- "changelog": "Sample fleet now 151 points: one squadron of 4 Lancers and two squadrons of 3 Pickets.",
+ "pack_version": 3,
+ "changelog": "Expanded roster: 28 new classes, from the Outrider corvette to the Monarch superdreadnought and Dominion super carrier, including carriers, stealth ships, recon, electronic warfare, tender, interdictor, artillery, assault and command ships. Existing ships and the sample fleet are unchanged.",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.2",
- "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 151-point sample fleet from the Fleet Manual.",
+ "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. The full Directorate roster of 34 classes, from corvettes to the Colossus titan, with the 151-point sample fleet from the Fleet Manual.",
  "designs": [
-  {
-   "id": "official-sovereign",
-   "name": "Sovereign",
-   "faction": "Meridian Directorate",
-   "type": "Battleship",
-   "mass": 64,
-   "hull": {
-    "S": 13,
-    "A": 5,
-    "prow": false,
-    "Sh": 1,
-    "E": 2,
-    "fcx": 0,
-    "agile": false,
-    "pd": 6,
-    "weapons": [
-     {
-      "type": "massdriver",
-      "af": 16,
-      "spinal": "spinal",
-      "arcs": []
-     },
-     {
-      "type": "beam",
-      "af": 16,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
-     },
-     {
-      "type": "beam",
-      "af": 8,
-      "spinal": "none",
-      "arcs": [
-       "fore"
-      ]
-     }
-    ],
-    "craft": [],
-    "sys": {},
-    "marines": 0
-   },
-   "tech": 0,
-   "notes": "",
-   "sectioned": false
-  },
-  {
-   "id": "official-bastion",
-   "name": "Bastion",
-   "faction": "Meridian Directorate",
-   "type": "Heavy cruiser",
-   "mass": 36,
-   "hull": {
-    "S": 8,
-    "A": 5,
-    "prow": false,
-    "Sh": 1,
-    "E": 3,
-    "fcx": 0,
-    "agile": false,
-    "pd": 4,
-    "weapons": [
-     {
-      "type": "massdriver",
-      "af": 12,
-      "spinal": "spinal",
-      "arcs": []
-     },
-     {
-      "type": "beam",
-      "af": 7,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
-     }
-    ],
-    "craft": [],
-    "sys": {},
-    "marines": 0
-   },
-   "tech": 0,
-   "notes": "",
-   "sectioned": false
-  },
-  {
-   "id": "official-warden",
-   "name": "Warden",
-   "faction": "Meridian Directorate",
-   "type": "Light cruiser",
-   "mass": 24,
-   "hull": {
-    "S": 6,
-    "A": 5,
-    "prow": false,
-    "Sh": 0,
-    "E": 3,
-    "fcx": 0,
-    "agile": false,
-    "pd": 3,
-    "weapons": [
-     {
-      "type": "beam",
-      "af": 8,
-      "spinal": "none",
-      "arcs": [
-       "fore"
-      ]
-     },
-     {
-      "type": "beam",
-      "af": 6,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
-     }
-    ],
-    "craft": [],
-    "sys": {},
-    "marines": 0
-   },
-   "tech": 0,
-   "notes": "",
-   "sectioned": false
-  },
-  {
-   "id": "official-lancer",
-   "name": "Lancer",
-   "faction": "Meridian Directorate",
-   "type": "Destroyer",
-   "mass": 16,
-   "squad": 3,
-   "hull": {
-    "S": 5,
-    "A": 4,
-    "prow": false,
-    "Sh": 0,
-    "E": 4,
-    "fcx": 0,
-    "agile": false,
-    "pd": 2,
-    "weapons": [
-     {
-      "type": "torpedo",
-      "af": 6,
-      "spinal": "spinal",
-      "arcs": []
-     },
-     {
-      "type": "beam",
-      "af": 4,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
-     }
-    ],
-    "craft": [],
-    "sys": {},
-    "marines": 0
-   },
-   "tech": 0,
-   "notes": "",
-   "sectioned": false
-  },
-  {
-   "id": "official-picket",
-   "name": "Picket",
-   "faction": "Meridian Directorate",
-   "type": "Frigate",
-   "mass": 8,
-   "squad": 4,
-   "hull": {
-    "S": 3,
-    "A": 4,
-    "prow": false,
-    "Sh": 0,
-    "E": 5,
-    "fcx": 0,
-    "agile": false,
-    "pd": 2,
-    "weapons": [
-     {
-      "type": "beam",
-      "af": 4,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
-     }
-    ],
-    "craft": [],
-    "sys": {},
-    "marines": 0
-   },
-   "tech": 0,
-   "notes": "",
-   "sectioned": false
-  },
   {
    "id": "official-colossus",
    "name": "Colossus",
@@ -356,6 +150,1586 @@
    },
    "tech": 0,
    "notes": ""
+  },
+  {
+   "id": "official-dominion",
+   "name": "Dominion",
+   "faction": "Meridian Directorate",
+   "type": "Super carrier",
+   "mass": 112,
+   "hull": {
+    "S": 22,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Super carrier. Ten bays on a superdreadnought hull, with catapults and rearming decks.",
+   "sectioned": false
+  },
+  {
+   "id": "official-monarch",
+   "name": "Monarch",
+   "faction": "Meridian Directorate",
+   "type": "Superdreadnought",
+   "mass": 110,
+   "hull": {
+    "S": 22,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 24,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 26,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "torpedo",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Superdreadnought. The heaviest line ship below a titan: the largest mass driver below a titan and broadside torpedoes.",
+   "sectioned": false
+  },
+  {
+   "id": "official-castellan",
+   "name": "Castellan",
+   "faction": "Meridian Directorate",
+   "type": "Dreadnought",
+   "mass": 84,
+   "hull": {
+    "S": 17,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 22,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 20,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Dreadnought. A larger Sovereign: heavier mass driver, heavier broadsides.",
+   "sectioned": false
+  },
+  {
+   "id": "official-garrison",
+   "name": "Garrison",
+   "faction": "Meridian Directorate",
+   "type": "Fleet carrier",
+   "mass": 66,
+   "hull": {
+    "S": 14,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 4,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Fleet carrier. Six bays and launch catapults on a battleship hull.",
+   "sectioned": false
+  },
+  {
+   "id": "official-sovereign",
+   "name": "Sovereign",
+   "faction": "Meridian Directorate",
+   "type": "Battleship",
+   "mass": 64,
+   "hull": {
+    "S": 13,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 16,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 16,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-regent",
+   "name": "Regent",
+   "faction": "Meridian Directorate",
+   "type": "Command ship",
+   "mass": 60,
+   "hull": {
+    "S": 12,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 12,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "fdc": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Command ship. A flag bridge, fire-direction centre and long-range sensors direct the whole battle line.",
+   "sectioned": false
+  },
+  {
+   "id": "official-eclipse",
+   "name": "Eclipse",
+   "faction": "Meridian Directorate",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "hull": {
+    "S": 13,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 14,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 14,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth battleship. A capital that starts the battle running dark and opens fire unseen.",
+   "sectioned": false
+  },
+  {
+   "id": "official-gauntlet",
+   "name": "Gauntlet",
+   "faction": "Meridian Directorate",
+   "type": "Strike carrier",
+   "mass": 50,
+   "hull": {
+    "S": 11,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "rearm": true,
+     "catapults": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Strike carrier. A heavy anti-ship wing with torpedo bombers and rearming decks.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vanguard",
+   "name": "Vanguard",
+   "faction": "Meridian Directorate",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "hull": {
+    "S": 11,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 14,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Battlecruiser. A mass-driver capital fast enough to lead the line or answer a flanking move.",
+   "sectioned": false
+  },
+  {
+   "id": "official-barbican",
+   "name": "Barbican",
+   "faction": "Meridian Directorate",
+   "type": "Light carrier",
+   "mass": 38,
+   "hull": {
+    "S": 9,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Light carrier. A balanced three-bay wing on a heavy cruiser hull.",
+   "sectioned": false
+  },
+  {
+   "id": "official-trebuchet",
+   "name": "Trebuchet",
+   "faction": "Meridian Directorate",
+   "type": "Artillery ship",
+   "mass": 38,
+   "hull": {
+    "S": 9,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 2,
+    "fcx": 1,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "siege",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Artillery ship. Siege cannons and long-range sensors shell the enemy from 60\" before the line closes.",
+   "sectioned": false
+  },
+  {
+   "id": "official-bastion",
+   "name": "Bastion",
+   "faction": "Meridian Directorate",
+   "type": "Heavy cruiser",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 12,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-portcullis",
+   "name": "Portcullis",
+   "faction": "Meridian Directorate",
+   "type": "Interdictor",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "interdictor",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "interdictor": true,
+     "tractor": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Interdictor. Its interdiction field stops jumps in or out, and gravity-net gunships and a tractor beam pin ships in place.",
+   "sectioned": false
+  },
+  {
+   "id": "official-escalade",
+   "name": "Escalade",
+   "faction": "Meridian Directorate",
+   "type": "Assault ship",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 2,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Assault ship. Marines, boarding torpedoes and assault boats for taking ships and stations intact.",
+   "sectioned": false
+  },
+  {
+   "id": "official-steward",
+   "name": "Steward",
+   "faction": "Meridian Directorate",
+   "type": "Fleet tender",
+   "mass": 30,
+   "hull": {
+    "S": 7,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "tender": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Fleet replenishment tender. Repairs ships alongside and sends repair shuttles to the line.",
+   "sectioned": false
+  },
+  {
+   "id": "official-rampart",
+   "name": "Rampart",
+   "faction": "Meridian Directorate",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 4,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort cruiser. Its area shield projector raises the shields of the battle line around it.",
+   "sectioned": false
+  },
+  {
+   "id": "official-veil",
+   "name": "Veil",
+   "faction": "Meridian Directorate",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "sfp": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Electronic warfare cruiser. A stealth field projector and an EW flight hide and protect the ships around it.",
+   "sectioned": false
+  },
+  {
+   "id": "official-umbra",
+   "name": "Umbra",
+   "faction": "Meridian Directorate",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 8,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth cruiser. Runs dark to a firing position, then opens with a heavy torpedo spread.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vigil",
+   "name": "Vigil",
+   "faction": "Meridian Directorate",
+   "type": "Escort carrier",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 2,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort carrier. Two bays of interceptors and fighters to cover the line from enemy strike craft.",
+   "sectioned": false
+  },
+  {
+   "id": "official-warden",
+   "name": "Warden",
+   "faction": "Meridian Directorate",
+   "type": "Light cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-marshal",
+   "name": "Marshal",
+   "faction": "Meridian Directorate",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol cruiser. Faster than the line cruisers and well equipped with sensors for independent patrols.",
+   "sectioned": false
+  },
+  {
+   "id": "official-lancer",
+   "name": "Lancer",
+   "faction": "Meridian Directorate",
+   "type": "Destroyer",
+   "mass": 16,
+   "squad": 3,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 6,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-herald",
+   "name": "Herald",
+   "faction": "Meridian Directorate",
+   "type": "Recon ship",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "light",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Recon ship. Sensors and a recon flight find targets for the long guns; pairs well with the Trebuchet.",
+   "sectioned": false
+  },
+  {
+   "id": "official-halberd",
+   "name": "Halberd",
+   "faction": "Meridian Directorate",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 5,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy destroyer. A gun destroyer with a spinal mass driver; it holds the line where the Lancers guard the flanks.",
+   "sectioned": false
+  },
+  {
+   "id": "official-javelin",
+   "name": "Javelin",
+   "faction": "Meridian Directorate",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "missile",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Missile destroyer. Broadside launchers add long-range salvos to the opening exchange.",
+   "sectioned": false
+  },
+  {
+   "id": "official-shroud",
+   "name": "Shroud",
+   "faction": "Meridian Directorate",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth destroyer. A dark-running torpedo destroyer for ambushes and flank attacks.",
+   "sectioned": false
+  },
+  {
+   "id": "official-sentry",
+   "name": "Sentry",
+   "faction": "Meridian Directorate",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol frigate. Long-range sensors make it the Directorate's answer to stealth raiders.",
+   "sectioned": false
+  },
+  {
+   "id": "official-ward",
+   "name": "Ward",
+   "faction": "Meridian Directorate",
+   "type": "Escort frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "decoy": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort frigate. Point defence, flak and decoys; it rides close to the cruisers and thins out salvos and strike craft.",
+   "sectioned": false
+  },
+  {
+   "id": "official-pike",
+   "name": "Pike",
+   "faction": "Meridian Directorate",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy frigate. A frigate built like a line ship: armour 5 and a small spinal mass driver.",
+   "sectioned": false
+  },
+  {
+   "id": "official-picket",
+   "name": "Picket",
+   "faction": "Meridian Directorate",
+   "type": "Frigate",
+   "mass": 8,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-shade",
+   "name": "Shade",
+   "faction": "Meridian Directorate",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth frigate. Starts running dark and closes for a torpedo shot on an exposed flank.",
+   "sectioned": false
+  },
+  {
+   "id": "official-outrider",
+   "name": "Outrider",
+   "faction": "Meridian Directorate",
+   "type": "Corvette",
+   "mass": 6,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Line corvette. The cheapest hull in the Directorate: it fills out escort screens and soaks fire for the line.",
+   "sectioned": false
+  },
+  {
+   "id": "official-dirk",
+   "name": "Dirk",
+   "faction": "Meridian Directorate",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Torpedo boat. A single spinal tube on the smallest plated hull; packs of four run in behind the Lancers.",
+   "sectioned": false
   }
  ],
  "fleets": [
