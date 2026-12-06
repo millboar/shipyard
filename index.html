@@ -201,9 +201,10 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .rt td.c,.rt th.c{text-align:center}
 .rt tr.tot td{background:#E6E6E6;font-weight:800;border-top:1.5px solid #111111}
 .rt .w{font-size:10.5px;color:#4A4A4A}
-.vpb{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.vpb{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.vps{display:flex;flex-direction:column;align-items:center}
 .vpb i{display:block;width:13px;height:13px;border:1.5px solid #111111}
-.vpv{display:block;font-size:10px;font-weight:700;color:#4A4A4A;margin-bottom:2px}
+.vpv{display:block;font-size:10.5px;font-weight:700;color:#111111;margin-bottom:2px;font-variant-numeric:tabular-nums}
 .pnote{font-size:11.5px;color:#2A2A2A;line-height:1.45}
 .objbox{border:1.5px solid #111111;display:grid;grid-template-columns:1fr 1fr 1fr}
 .objbox div{padding:8px 10px;border-right:1px solid #BBBBBB;height:66px;position:relative}
@@ -1802,24 +1803,30 @@ function printFleet(f) {
     }
   }
   if (ui.popts.vp) {
-    const fmtv = x => (Math.round(x * 100) / 100).toString();
-    const per = 20;
-    for (let s = 0; s < units.length; s += per) {
+    /* Whole-number VP: squadron ships split the points with the first ships 1 higher; half values round up. */
+    const split = (p, n) => { const b = Math.floor(p / n), x = p - b * n; return Array.from({ length: n }, (_, k) => b + (k < x ? 1 : 0)); };
+    const half = v => Math.ceil(v / 2);
+    const share = pct => Math.floor(f.limit * pct / 100 + 0.5);
+    /* Up to 18 units a page; the notes need the lower part of a page, so the last page holds at most 8 units. */
+    const chunks = [];
+    for (let s = 0; s < units.length; s += 18) chunks.push(units.slice(s, s + 18));
+    if (chunks[chunks.length - 1].length > 8) chunks.push([]);
+    chunks.forEach((chunk, ci) => {
       let rows = '';
-      for (const { u, d } of units.slice(s, s + per)) {
+      for (const { u, d } of chunk) {
         const p = unitPts(u), n = u.n || 1, r = B.analyse(d, u.n);
-        const each = p / n, boxes = '<i></i>'.repeat(n);
-        const cell = v => `<td class="c"><span class="vpv">${fmtv(v)}${n > 1 ? ' each' : ''}</span><div class="vpb">${boxes}</div></td>`;
-        rows += `<tr><td><b>${esc(d.name)}</b><div class="w">${esc(d.type || r.cls.name)}${n > 1 ? `, ${n} ships` : ''}</div></td><td class="r">${p}</td>${cell(each)}${cell(each / 2)}${cell(each / 2)}<td></td></tr>`;
+        const vals = split(p, n);
+        const cell = fn => `<td class="c"><div class="vpb">${vals.map(v => `<span class="vps"><span class="vpv">${fn(v)}</span><i></i></span>`).join('')}</div></td>`;
+        rows += `<tr><td><b>${esc(d.name)}</b><div class="w">${esc(d.type || r.cls.name)}${n > 1 ? `, ${n} ships` : ''}</div></td><td class="r">${p}</td>${cell(v => v)}${cell(half)}${cell(half)}<td></td></tr>`;
       }
-      const last = s + per >= units.length;
+      const last = ci === chunks.length - 1;
       pages.push(`<div class="flow"><div class="ph1">Victory points tracker</div>${meta([['Fleet', f.name], ['Player', f.player], ['Opponent', ''], ['Scenario', ''], ['Game size', f.limit + ' pts']])}
-        <table class="rt"><thead><tr><th>Unit</th><th class="r">Pts</th><th class="c">Destroyed or captured<br>(full)</th><th class="c">Crippled<br>(half)</th><th class="c">Withdrawn<br>(half)</th><th class="r" style="width:84px">VP given away</th></tr></thead><tbody>${rows}${last ? `<tr class="tot"><td colspan="5">Total VP given away to the enemy</td><td></td></tr>` : ''}</tbody></table>
-        ${last ? `<p class="pnote">Tick a box for each ship lost. Crippled means at least half its structure lost but still on the table. Withdrawn means it left the table or failed a morale test. Escort squadrons score ship by ship.</p>
-        <div class="lab" style="color:#111111">Scenario objectives scored</div><div class="objl">${'<div><span style="border:none"></span><span></span></div>'.repeat(4)}</div>
-        <div class="objbox"><div><span>Your objectives VP</span></div><div><span>VP from enemy losses (their sheet)</span></div><div><span>Your total VP</span></div></div>
-        <p class="pnote">The higher total wins. A difference of less than ${fmtv(f.limit * 0.1)} VP (10% of the game size) is a draw.</p>` : ''}</div>`);
-    }
+        <table class="rt"><thead><tr><th>Unit</th><th class="r">Pts</th><th class="c">Destroyed or captured<br>(full)</th><th class="c">Crippled<br>(half, rounded up)</th><th class="c">Withdrawn<br>(half, rounded up)</th><th class="r" style="width:84px">VP given away</th></tr></thead><tbody>${rows}${last ? `<tr class="tot"><td colspan="5">Total VP given away to the enemy</td><td></td></tr>` : ''}</tbody></table>
+        ${last ? `<p class="pnote">Tick the box under each ship lost; the number above it is the VP it gives away. Crippled: half its structure or every weapons box lost, still on the table. Withdrawn: left the table or failed a morale test. Escape pods: 75% of full value, rounded to the nearest point.</p>
+        <div class="lab" style="color:#111111">Scenario objectives scored <span style="font-weight:600;color:#4A4A4A;letter-spacing:0.04em">(${f.limit}-point game: 5% = ${share(5)} VP, 10% = ${share(10)} VP, 25% = ${share(25)} VP)</span></div><div class="objl">${'<div><span style="border:none"></span><span></span></div>'.repeat(3)}</div>
+        <div class="objbox"><div><span>Your objectives VP</span></div><div><span>VP from enemy losses</span></div><div><span>Your total VP</span></div></div>
+        <p class="pnote">The higher total wins. A difference of less than ${share(10)} VP (10% of the game size) is a draw.</p>` : ''}</div>`);
+    });
   }
   ui.print = { title: f.name, pages }; ui.back = 'fleets'; nav('print');
 }
