@@ -30,9 +30,10 @@ const BFC = (() => {
     if (type === 'mine') return [{ band: 'AF', mult: 1, reach: 'Drop' }];
     if (type === 'flak' || type === 'pd') return [{ band: 'S', mult: 3, reach: '6"' }];
     if (type === 'plasma') return [{ band: 'S', mult: 6, reach: '12"' }, { band: 'M', mult: 2, reach: '18"' }];
-    if (type === 'siege') return [{ band: 'M', mult: 2, reach: '18-24"' }, { band: 'L', mult: 2, reach: '60"' }];
-    if (type === 'torpedo') return [{ band: 'S', mult: 3, reach: '12"' }, { band: 'M', mult: 3, reach: '24"' }, { band: 'L', mult: 3, reach: '30"' }];
-    if (type === 'swarm') return [{ band: 'S', mult: 3, reach: '12"' }, { band: 'M', mult: 3, reach: '18"' }];
+    /* Same multiplier at every range: one row, marked All. */
+    if (type === 'siege') return [{ band: 'All', mult: 2, reach: '18-60"' }];
+    if (type === 'torpedo') return [{ band: 'All', mult: 3, reach: '30"' }];
+    if (type === 'swarm') return [{ band: 'All', mult: 3, reach: '18"' }];
     const R = parseInt(W.range, 10), out = [];
     const std = { S: 3, M: 2, L: 1 };
     let lo = 0;

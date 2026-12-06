@@ -44,22 +44,25 @@ const SSD = (() => {
   }
   const strip = cells => `<div class="sd-strip" style="grid-template-columns:${cells.map(([a]) => a.length > 16 ? '1.45fr' : '1fr').join(' ')}">${cells.map(([a, b]) => `<div class="sd-cell"><div class="sd-l">${a}</div><div class="sd-v">${b}</div></div>`).join('')}</div>`;
 
+  /* One-line reminders of each weapon's special rules, printed under its name. */
+  const BRIEF = {
+    beam: '', kinetic: 'Shields -1', massdriver: 'Ignores shields; agile, fast x2', lance: 'Armour -1; higher die is hull',
+    plasma: '', scatter: 'Escort, fast bonuses don\'t count', ion: 'Shields -1; adds ion marker',
+    disruptor: 'Hull die hits weapons instead', graviton: 'Damage pushes 2" or turns 45°', thermal: 'Hull die 5 or 6 starts a fire',
+    siege: 'Blast 2"; never combines fire', torpedo: 'Reload; never combines fire', swarm: 'Point defence at half; reload',
+    missile: 'Salvo next turn; ignores shields', smart: 'Salvo; only decoys intercept', nuclear: 'One shot; double AF; blast 2"',
+    mine: 'Drops mines; up to 3 at once', flak: 'Intercepts within 6"; not ships', pd: 'Intercepts; no fire control',
+  };
   function weaponRows(h, mult) {
     const rows = h.groups.map(g => {
       let sub = g.mount.label;
       const charged = g.mount.key === 'charged';
       if (charged) sub += ' · fires alternate turns';
-      if (g.type === 'torpedo') sub += ' · reload';
-      if (g.type === 'nuclear') sub += ' · one shot, x2 AF';
-      if (g.type === 'smart') sub += ' · homing';
-      if (g.type === 'missile') sub += ' · salvo';
-      if (g.type === 'flak') sub = 'All round · barrage';
-      if (g.type === 'swarm') sub += ' · reload';
-      if (g.type === 'mine') sub = 'Astern · up to 3 mines';
-      if (g.type === 'siege') sub += ' · blast';
-      return { name: g.W.name, sub, glyph: g.mount.glyph, bands: B.bands(g.type), af: g.af * mult, k: charged ? 2 : 1, oneShot: g.type === 'nuclear' };
+      if (g.type === 'flak') sub = 'All round';
+      if (g.type === 'mine') sub = 'Astern';
+      return { name: g.W.name, sub, rule: BRIEF[g.type] || '', glyph: g.mount.glyph, bands: B.bands(g.type), af: g.af * mult, k: charged ? 2 : 1, oneShot: g.type === 'nuclear' };
     });
-    if (h.pd) rows.push({ name: 'Point defence', sub: 'Intercepts ordnance', glyph: { arcs: B.ARCS }, bands: B.bands('pd'), af: h.pd * mult, k: 1 });
+    if (h.pd) rows.push({ name: 'Point defence', sub: 'All round', rule: BRIEF.pd, glyph: { arcs: B.ARCS }, bands: B.bands('pd'), af: h.pd * mult, k: 1 });
     return rows;
   }
   /* The weapons track; split into bands when there are too many columns for the page. */
@@ -70,7 +73,7 @@ const SSD = (() => {
     let out = '';
     for (let b = 0; b < bands; b++) {
       const cols = []; for (let i = b * per; i < Math.min(S, (b + 1) * per); i++) cols.push(i);
-      const tmpl = `${labelW}px 36px 58px repeat(${per},minmax(0,1fr))`;
+      const tmpl = `${labelW}px 36px 66px repeat(${per},minmax(0,1fr))`;
       const pad = per - cols.length;
       const fill = n => '<span></span>'.repeat(n);
       out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
@@ -79,10 +82,10 @@ const SSD = (() => {
       for (const r of rows) {
         const n = r.bands.length;
         const sp = `grid-row:span ${n};height:auto;align-self:stretch`;
-        out += `<span class="sd-wn sd-wg" style="${sp}"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span></span>` +
+        out += `<span class="sd-wn sd-wg" style="${sp}"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span>${r.rule ? `<span class="sd-wrule">${esc(r.rule)}</span>` : ''}</span>` +
           `<span class="sd-wg sd-gl" style="${sp}">${glyph(r.glyph, compact ? 18 : 24)}</span>`;
         r.bands.forEach((bd, j) => {
-          const cls = `sd-bd${n === 1 ? ' sd-b1' : ''}${j === n - 1 ? ' sd-blast' : ''}`;
+          const cls = `sd-bd${n === 1 ? (r.rule ? ' sd-b1 sd-b1r' : ' sd-b1') : ''}${j === n - 1 ? ' sd-blast' : ''}`;
           const t = B.firepower(S, r.af, bd.mult * r.k);
           out += `<span class="sd-band ${cls}"><b>${bd.band}</b><span>${esc(bd.reach)}</span></span>` +
             cols.map(i => `<span class="sd-af ${cls}">${t[i]}</span>`).join('') + `<span class="${cls}"></span>`.repeat(pad);
@@ -212,6 +215,8 @@ const SSD = (() => {
 .sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
 .sd-tbl > span.sd-bd{height:20px;border-bottom:1px solid #EEEEEE}
 .sd-tbl > span.sd-b1{height:30px}
+.sd-tbl > span.sd-b1r{height:40px}
+.sd-wrule{display:block;font-size:10px;font-weight:600;color:#111111;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sd-tbl > span.sd-blast,.sd-tbl > span.sd-wg{border-bottom:1px solid #AAAAAA}
 .sd-gl{justify-content:center}
 .sd-band{gap:6px;font-size:11.5px;font-weight:600;color:#4A4A4A;white-space:nowrap}
@@ -248,6 +253,8 @@ const SSD = (() => {
 .sd-ti .sd-tbl > span{height:19px}
 .sd-ti .sd-tbl > span.sd-bd{height:15px}
 .sd-ti .sd-tbl > span.sd-b1{height:20px}
+.sd-ti .sd-tbl > span.sd-b1r{height:24px}
+.sd-ti .sd-wrule{font-size:9px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sd-ti .sd-band{font-size:10px}
 .sd-ti .sd-band b{font-size:11px;min-width:16px}
 .sd-ti .sd-wsub{display:none}
