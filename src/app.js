@@ -25,6 +25,8 @@ function fresh() { return { v: 1, designs: BFC_SAMPLES.designs.map(d => normDesi
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) store = { v: 1, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; } } catch (e) { }
   if (!store) store = fresh();
+  // v1.0.1: the sample Colossus moved from 'Fleet Manual examples' into the Meridian Directorate pack.
+  for (const d of store.designs) if (d.id === 'sample-colossus' && d.faction === 'Fleet Manual examples') { d.faction = 'Meridian Directorate'; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
   try { const raw = localStorage.getItem(DRAFT); if (raw) { const w = JSON.parse(raw); work = { d: normDesign(w.d), src: w.src, dirty: !!w.dirty, n: w.n || 3 }; } } catch (e) { }
   if (!work) openDesign(store.designs.find(d => d.id === 'sample-bastion') || templ('cruiser'), false);
 }

@@ -17,7 +17,7 @@ const BFC_SAMPLES = (() => {
     { id: 'sample-harrier', name: 'Harrier', faction: KES, type: 'Light cruiser', mass: 26, hull: H({ S: 5, A: 3, Sh: 2, E: 4, pd: 3, agile: true, weapons: [w('plasma', 10, F), w('beam', 4, PS)] }) },
     { id: 'sample-corsair', name: 'Corsair', faction: KES, type: 'Destroyer', mass: 16, squad: 3, hull: H({ S: 4, A: 3, Sh: 1, E: 5, pd: 2, weapons: [w('missile', 5, PS), w('beam', 4, F)] }) },
     { id: 'sample-swift', name: 'Swift', faction: KES, type: 'Frigate', mass: 8, squad: 4, hull: H({ S: 3, A: 3, Sh: 0, E: 6, pd: 1, weapons: [w('plasma', 5, F)] }) },
-    { id: 'sample-colossus', name: 'Colossus', faction: 'Fleet Manual examples', type: 'Titan', mass: 160, sectioned: true, hull: H({ S: 34, A: 5, Sh: 2, E: 1 }),
+    { id: 'sample-colossus', name: 'Colossus', faction: MER, type: 'Titan', mass: 160, sectioned: true, hull: H({ S: 34, A: 5, Sh: 2, E: 1 }),
       sections: {
         fore: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('massdriver', 18, 'spinal'), w('beam', 10, F)] }),
         port: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('beam', 24, ['port']), w('torpedo', 7, ['port'])] }),
