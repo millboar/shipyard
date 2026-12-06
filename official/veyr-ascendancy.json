@@ -1,0 +1,1758 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "id": "veyr-ascendancy",
+ "pack_version": 1,
+ "changelog": "First release: 34 classes, from the Ssith corvette to the Vethuun titan, with a 151-point sample fleet.",
+ "order": 10,
+ "name": "Veyr Ascendancy",
+ "rules_version": "1.3",
+ "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding. The full Ascendancy roster of 34 classes, from the Ssith corvette to the Vethuun titan, with a 151-point sample fleet. Expansion faction: many designs use the optional Boarding rules, and the Duelling code doctrine suits them.",
+ "fleets": [
+  {
+   "id": "official-fleet-veyr",
+   "name": "Veyr Ascendancy, 151 points",
+   "player": "",
+   "limit": 152,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-khassur",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-khaventh",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-khaventh",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-vethaar",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-vethaar",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-vrakkath",
+     "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-tavrek",
+     "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-zhaal",
+     "n": 4,
+     "q": "regular"
+    }
+   ]
+  }
+ ],
+ "designs": [
+  {
+   "id": "official-vethuun",
+   "name": "Vethuun",
+   "faction": "Veyr Ascendancy",
+   "type": "Titan",
+   "mass": 152,
+   "sectioned": true,
+   "tech": 0,
+   "notes": "Titan. \"Measure of eternity.\" The ancestral flagship of the Ascendancy, older than the Severance. Its lords have answered every challenge for nine centuries.",
+   "sections": {
+    "fore": {
+     "S": 10,
+     "A": 4,
+     "prow": true,
+     "Sh": 1,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 4,
+     "weapons": [
+      {
+       "type": "thermal",
+       "af": 16,
+       "spinal": "charged",
+       "arcs": []
+      },
+      {
+       "type": "thermal",
+       "af": 15,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "port": {
+     "S": 10,
+     "A": 4,
+     "prow": false,
+     "Sh": 1,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 4,
+     "weapons": [
+      {
+       "type": "thermal",
+       "af": 16,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "disruptor",
+       "af": 8,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "scatter",
+       "af": 6,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 2,
+     "abl": 0,
+     "btorp": 2
+    },
+    "stbd": {
+     "S": 10,
+     "A": 4,
+     "prow": false,
+     "Sh": 1,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 4,
+     "weapons": [
+      {
+       "type": "thermal",
+       "af": 16,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "disruptor",
+       "af": 8,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "scatter",
+       "af": 6,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 2,
+     "abl": 0,
+     "btorp": 2
+    },
+    "aft": {
+     "S": 7,
+     "A": 4,
+     "prow": false,
+     "Sh": 1,
+     "E": 2,
+     "fcx": 0,
+     "agile": false,
+     "pd": 4,
+     "weapons": [],
+     "craft": [],
+     "sys": {
+      "bridge": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    }
+   },
+   "hull": {
+    "S": 37,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-vrenossu",
+   "name": "Vrenossu",
+   "faction": "Veyr Ascendancy",
+   "type": "Super carrier",
+   "mass": 112,
+   "hull": {
+    "S": 22,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "heavy",
+      "variant": "standard",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 3,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Super carrier. \"Ancestor-nest.\" A whole house wing, with a heavy boarding gunship to take prizes.",
+   "sectioned": false
+  },
+  {
+   "id": "official-thaalvex",
+   "name": "Thaalvex",
+   "faction": "Veyr Ascendancy",
+   "type": "Superdreadnought",
+   "mass": 110,
+   "hull": {
+    "S": 22,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 18,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "thermal",
+      "af": 14,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "overcharge": true
+    },
+    "marines": 5,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Superdreadnought. \"Throne-bearer.\" Seat of a great house, carried into battle so its lord can answer any challenge in person.",
+   "sectioned": false
+  },
+  {
+   "id": "official-varrakhai",
+   "name": "Varrakhai",
+   "faction": "Veyr Ascendancy",
+   "type": "Dreadnought",
+   "mass": 84,
+   "hull": {
+    "S": 17,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 14,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "overcharge": true
+    },
+    "marines": 4,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Dreadnought. \"Elder of the line.\" Burns, disarms and boards; its marines have taken more enemy capitals than its guns have destroyed.",
+   "sectioned": false
+  },
+  {
+   "id": "official-khassur",
+   "name": "Khassur",
+   "faction": "Veyr Ascendancy",
+   "type": "Battleship",
+   "mass": 64,
+   "hull": {
+    "S": 13,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 12,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "thrusters": true
+    },
+    "marines": 3,
+    "abl": 0,
+    "btorp": 2
+   },
+   "tech": 0,
+   "notes": "Battleship. \"High lord.\" Charged spinal thermal cannon and a forward battery behind a crescent of bronze.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vrenhathra",
+   "name": "Vrenhathra",
+   "faction": "Veyr Ascendancy",
+   "type": "Fleet carrier",
+   "mass": 60,
+   "hull": {
+    "S": 12,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": true
+     }
+    ],
+    "sys": {
+     "catapults": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Fleet carrier. \"Brood-hall.\" The house wing: fighters, fighter-bombers and a boarding gunship.",
+   "sectioned": false
+  },
+  {
+   "id": "official-iskarrath",
+   "name": "Iskarrath",
+   "faction": "Veyr Ascendancy",
+   "type": "Command ship",
+   "mass": 60,
+   "hull": {
+    "S": 12,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "fdc": true,
+     "overcharge": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Command ship. \"Voice of the house.\" The house lord's flagship, from which challenges are issued and accepted.",
+   "sectioned": false
+  },
+  {
+   "id": "official-ishmorrath",
+   "name": "Ishmorrath",
+   "faction": "Veyr Ascendancy",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "hull": {
+    "S": 12,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Stealth battleship. \"Silent elder.\" A hunting-house capital that appears close aboard and boards before the enemy can turn.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vrenkesh",
+   "name": "Vrenkesh",
+   "faction": "Veyr Ascendancy",
+   "type": "Strike carrier",
+   "mass": 50,
+   "hull": {
+    "S": 10,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "heavy",
+      "variant": "standard",
+      "marine": true
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 1,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Strike carrier. \"Swarm-nest.\" Fighter-bombers and a heavy boarding gunship, launched fast and rearmed faster.",
+   "sectioned": false
+  },
+  {
+   "id": "official-skareth",
+   "name": "Skareth",
+   "faction": "Veyr Ascendancy",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "hull": {
+    "S": 10,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "thermal",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "overcharge": true,
+     "thrusters": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Battlecruiser. \"Blooded blade.\" A champion's capital that hunts enemy flagships and issues challenges.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vrennath",
+   "name": "Vrennath",
+   "faction": "Veyr Ascendancy",
+   "type": "Light carrier",
+   "mass": 38,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 1,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Light carrier. \"Nest-hall.\" Fighter-bombers soften the target; an assault boat finishes the job.",
+   "sectioned": false
+  },
+  {
+   "id": "official-khaventh",
+   "name": "Khaventh",
+   "faction": "Veyr Ascendancy",
+   "type": "Heavy cruiser",
+   "mass": 38,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 2,
+    "abl": 0,
+    "btorp": 2
+   },
+   "tech": 0,
+   "notes": "Heavy cruiser. \"House champion.\" The armoured assault cruiser at the heart of every Veyr battle line.",
+   "sectioned": false
+  },
+  {
+   "id": "official-ashkarr",
+   "name": "Ashkarr",
+   "faction": "Veyr Ascendancy",
+   "type": "Artillery ship",
+   "mass": 38,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 1,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 9,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "scatter",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Artillery ship. \"Sunfire.\" The Veyr think shelling from beyond sight dishonourable; their heavy gun is a charged spinal thermal cannon fired from 24 inches.",
+   "sectioned": false
+  },
+  {
+   "id": "official-zhorrak",
+   "name": "Zhorrak",
+   "faction": "Veyr Ascendancy",
+   "type": "Interdictor",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "graviton",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "interdictor": true,
+     "tractor": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Interdictor. \"Binding coil.\" Denies escape, then drags the quarry into boarding range with graviton projectors and a tractor beam.",
+   "sectioned": false
+  },
+  {
+   "id": "official-thessakar",
+   "name": "Thessakar",
+   "faction": "Veyr Ascendancy",
+   "type": "Assault ship",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 2,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Assault ship. \"Boarding blade.\" Disruptors silence the target, then torpedoes, boats and its own marines take it as a prize.",
+   "sectioned": false
+  },
+  {
+   "id": "official-ommeth",
+   "name": "Ommeth",
+   "faction": "Veyr Ascendancy",
+   "type": "Fleet tender",
+   "mass": 30,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "tender": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Fleet tender. \"Hearth-kin.\" Keeps the bronze on the line between duels.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vrennis",
+   "name": "Vrennis",
+   "faction": "Veyr Ascendancy",
+   "type": "Escort carrier",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort carrier. \"Little nest.\" One fighter flight and one assault boat to put a boarding team on a crippled enemy.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vethaar",
+   "name": "Vethaar",
+   "faction": "Veyr Ascendancy",
+   "type": "Light cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "overcharge": true,
+     "thrusters": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Light cruiser. \"Duellist.\" The young noble's first command: fast, overcharged and always first into the enemy line.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vasshen",
+   "name": "Vasshen",
+   "faction": "Veyr Ascendancy",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "sfp": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Electronic warfare cruiser. \"Veil-singer.\" Hides the assault line until it is too close to stop.",
+   "sectioned": false
+  },
+  {
+   "id": "official-sarrakh",
+   "name": "Sarrakh",
+   "faction": "Veyr Ascendancy",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort cruiser. \"Oath-shield.\" Shields and flak for the house line as it closes.",
+   "sectioned": false
+  },
+  {
+   "id": "official-ishvaren",
+   "name": "Ishvaren",
+   "faction": "Veyr Ascendancy",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 2
+   },
+   "tech": 0,
+   "notes": "Stealth cruiser. \"Shadow-hunter.\" Appears close aboard a straggler, burns it and sends boarders across.",
+   "sectioned": false
+  },
+  {
+   "id": "official-orruneth",
+   "name": "Orruneth",
+   "faction": "Veyr Ascendancy",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol cruiser. \"March-warden.\" Rides the borders of a house domain looking for intruders to challenge.",
+   "sectioned": false
+  },
+  {
+   "id": "official-vrakkath",
+   "name": "Vrakkath",
+   "faction": "Veyr Ascendancy",
+   "type": "Destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Destroyer. \"Claw of the house.\" The line escort: a heavy thermal cannon forward and nothing wasted on the flanks.",
+   "sectioned": false,
+   "squad": 3
+  },
+  {
+   "id": "official-seshari",
+   "name": "Seshari",
+   "faction": "Veyr Ascendancy",
+   "type": "Recon ship",
+   "mass": 16,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Recon ship. \"Wind-taster.\" Finds worthy foes for the line and reveals ships hiding from a challenge.",
+   "sectioned": false,
+   "squad": 2
+  },
+  {
+   "id": "official-ruusk",
+   "name": "Ruusk",
+   "faction": "Veyr Ascendancy",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "swarm",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Missile destroyer. \"Hailstorm.\" The Veyr disdain salvos fired from afar; their rockets strike at once, from close enough to see the target burn.",
+   "sectioned": false,
+   "squad": 2
+  },
+  {
+   "id": "official-kaurath",
+   "name": "Kaurath",
+   "faction": "Veyr Ascendancy",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 5,
+    "A": 5,
+    "prow": true,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 5,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "scatter",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy destroyer. \"Great claw.\" A spinal thermal cannon in a thick bronze hull, built to trade blows head-on.",
+   "sectioned": false,
+   "squad": 2
+  },
+  {
+   "id": "official-ishrasa",
+   "name": "Ishrasa",
+   "faction": "Veyr Ascendancy",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth destroyer. \"Silent claw.\" Slips in unseen and sets the enemy flank alight before it can answer.",
+   "sectioned": false,
+   "squad": 2
+  },
+  {
+   "id": "official-venthi",
+   "name": "Venthi",
+   "faction": "Veyr Ascendancy",
+   "type": "Escort frigate",
+   "mass": 10,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     },
+     {
+      "type": "scatter",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort frigate. \"Shield-bearer.\" Flak and point defence for the assault line, with a scatter cannon for enemy escorts.",
+   "sectioned": false,
+   "squad": 3
+  },
+  {
+   "id": "official-orrun",
+   "name": "Orrun",
+   "faction": "Veyr Ascendancy",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol frigate. \"Border-watcher.\" Long-range sensors for the marches of a noble domain.",
+   "sectioned": false,
+   "squad": 3
+  },
+  {
+   "id": "official-kharsa",
+   "name": "Kharsa",
+   "faction": "Veyr Ascendancy",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 1,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy frigate. \"Oath-brother.\" A boarding escort: disruptors strip a target's guns, then its marines cross over.",
+   "sectioned": false,
+   "squad": 3
+  },
+  {
+   "id": "official-tavrek",
+   "name": "Tavrek",
+   "faction": "Veyr Ascendancy",
+   "type": "Frigate",
+   "mass": 8,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Frigate. \"Sworn blade.\" The standard Veyr escort: bronze prow, thermal cannon forward, nothing to the sides.",
+   "sectioned": false,
+   "squad": 4
+  },
+  {
+   "id": "official-ishkai",
+   "name": "Ishkai",
+   "faction": "Veyr Ascendancy",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": true,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "thermal",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth frigate. \"Hidden fang.\" Hunting-house raider that starts the battle running dark and sets its prey alight.",
+   "sectioned": false,
+   "squad": 3
+  },
+  {
+   "id": "official-zhaal",
+   "name": "Zhaal",
+   "faction": "Veyr Ascendancy",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": true,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "swarm",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Torpedo boat. \"Thrown spear.\" Closes at full burn and empties a swarm rocket rack at point-blank range.",
+   "sectioned": false,
+   "squad": 4
+  },
+  {
+   "id": "official-ssith",
+   "name": "Ssith",
+   "faction": "Veyr Ascendancy",
+   "type": "Corvette",
+   "mass": 6,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": true,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "scatter",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Corvette. \"Fang.\" A crescent-prowed picket that runs down enemy escorts with a scatter cannon that speed cannot dodge.",
+   "sectioned": false,
+   "squad": 4
+  }
+ ]
+}

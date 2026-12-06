@@ -11,6 +11,9 @@ Object.assign(sq, { Outrider:[7,11,14,17,20], Dirk:[8,12,16,19,23], Shade:[10,14
 /* Kestrel Free Systems roster beyond the book's sample fleet (official pack version 2). */
 Object.assign(book, { Goshawk:14, Strix:10, Petrel:17, Mockingbird:20, Mews:13, Haven:19, Snare:21, Freebooter:27, Roost:19, Gannet:18, Gyrfalcon:21, Rookery:28, Raven:24, Falconer:30, Harpy:27, Griffon:37, Phoenix:48, Roc:54 });
 Object.assign(sq, { Shrike:[8,11,15,18,21], Merlin:[7,10,13,16,19], Nightjar:[9,13,17,21,24], Tern:[15,22,28,35,41], Lanner:[11,16,21,26,30], Kite:[15,23,30,37,45], Nighthawk:[13,19,25,31,37], Sparrowhawk:[16,23,29,37,43], Peregrine:[23,34,45,56,66], Buccaneer:[15,22,29,36,42] });
+/* Veyr Ascendancy roster (official pack version 1). */
+Object.assign(book, {Orruneth:13,Vethaar:12,Vrennis:15,Vasshen:20,Sarrakh:16,Ishvaren:12,Ommeth:19,Thessakar:27,Zhorrak:14,Ashkarr:17,Vrennath:21,Khaventh:19,Skareth:21,Vrenkesh:30,Vrenhathra:34,Iskarrath:30,Ishmorrath:29,Khassur:31,Varrakhai:43,Thaalvex:53,Vrenossu:56,Vethuun:75});
+Object.assign(sq, {Ssith:[6,9,12,15,18],Zhaal:[7,10,13,16,18],Ishkai:[10,14,19,23,27],Tavrek:[11,16,21,26,31],Orrun:[17,25,33,41,49],Kharsa:[11,16,21,26,31],Venthi:[11,16,21,26,31],Ishrasa:[13,19,24,30,35],Vrakkath:[16,24,32,39,46],Kaurath:[17,25,33,41,48],Ruusk:[16,24,31,38,45],Seshari:[24,35,46,57,67]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {
