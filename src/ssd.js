@@ -54,7 +54,6 @@ const SSD = (() => {
       if (g.type === 'missile') sub += ' · salvo';
       if (g.type === 'flak') sub = 'All round · barrage';
       if (g.type === 'swarm') sub += ' · reload';
-      if (g.type === 'rail') sub += ' · x1 beyond 36"';
       if (g.type === 'mine') sub = 'Astern · up to 3 mines';
       return { name: g.W.name, sub, glyph: g.mount.glyph, range: g.W.range, af: g.af * mult, oneShot: g.type === 'nuclear' };
     });

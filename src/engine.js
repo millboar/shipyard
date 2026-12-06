@@ -5,7 +5,6 @@ const BFC = (() => {
     beam:     { name: 'Beam',            mass: 0.5,  value: 1.0,  range: '36',    rule: '' },
     kinetic:  { name: 'Kinetic battery', mass: 0.5,  value: 1.0,  range: '30',    rule: 'Shields -1' },
     massdriver:{name: 'Mass driver',     mass: 0.75, value: 1.1,  range: '36',    rule: 'Ignores shields' },
-    rail:     { name: 'Rail battery',    mass: 0.75, value: 1.1,  range: '48',    rule: 'Ignores shields; x1 from 36 to 48"' },
     lance:    { name: 'Lance',           mass: 0.5,  value: 1.1,  range: '30',    rule: 'Armour -1' },
     plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.0,  range: '18',    rule: 'x6 at short range' },
     scatter:  { name: 'Scatter cannon',  mass: 0.5,  value: 1.0,  range: '12',    rule: 'Ignores escort and fast bonuses' },
