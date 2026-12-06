@@ -9,10 +9,22 @@ const view = $('#view');
 /* ---------------------------------------------------------------- storage */
 let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: null, print: null, back: 'library',
   popts: { roster: true, ssd: true, tracker: true, vp: true } };
-function normHull(h) { return Object.assign(B.blankHull(), h || {}, { sys: Object.assign({}, (h || {}).sys), weapons: ((h || {}).weapons || []).map(w => ({ type: w.type in B.WEAPONS ? w.type : 'beam', af: w.af | 0, spinal: w.spinal || 'none', arcs: (w.arcs || []).filter(a => B.ARCS.includes(a)) })), craft: ((h || {}).craft || []).slice() }); }
+const clampI = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
+function normCraft(c) {
+  if (!c || typeof c !== 'object') return null;
+  if (c.kind === 'gunship') return B.GUNSHIPS[c.size] ? { kind: 'gunship', size: c.size, marine: !!c.marine } : null;
+  return B.ROLES[c.role] && B.WEIGHTS[c.weight] ? { kind: 'flight', role: c.role, weight: c.weight, marine: !!c.marine } : null;
+}
+function normHull(h) {
+  h = h && typeof h === 'object' ? h : {};
+  const sys = {}; for (const k of Object.keys(B.SYSTEMS)) if (h.sys && h.sys[k]) sys[k] = true;
+  return { S: clampI(h.S ?? 2, 1, 200), A: clampI(h.A ?? 2, 0, 6), prow: !!h.prow, Sh: clampI(h.Sh, 0, 3), E: clampI(h.E, 0, 6), fcx: clampI(h.fcx, 0, 2), agile: !!h.agile, pd: clampI(h.pd, 0, 500), marines: clampI(h.marines, 0, 60), sys,
+    weapons: (Array.isArray(h.weapons) ? h.weapons : []).slice(0, 12).map(w => ({ type: w && w.type in B.WEAPONS ? w.type : 'beam', af: clampI(w && w.af, 0, 999), spinal: ['spinal', 'charged'].includes(w && w.spinal) ? w.spinal : 'none', arcs: B.ARCS.filter(a => ((w && w.arcs) || []).includes(a)) })),
+    craft: (Array.isArray(h.craft) ? h.craft : []).slice(0, 60).map(normCraft).filter(Boolean) };
+}
 function normDesign(d) {
-  const o = { id: d.id || uid(), name: d.name == null ? 'Unnamed' : String(d.name), faction: String(d.faction || ''), type: String(d.type || ''), notes: String(d.notes || ''), mass: Math.max(6, d.mass | 0 || 8), tech: d.tech | 0, squad: d.squad || 3, sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
-  if (d.sections) o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
+  const o = { id: typeof d.id === 'string' && d.id ? d.id.slice(0, 80) : uid(), name: d.name == null ? 'Unnamed' : String(d.name).slice(0, 80), faction: String(d.faction || '').slice(0, 80), type: String(d.type || '').slice(0, 40), notes: String(d.notes || '').slice(0, 2000), mass: clampI(d.mass || 8, 6, 800), tech: [-1, 0, 1, 2].includes(d.tech | 0) ? d.tech | 0 : 0, squad: clampI(d.squad || 3, 2, 6), sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
+  if (d.sections && typeof d.sections === 'object') o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
   if (o.sectioned && !o.sections) o.sections = makeSections(o);
   return o;
 }
@@ -107,12 +119,13 @@ const packFile = (kind, name, designs, fleets = []) => ({ format: 'battlefleet-c
 /* ---------------------------------------------------------------- routing */
 function nav(r) { if (location.hash !== '#' + r) location.hash = r; else render(); }
 window.addEventListener('hashchange', render);
-function route() { const h = location.hash.slice(1); return ['shipyard', 'library', 'fleets', 'print'].includes(h) ? h : 'shipyard'; }
+function route() { const h = location.hash.slice(1); return ['shipyard', 'library', 'fleets', 'browse', 'print'].includes(h) ? h : 'shipyard'; }
 function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
-  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', print: 'Print' }[r] + ' · Battlefleet Commander';
-  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else renderPrint();
+  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
+  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.browse.list == null && cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
+  renderAcct();
 }
 
 /* ================================================================ SHIPYARD */
@@ -336,7 +349,7 @@ function renderLib() {
   const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || B.classOf(d.mass).group === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
   const missingSamples = BFC_SAMPLES.designs.some(s => !byId(s.id));
   let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button>${missingSamples ? '<button class="btn" data-l="restore">Restore sample designs</button>' : ''}<button class="btn pri" data-l="new">New design</button></div></div>
-  <div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
+  ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
@@ -344,7 +357,7 @@ function renderLib() {
   for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const f = d.faction || ''; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(d); }
   if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'The library is empty. Start a new design, import a faction pack or restore the sample designs.'}</div>`;
   for (const [f, ds] of [...groups.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~'))) {
-    o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
+    o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
     <table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
     for (const d of ds) {
       const r = B.analyse(d, d.squad), h = r.hulls[0];
@@ -577,8 +590,16 @@ view.addEventListener('click', e => {
   else { try { window.print(); } catch (err) { } if (window.self !== window.top) toast('If no print dialog opened, open the Shipyard on its own site to print.'); }
 });
 
+/*CLOUD*/
+
 /* ---------------------------------------------------------------- start */
 load();
-if (!location.hash) history.replaceState(null, '', '#shipyard');
-render();
+(async () => {
+  const fromSignIn = /access_token|error_description|refresh_token/.test(location.hash);
+  if (!fromSignIn) { if (!location.hash) history.replaceState(null, '', '#shipyard'); render(); }
+  await cloudInit();
+  if (fromSignIn || !route()) { history.replaceState(null, '', location.pathname + '#library'); render(); }
+  else renderAcct();
+  if (['library', 'browse'].includes(route())) render();
+})();
 }
