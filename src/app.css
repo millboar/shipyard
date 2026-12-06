@@ -256,3 +256,9 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .card.official{border-top-color:var(--act)}
 .tag.off{color:var(--act)}
 .empty a{color:var(--act);font-weight:700}
+.pack.linked .packhd{border-top-color:var(--act)}
+.upd{border-top:1.5px solid var(--rule);padding-top:10px}
+.upd:first-child{border-top:none;padding-top:0}
+.upd h2{font-size:15px}
+.upd ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+.clog{margin:6px 0 0;padding:6px 10px;background:var(--soft);font-size:14px}

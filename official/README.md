@@ -5,5 +5,11 @@ Each `.json` file here is one official Faction Pack. They are built into the Shi
 To add an official pack:
 1. Build its ships in the Shipyard, give them the pack's faction name, and use **Export pack** in the Library.
 2. Save the file here, named after the pack (for example `crimson-hegemony.json`).
-3. Optionally add `"official": true`, an `"order"` number (lower comes first), a `"description"` and a `"fleets"` list of sample fleets.
+3. Add `"official": true`, an `"id"` matching the file name, `"pack_version": 1`, an `"order"` number (lower comes first), a `"description"`, and optionally a `"fleets"` list of sample fleets.
 4. Run `python3 build.py` and `node tests/check_samples.js`, then push.
+
+## Updating an official pack
+Players' libraries stay linked to official packs, so every change reaches them the next time they open the Shipyard.
+- Keep each ship's `"id"` the same, so fleets that use it follow the update.
+- Raise `"pack_version"` by 1 and write a short `"changelog"` (for example "Rules v1.1: Bastion armour 6; new Vigilant escort carrier"). Players see it in the update notice.
+- A ship removed from the file disappears from players' libraries, unless one of their fleets uses it; then it stays, marked as withdrawn.

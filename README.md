@@ -18,7 +18,8 @@ After editing, run `python3 build.py` to rebuild `index.html`, then `node tests/
 
 ## Cloud library (optional)
 Players can sign in with an email link or Google to back up their library, use it on other devices, publish Faction Packs and browse other players' packs. Everything is private until a pack is published. The Shipyard works fully without signing in.
-- `src/cloud.js`: sign-in, backup and restore, publishing, the Browse tab. The project URL and publishable key at the top are public by design; the database's row level security protects the data.
+- `src/cloud.js`: sign-in, backup and restore, publishing, the Browse tab.
+- `src/links.js`: linked packs. Imported packs stay linked to their source and update automatically; official packs always, player packs until the player detaches them. The project URL and publishable key at the top are public by design; the database's row level security protects the data.
 - `vendor/supabase.js`: the Supabase browser library, version 2.119.2 (MIT licence in `vendor/supabase-js-LICENSE.txt`).
 - `supabase/migrations/`: the database tables and access rules, applied by Supabase when they land on `main`.
 - `supabase/tests/access_rules_check.mjs`: checks the access rules on an embedded Postgres.

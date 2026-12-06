@@ -11,7 +11,7 @@ create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;`);
-await db.exec(fs.readFileSync(new URL('../migrations/20261206020000_cloud_library.sql', import.meta.url), 'utf8'));
+for (const f of fs.readdirSync(new URL('../migrations', import.meta.url)).sort()) await db.exec(fs.readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
 console.log('migration applied');
 await db.exec(`insert into auth.users values ('${A}', '{"full_name":"Riley"}'), ('${Bu}', '{}')`);
 console.log('profiles:', (await db.query('select display_name from public.profiles order by id')).rows.map(r => r.display_name));
@@ -49,6 +49,9 @@ await expect('B reports the public pack', Bu, `insert into public.reports (pack_
 await expect('B cannot report it twice', Bu, `insert into public.reports (pack_id, reason) values ('${pack}', 'Again')`, denied);
 await expect('A cannot read B report', A, `select * from public.reports`, rows(0));
 await expect('B cannot rename A profile', Bu, `update public.profiles set display_name='X' where id='${A}'`, affected(0));
+await expect('A bumps the version with a note', A, `update public.packs set version = version + 1, changelog = 'Bastion armour 6' where id='${pack}'`, affected(1));
+await expect('Visitor sees version and note', 'anon', `select version, changelog from public.public_packs`, (r, e) => !e && r.rows.length === 1 && r.rows[0].version === 2 && r.rows[0].changelog === 'Bastion armour 6');
+await expect('B cannot change A version', Bu, `update public.packs set version = 99 where id='${pack}'`, affected(0));
 await expect('B renames own profile', Bu, `update public.profiles set display_name='Kestrel Admiral' where id='${Bu}'`, affected(1));
 await expect('Names over 40 characters refused', Bu, `update public.profiles set display_name=repeat('x',41) where id='${Bu}'`, denied);
 await expect('A unpublishes; B loses sight of it', A, `update public.packs set visibility='private' where id='${pack}'`, affected(1));

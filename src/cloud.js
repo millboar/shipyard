@@ -27,7 +27,7 @@ async function cloudRefresh() {
   const uidv = cloud.user.id;
   const [prof, packs, ds] = await Promise.all([
     cloud.sb.from('profiles').select('display_name').eq('id', uidv).maybeSingle(),
-    cloud.sb.from('packs').select('id,name,description,visibility,updated_at').eq('owner', uidv),
+    cloud.sb.from('packs').select('id,name,description,visibility,updated_at,published_at,version,changelog').eq('owner', uidv),
     cloud.sb.from('designs').select('pack_id').eq('owner', uidv)]);
   cloud.name = (must(prof) || {}).display_name || 'Commander';
   const counts = {}; for (const r of must(ds)) counts[r.pack_id || ''] = (counts[r.pack_id || ''] || 0) + 1;
@@ -91,11 +91,11 @@ function designRow(d, packId) {
 }
 async function uploadGroup(fac) {
   const sb = cloud.sb, me = cloud.user.id;
-  const ds = store.designs.filter(d => (d.faction || '') === fac);
+  const ds = store.designs.filter(d => fac ? !d.link && d.faction === fac : d.link || !d.faction);
   let packId = null;
   if (fac) {
     let p = cloud.packs.get(fac);
-    if (!p) p = must(await sb.from('packs').insert({ name: fac.slice(0, 80) }).select('id,name,description,visibility,updated_at').single());
+    if (!p) p = must(await sb.from('packs').insert({ name: fac.slice(0, 80) }).select('id,name,description,visibility,updated_at,published_at,version,changelog').single());
     else must(await sb.from('packs').update({ rules_version: '1.0' }).eq('id', p.id));
     packId = p.id;
   }
@@ -106,11 +106,22 @@ async function uploadGroup(fac) {
   return packId;
 }
 function savePack(fac) {
+  const p = cloud.packs.get(fac);
+  if (p && p.visibility === 'public') return updatePublishedDialog(fac);
   return work_(`Saving ${fac} to the cloud...`, async () => { await uploadGroup(fac); await cloudRefresh(); render(); toast(`${fac} saved to the cloud`); });
+}
+function updatePublishedDialog(fac) {
+  const p = cloud.packs.get(fac);
+  modal(`Update ${fac}`, `<p style="margin:0">Players linked to <b>${esc(fac)}</b> receive this update the next time they open the Shipyard, as version ${p.version + 1}. Ships they use in fleets update too.</p>
+    <label class="lab" for="clog">What changed (shown to players)</label><textarea id="clog" rows="3" maxlength="2000" style="font-family:inherit;font-size:15px" placeholder="e.g. New Vigilant escort carrier; Talon lances raised to 12"></textarea>`,
+    [{ label: 'Cancel' }, { label: 'Send update', cls: 'pri', fn: o => {
+      const note = $('#clog', o).value.trim().slice(0, 2000);
+      work_(`Updating ${fac}...`, async () => { const id = await uploadGroup(fac); must(await cloud.sb.from('packs').update({ version: p.version + 1, changelog: note }).eq('id', id)); await cloudRefresh(); render(); toast(`${fac} updated to version ${p.version + 1}`); });
+    } }]);
 }
 function backupAll() {
   return work_('Backing up your library...', async () => {
-    const groups = [...new Set(store.designs.map(d => d.faction || ''))];
+    const groups = [...new Set(['', ...store.designs.filter(d => !d.link).map(d => d.faction || '')])];
     for (const g of groups) await uploadGroup(g);
     must(await cloud.sb.from('fleets').delete().eq('owner', cloud.user.id));
     if (store.fleets.length) must(await cloud.sb.from('fleets').insert(store.fleets.map(f => ({ name: (f.name || 'Fleet').slice(0, 120), data: clone(f) }))));
@@ -147,8 +158,10 @@ function publishDialog(fac) {
     [{ label: 'Cancel' }, { label: 'Publish', cls: 'pri', fn: o => {
       const desc = $('#pdesc', o).value.trim().slice(0, 2000);
       work_(`Publishing ${fac}...`, async () => {
-        const id = await uploadGroup(fac);
-        must(await cloud.sb.from('packs').update({ visibility: 'public', description: desc }).eq('id', id));
+        const id = await uploadGroup(fac), prev = cloud.packs.get(fac);
+        const upd = { visibility: 'public', description: desc };
+        if (prev && prev.published_at) { upd.version = prev.version + 1; upd.changelog = 'Published again'; }
+        must(await cloud.sb.from('packs').update(upd).eq('id', id));
         await cloudRefresh(); render(); toast(`${fac} is now public`);
       });
     } }]);
@@ -205,13 +218,14 @@ function packDesignsModal(title, byline, designs, onImport) {
 function officialPacks() { return (typeof BFC_OFFICIAL !== 'undefined' ? BFC_OFFICIAL : []); }
 function renderBrowse() {
   const b = cloud.browse, offi = officialPacks();
-  const inLib = name => store.designs.some(d => d.faction === name);
+
+  const linkedVer = key => { const d = store.designs.find(x => x.link && x.link.key === key); return d ? d.link.version : 0; };
   let o = `<div class="row" style="justify-content:space-between"><h1>Browse Faction Packs</h1></div>
-    <p class="muted" style="margin:6px 0 4px">Import a pack to copy its designs into your library, where you can edit, clone, print and build fleets with them.</p>
+    <p class="muted" style="margin:6px 0 4px">Import a pack to link it to your library. You can print its ships and build fleets with them, and you receive the author's updates automatically. Clone a ship to make your own version.</p>
     <section class="bsec"><div class="packhd"><h2>Official Faction Packs</h2><span class="muted">From the Battlefleet Commander rulebooks</span></div>
     <div class="cards">${offi.map((p, i) => { const fl = (p.fleets || []).length;
-      return `<article class="card official"><h2>${esc(p.name)}<span class="tag off">Official</span></h2><div class="muted" style="font-size:13px">${p.designs.length} design${p.designs.length === 1 ? '' : 's'}${fl ? ` · ${fl} sample fleet${fl > 1 ? 's' : ''}` : ''} · rules v${esc(p.rules_version || '1.0')}${inLib(p.name) ? ' · in your library' : ''}</div>
-      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-of="view" data-i="${i}">View designs</button><button class="btn sm pri" data-of="imp" data-i="${i}">${inLib(p.name) ? 'Import again' : 'Import'}</button></div></article>`; }).join('')}</div></section>
+      return `<article class="card official"><h2>${esc(p.name)}<span class="tag off">Official</span></h2><div class="muted" style="font-size:13px">${p.designs.length} design${p.designs.length === 1 ? '' : 's'}${fl ? ` · ${fl} sample fleet${fl > 1 ? 's' : ''}` : ''} · rules v${esc(p.rules_version || '1.0')}</div>
+      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-of="view" data-i="${i}">View designs</button>${linkedVer('off:' + p.id) ? `<span class="tag pub">In your library</span><button class="btn sm" data-of="sync" data-i="${i}">Check for updates</button>` : `<button class="btn sm pri" data-of="imp" data-i="${i}">Import</button>`}</div></article>`; }).join('')}</div></section>
     <section class="bsec"><div class="packhd"><h2>Player Created Faction Packs</h2><span class="muted">Published by other players; not checked by the Battlefleet Commander team</span></div>`;
   if (!cloud.sb) { view.innerHTML = o + `<div class="empty">Player packs need the Shipyard cloud, which is not available here. Open the Shipyard at its own address to see them.</div></section>`; return; }
   o += `<div class="lbar" style="margin-top:4px"><div class="grow"><label class="lab" for="bq">Search player packs</label><input id="bq" type="text" value="${esc(b.q)}" placeholder="Pack name"></div><div><button class="btn" id="bgo">Search</button></div></div>`;
@@ -220,7 +234,7 @@ function renderBrowse() {
   else if (!b.list.length && !b.err) o += `<div class="empty">${b.q ? 'No player packs match that search.' : 'No players have published a pack yet. Publish one from your Library to be the first.'}</div>`;
   else o += `<div class="cards">${b.list.map(p => { const mine = [...cloud.packs.values()].some(x => x.id === p.id);
     return `<article class="card"><h2>${esc(p.name)}${mine ? '<span class="tag pub">Yours</span>' : ''}</h2><div class="muted" style="font-size:13px">by ${esc(p.author)} · ${p.design_count} design${p.design_count == 1 ? '' : 's'} · rules v${esc(p.rules_version)} · ${esc(new Date(p.published_at || p.updated_at).toLocaleDateString('en-GB'))}</div>
-      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-bw="view" data-id="${esc(p.id)}">View designs</button><button class="btn sm pri" data-bw="imp" data-id="${esc(p.id)}">Import</button>${cloud.user && !mine ? `<button class="btn sm ghost" data-bw="rep" data-id="${esc(p.id)}">Report</button>` : ''}</div></article>`; }).join('')}</div>`;
+      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-bw="view" data-id="${esc(p.id)}">View designs</button>${linkedVer('pub:' + p.id) ? '<span class="tag pub">In your library</span>' : `<button class="btn sm pri" data-bw="imp" data-id="${esc(p.id)}">Import</button>`}${cloud.user && !mine ? `<button class="btn sm ghost" data-bw="rep" data-id="${esc(p.id)}">Report</button>` : ''}</div></article>`; }).join('')}</div>`;
   view.innerHTML = o + '</section>';
   const go = () => { b.q = $('#bq').value; loadBrowse(); };
   $('#bgo').onclick = go; $('#bq').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -229,7 +243,8 @@ view.addEventListener('click', e => {
   if (route() !== 'browse') return;
   const t = e.target.closest('[data-of]'); if (!t) return;
   const p = officialPacks()[+t.dataset.i]; if (!p) return;
-  const imp = () => importPackFlow(p.name, p.designs, p.fleets, '');
+  if (t.dataset.of === 'sync') { checkLinkedUpdates({ loud: true, force: true }); return; }
+  const imp = () => linkImport(officialMeta(p), p.designs, p.fleets);
   if (t.dataset.of === 'view') packDesignsModal(p.name, 'Official Faction Pack.', p.designs, imp); else imp();
 });
 async function fetchPackDesigns(id) {
@@ -250,7 +265,7 @@ view.addEventListener('click', e => {
         work_('Sending...', async () => { const res = await cloud.sb.from('reports').insert({ pack_id: p.id, reason: r }); if (res.error && /duplicate/i.test(res.error.message)) { toast('You have already reported this pack'); return; } must(res); toast('Report sent. Thank you.'); }); } }]);
   }
 });
-function importPublic(p, rows) { importPackFlow(p.name, rows.map(r => r.data), [], `Imported from ${p.author}'s published pack`); }
+function importPublic(p, rows) { linkImport(playerMeta(p), rows.map(r => r.data), []); }
 
 /* ---------------------------------------------------------------- start-up */
 async function cloudInit() {

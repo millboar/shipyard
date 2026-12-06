@@ -26,6 +26,12 @@ function normDesign(d) {
   const o = { id: typeof d.id === 'string' && d.id ? d.id.slice(0, 80) : uid(), name: d.name == null ? 'Unnamed' : String(d.name).slice(0, 80), faction: String(d.faction || '').slice(0, 80), type: String(d.type || '').slice(0, 40), notes: String(d.notes || '').slice(0, 2000), mass: clampI(d.mass || 8, 6, 800), tech: [-1, 0, 1, 2].includes(d.tech | 0) ? d.tech | 0 : 0, squad: clampI(d.squad || 3, 2, 6), sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
   if (d.sections && typeof d.sections === 'object') o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
   if (o.sectioned && !o.sections) o.sections = makeSections(o);
+  const L = d.link;
+  if (L && typeof L === 'object' && typeof L.key === 'string' && /^(off|pub):/.test(L.key)) {
+    o.link = { key: L.key.slice(0, 60), kind: L.kind === 'official' ? 'official' : 'player', pack: String(L.pack || '').slice(0, 60), name: String(L.name || o.faction).slice(0, 80),
+      author: String(L.author || '').slice(0, 40), version: clampI(L.version || 1, 1, 1000000), withdrawn: !!L.withdrawn, unpublished: !!L.unpublished };
+    o.srcId = String(d.srcId || o.id).slice(0, 40);
+  }
   return o;
 }
 function makeSections(d) {
@@ -124,6 +130,7 @@ function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
   document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
+  if (r === 'library' && linkState.checked && Date.now() - linkState.checked > 600000) checkLinkedUpdates();
   if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
   renderAcct();
 }
@@ -353,17 +360,23 @@ function renderLib() {
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
   const groups = new Map();
-  for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const f = d.faction || ''; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(d); }
+  for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
   if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'Your library is empty. <a href="#browse">Browse the official Faction Packs</a> to import the Meridian Directorate, the Kestrel Free Systems and their sample fleets, or start a new design of your own.'}</div>`;
-  for (const [f, ds] of [...groups.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~'))) {
-    o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
-    <table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
+  const gname = ([g, ds]) => g.startsWith('L|') ? ds[0].link.name : (g.slice(2) || '~');
+  for (const [g, ds] of [...groups.entries()].sort((a, b) => gname(a).localeCompare(gname(b)) || (a[0] < b[0] ? 1 : -1))) {
+    const linked = g.startsWith('L|'), f = linked ? '' : g.slice(2);
+    o += linked ? `<section class="pack linked"><div class="packhd"><h2>${esc(ds[0].link.name)}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${linkedPackControls(ds[0].link.key)}</div></div>`
+      : `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>`;
+    o += `
+<table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
     for (const d of ds) {
       const r = B.analyse(d, d.squad), h = r.hulls[0];
       const pts = r.escort ? `${r.pts} <span class="muted">for ${r.n}</span>` : r.pts;
-      o += `<tr><td><button class="nm" data-l="edit" data-id="${d.id}">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12.5px">${esc(d.type || r.cls.name)}</div><div class="wpn">${esc(weaponSummary(d))}</div></td>
+      const acts = d.link ? `<button class="btn sm" data-l="view" data-id="${esc(d.id)}">Display</button><button class="btn sm" data-l="clone" data-id="${esc(d.id)}">Clone to edit</button><button class="btn sm" data-l="tofleet" data-id="${esc(d.id)}">Add to fleet</button>`
+        : `<button class="btn sm" data-l="edit" data-id="${esc(d.id)}">Edit</button><button class="btn sm" data-l="view" data-id="${esc(d.id)}">Display</button><button class="btn sm" data-l="clone" data-id="${esc(d.id)}">Clone</button><button class="btn sm" data-l="tofleet" data-id="${esc(d.id)}">Add to fleet</button><button class="btn sm ghost" data-l="ren" data-id="${esc(d.id)}">Rename</button><button class="btn sm ghost danger" data-l="del" data-id="${esc(d.id)}">Delete</button>`;
+      o += `<tr><td><button class="nm" data-l="${d.link ? 'view' : 'edit'}" data-id="${esc(d.id)}">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}${d.link && d.link.withdrawn ? '<span class="tag bad">Withdrawn by author</span>' : ''}<div class="muted" style="font-size:12.5px">${esc(d.type || r.cls.name)}</div><div class="wpn">${esc(weaponSummary(d))}</div></td>
         <td>${r.cls.name}${r.sectioned ? ', 4 sections' : ''}</td><td class="r">${d.mass}</td><td class="r"><b>${pts}</b></td><td class="r hm">${r.sectioned ? r.S : h.S}${r.escort ? ' each' : ''}</td><td class="r hm">${r.sectioned ? '-' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="r hm">${r.E}</td>
-        <td class="acts-c"><div class="acts"><button class="btn sm" data-l="edit" data-id="${d.id}">Edit</button><button class="btn sm" data-l="view" data-id="${d.id}">Display</button><button class="btn sm" data-l="clone" data-id="${d.id}">Clone</button><button class="btn sm" data-l="tofleet" data-id="${d.id}">Add to fleet</button><button class="btn sm ghost" data-l="ren" data-id="${d.id}">Rename</button><button class="btn sm ghost danger" data-l="del" data-id="${d.id}">Delete</button></div></td></tr>`;
+        <td class="acts-c"><div class="acts">${acts}</div></td></tr>`;
     }
     o += '</tbody></table></section>';
   }
@@ -376,8 +389,9 @@ view.addEventListener('click', e => {
   if (route() !== 'library') return;
   const t = e.target.closest('[data-l]'); if (!t) return;
   const a = t.dataset.l, d = t.dataset.id ? byId(t.dataset.id) : null;
+  if (a === 'edit' && d && d.link) { toast('Linked ships update from their pack. Clone one to make your own version.'); return; }
   if (a === 'edit') { const go = () => openDesign(d); if (work.dirty && work.src !== d.id) confirmBox('Discard changes?', `${esc(work.d.name)} in the Shipyard has unsaved changes.`, 'Discard and open', go); else if (work.src === d.id) nav('shipyard'); else go(); }
-  else if (a === 'clone') { const c = clone(d); c.id = uid(); c.sample = false; c.name = d.name + ' (copy)'; store.designs.push(c); persist(); toast(`Cloned as ${c.name}`); openDesign(c); }
+  else if (a === 'clone') { const c = clone(d); delete c.link; delete c.srcId; c.id = uid(); c.sample = false; c.name = d.name + ' (copy)'; store.designs.push(c); persist(); toast(`Cloned as ${c.name}`); openDesign(c); }
   else if (a === 'ren') askText('Rename design', 'New name', d.name, v => { d.name = v; persist(); if (work.src === d.id) { work.d.name = v; persistDraft(); } renderLib(); });
   else if (a === 'del') {
     const used = store.fleets.filter(f => f.units.some(u => u.design === d.id));
@@ -397,36 +411,6 @@ view.addEventListener('click', e => {
   else if (a === 'renpack') { const f = t.dataset.f; askText('Rename faction pack', 'New pack name', f, v => { for (const x of store.designs) if (x.faction === f) x.faction = v; if (work.d.faction === f) work.d.faction = v; if (ui.libFac === f) ui.libFac = v; persist(); persistDraft(); renderLib(); }); }
   else if (a === 'import') importDialog();
 });
-/* Import a Faction Pack's designs (and any sample fleets) under the pack's name.
-   replace: designs with the same name in that pack are overwritten instead of duplicated. */
-function importPack(name, designs, fleets, replace, note) {
-  const map = {}; let added = 0, replaced = 0, nf = 0;
-  for (const raw of designs) {
-    const d = normDesign({ ...raw, faction: name }); d.sample = false; if (note && !d.notes) d.notes = note;
-    const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
-    if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
-    if (raw.id) map[raw.id] = d.id;
-  }
-  for (const f of fleets || []) {
-    const units = (f.units || []).map(u => ({ design: map[u.design], n: u.n || 1, q: u.q || 'regular' })).filter(u => byId(u.design));
-    if (!units.length) continue;
-    const hit = replace && store.fleets.find(x => x.name === f.name);
-    const nfl = { id: hit ? hit.id : uid(), name: String(f.name || name + ' fleet').slice(0, 120), player: hit ? hit.player : '', limit: f.limit || 150, morale: !!f.morale, units };
-    if (hit) store.fleets[store.fleets.indexOf(hit)] = nfl; else store.fleets.push(nfl); nf++;
-  }
-  persist();
-  return { added, replaced, nf };
-}
-function importPackFlow(name, designs, fleets, note) {
-  const go = replace => {
-    const r = importPack(name, designs, fleets, replace, note);
-    toast(`Imported ${name}: ${r.added} new, ${r.replaced} replaced${r.nf ? `, ${r.nf} fleet${r.nf > 1 ? 's' : ''}` : ''}`);
-    ui.libFac = ''; nav('library');
-  };
-  if (!store.designs.some(d => d.faction === name)) go(true);
-  else modal(`Import ${name}`, `<p style="margin:0">Your library already has a pack called <b>${esc(name)}</b>. Replace your designs that share a name with the imported ones, or keep both copies?</p>`,
-    [{ label: 'Cancel' }, { label: 'Keep both', fn: () => go(false) }, { label: 'Replace matching', cls: 'pri', fn: () => go(true) }]);
-}
 function importDialog() {
   const o = modal('Import designs', `<p style="margin:0">Load a faction pack, library or fleet file exported from any Shipyard.</p>
     <input type="file" id="impf" accept=".json,application/json"><label class="lab" for="impt">Or paste the file's text</label><textarea id="impt" rows="6"></textarea>
@@ -489,7 +473,7 @@ function renderFleets() {
     if (!f.units.length) o += `<tr><td colspan="5" class="muted" style="padding:16px 8px">No units yet. Add ships from the library below.</td></tr>`;
     o += `<tr class="tot"><td colspan="${f.morale ? 3 : 2}">Total</td><td class="r">${tot}</td><td></td></tr></tbody></table></div>`;
     const facs = factions();
-    o += `<div class="addu"><select id="adds" aria-label="Design to add">${facs.concat(store.designs.some(d => !d.faction) ? [''] : []).map(fc => `<optgroup label="${esc(fc || 'No faction')}">${store.designs.filter(d => d.faction === fc).sort((a, b) => a.mass - b.mass).map(d => { const r = B.analyse(d, d.squad); return `<option value="${d.id}">${esc(d.name)}, ${esc(d.type || r.cls.name)}, ${r.escort ? `${r.pts} pts for ${r.n}` : r.pts + ' pts'}</option>`; }).join('')}</optgroup>`).join('')}</select><button class="btn" data-f="add">Add unit</button></div>`;
+    o += `<div class="addu"><select id="adds" aria-label="Design to add">${facs.concat(store.designs.some(d => !d.faction) ? [''] : []).map(fc => `<optgroup label="${esc(fc || 'No faction')}">${store.designs.filter(d => d.faction === fc).sort((a, b) => a.mass - b.mass).map(d => { const r = B.analyse(d, d.squad); return `<option value="${esc(d.id)}">${esc(d.name)}${d.link ? ' (linked)' : ''}, ${esc(d.type || r.cls.name)}, ${r.escort ? `${r.pts} pts for ${r.n}` : r.pts + ' pts'}</option>`; }).join('')}</optgroup>`).join('')}</select><button class="btn" data-f="add">Add unit</button></div>`;
     o += `<div class="panel" style="margin-top:18px;padding:12px 14px"><h2 style="margin-bottom:8px">Print this fleet</h2><div class="popts">${[['roster', 'Fleet roster'], ['ssd', 'Ship displays'], ['tracker', 'Movement orders tracker'], ['vp', 'Victory points tracker']].map(([k, l]) => chk('p' + k, ui.popts[k], l).replace(`data-k="p${k}"`, `data-po="${k}"`)).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-f="print">Print fleet</button><button class="btn" data-f="export">Export fleet</button><button class="btn" data-f="dup">Duplicate</button><button class="btn ghost danger" data-f="delf">Delete fleet</button></div></div>`;
   } else o += `<div class="empty">Create a fleet, then add ships from your library.</div>`;
@@ -626,6 +610,7 @@ load();
   const fromSignIn = /access_token|error_description|refresh_token/.test(location.hash);
   if (!fromSignIn) { if (!location.hash) history.replaceState(null, '', '#shipyard'); render(); }
   await cloudInit();
+  checkLinkedUpdates();
   if (fromSignIn || !route()) { history.replaceState(null, '', location.pathname + '#library'); render(); }
   else renderAcct();
   if (['library', 'browse'].includes(route())) render();
