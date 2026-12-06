@@ -4,12 +4,12 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 1,
- "changelog": "",
+ "pack_version": 2,
+ "changelog": "Sample fleet now 151 points: one squadron of 4 Lancers and two squadrons of 3 Pickets.",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.2",
- "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 147-point sample fleet from the Fleet Manual.",
+ "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 151-point sample fleet from the Fleet Manual.",
  "designs": [
   {
    "id": "official-sovereign",
@@ -361,7 +361,7 @@
  "fleets": [
   {
    "id": "official-fleet-meridian",
-   "name": "Meridian Directorate, 147 points",
+   "name": "Meridian Directorate, 151 points",
    "player": "",
    "limit": 152,
    "morale": false,
@@ -393,12 +393,12 @@
     },
     {
      "design": "official-lancer",
-     "n": 3,
+     "n": 4,
      "q": "regular"
     },
     {
      "design": "official-picket",
-     "n": 4,
+     "n": 3,
      "q": "regular"
     },
     {
