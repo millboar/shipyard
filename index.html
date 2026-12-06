@@ -803,14 +803,14 @@ let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: 
   popts: { roster: true, ssd: true, tracker: true, vp: true } };
 function normHull(h) { return Object.assign(B.blankHull(), h || {}, { sys: Object.assign({}, (h || {}).sys), weapons: ((h || {}).weapons || []).map(w => ({ type: w.type in B.WEAPONS ? w.type : 'beam', af: w.af | 0, spinal: w.spinal || 'none', arcs: (w.arcs || []).filter(a => B.ARCS.includes(a)) })), craft: ((h || {}).craft || []).slice() }); }
 function normDesign(d) {
-  const o = { id: d.id || uid(), name: String(d.name || 'Unnamed'), faction: String(d.faction || ''), type: String(d.type || ''), notes: String(d.notes || ''), mass: Math.max(6, d.mass | 0 || 8), tech: d.tech | 0, squad: d.squad || 3, sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
+  const o = { id: d.id || uid(), name: d.name == null ? 'Unnamed' : String(d.name), faction: String(d.faction || ''), type: String(d.type || ''), notes: String(d.notes || ''), mass: Math.max(6, d.mass | 0 || 8), tech: d.tech | 0, squad: d.squad || 3, sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
   if (d.sections) o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
   if (o.sectioned && !o.sections) o.sections = makeSections(o);
   return o;
 }
 function makeSections(d) {
-  const sm = d.mass / 4, sec = a => normHull({ S: Math.min(B.maxStructure(sm), 8), A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E || 1) : 0, pd: 4,
-    weapons: a === 'fore' ? [{ type: 'beam', af: 8, spinal: 'none', arcs: ['fore'] }] : [{ type: 'beam', af: 12, spinal: 'none', arcs: [a] }] });
+  // Blank sections: the frame and free armour, carrying over the hull's armour, shields and engine (aft only).
+  const sec = a => normHull({ S: 2, A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E | 0) : 0 });
   return Object.fromEntries(B.ARCS.map(a => [a, sec(a)]));
 }
 function fresh() { return { v: 1, designs: BFC_SAMPLES.designs.map(d => normDesign(clone(d))), fleets: clone(BFC_SAMPLES.fleets) }; }
@@ -829,12 +829,11 @@ const byId = id => store.designs.find(d => d.id === id);
 
 /* ---------------------------------------------------------------- templates */
 function templ(kind) {
-  const w = (type, af, arcs, spinal = 'none') => ({ type, af, arcs, spinal });
-  const base = { id: null, name: 'New design', faction: ui.libFac || '', type: '', tech: 0, notes: '' };
-  if (kind === 'escort') return normDesign({ ...base, mass: 8, squad: 3, hull: { S: 3, A: 3, E: 5, pd: 1, weapons: [w('beam', 4, ['port', 'stbd'])] } });
-  if (kind === 'capital') return normDesign({ ...base, mass: 60, hull: { S: 12, A: 4, Sh: 1, E: 2, pd: 5, weapons: [w('beam', 14, ['port', 'stbd']), w('beam', 8, ['fore'])] } });
-  if (kind === 'titan') { const d = normDesign({ ...base, mass: 160, sectioned: true, hull: { S: 20, A: 4, Sh: 1, E: 1 } }); d.sections = makeSections(d); return d; }
-  return normDesign({ ...base, mass: 30, hull: { S: 6, A: 4, Sh: 1, E: 3, pd: 3, weapons: [w('beam', 8, ['fore']), w('beam', 6, ['port', 'stbd'])] } });
+  // A new design is a bare hull: the mass for the chosen size, 2 free structure boxes, 2 free armour levels, nothing else.
+  const mass = { escort: 8, cruiser: 30, capital: 60, titan: 160 }[kind] || 30;
+  const d = normDesign({ id: null, name: '', faction: '', type: '', tech: 0, notes: '', mass, squad: 3, sectioned: kind === 'titan', hull: { S: 2, A: 2 } });
+  if (d.sectioned) d.sections = makeSections(d);
+  return d;
 }
 function openDesign(d, go = true) {
   work = { d: normDesign(clone(d)), src: d.id && byId(d.id) ? d.id : null, dirty: false, n: d.squad || 3 };
@@ -980,7 +979,7 @@ function renderYard() {
   const d = work.d, c = B.classOf(d.mass), titan = c.group === 'Titan';
   const facs = factions();
   let o = `<div class="ybar">
-    <div class="f"><label class="lab" for="y-name">Design name</label><input id="y-name" type="text" data-k="name" value="${esc(d.name)}"></div>
+    <div class="f"><label class="lab" for="y-name">Design name</label><input id="y-name" type="text" data-k="name" value="${esc(d.name)}" placeholder="Name this design"></div>
     <div class="f"><label class="lab" for="y-fac">Faction pack</label><input id="y-fac" type="text" data-k="faction" list="facl" value="${esc(d.faction)}" placeholder="e.g. Meridian Directorate"><datalist id="facl">${facs.map(f => `<option value="${esc(f)}">`).join('')}</datalist></div>
     <div class="f"><label class="lab" for="y-type">Type shown on the display</label><input id="y-type" type="text" data-k="type" value="${esc(d.type)}" placeholder="${esc(c.name)}"></div>
     <span class="state${work.dirty ? ' dirty' : ''}">${work.src ? (work.dirty ? 'Unsaved changes' : 'Saved in library') : 'Not in library yet'}</span>
@@ -1106,7 +1105,7 @@ view.addEventListener('click', e => {
 });
 function saveWork(asCopy) {
   const d = clone(work.d);
-  if (!d.name.trim()) { toast('Give the design a name first'); return; }
+  if (!d.name.trim()) { toast('Give the design a name first'); const n = $('#y-name'); if (n) n.focus(); return; }
   if (asCopy || !work.src) {
     d.id = uid(); d.sample = false;
     if (asCopy && store.designs.some(x => x.name === d.name && x.faction === d.faction)) d.name += ' (copy)';
@@ -1116,7 +1115,7 @@ function saveWork(asCopy) {
 }
 function newDesignDialog() {
   const go = k => { const fn = () => { openDesign(templ(k)); }; if (work.dirty) confirmBox('Discard changes?', `${esc(work.d.name)} has unsaved changes.`, 'Discard and start new', fn); else fn(); };
-  const o = modal('New design', `<p style="margin:0">Pick a starting hull. Every value can be changed.</p><div class="row">${[['escort', 'Escort squadron'], ['cruiser', 'Cruiser'], ['capital', 'Capital ship'], ['titan', 'Titan in sections']].map(([k, l]) => `<button class="btn" data-nk="${k}">${l}</button>`).join('')}</div>`, [{ label: 'Cancel' }]);
+  const o = modal('New design', `<p style="margin:0">Pick a hull size. The design starts empty: just the mass, the 2 free structure boxes and the 2 free armour levels. To start from an existing ship instead, use <b>Clone</b> in the Library.</p><div class="row">${[['escort', 'Escort squadron'], ['cruiser', 'Cruiser'], ['capital', 'Capital ship'], ['titan', 'Titan in sections']].map(([k, l]) => `<button class="btn" data-nk="${k}">${l}</button>`).join('')}</div>`, [{ label: 'Cancel' }]);
   o.addEventListener('click', e => { const b = e.target.closest('[data-nk]'); if (b) { o.remove(); go(b.dataset.nk); } });
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && route() === 'shipyard') { e.preventDefault(); saveWork(false); } });
