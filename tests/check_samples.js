@@ -8,6 +8,9 @@ Object.assign(book, { Marshal:14, Rampart:18, Veil:20, Steward:19, Portcullis:21
 const sq = { Picket:[11,16,21,25,30], Lancer:[19,27,36,44,52], Swift:[10,15,19,23,28], Corsair:[16,24,30,38,45] };
 Object.assign(sq, { Outrider:[7,11,14,17,20], Dirk:[8,12,16,19,23], Shade:[10,14,18,23,27], Sentry:[18,26,34,42,51], Ward:[16,23,30,38,45], Pike:[10,14,19,23,27],
   Herald:[24,36,46,58,68], Halberd:[16,23,30,37,43], Javelin:[17,25,33,40,47], Shroud:[14,21,28,34,40] });
+/* Kestrel Free Systems roster beyond the book's sample fleet (official pack version 2). */
+Object.assign(book, { Goshawk:14, Strix:10, Petrel:17, Mockingbird:20, Mews:13, Haven:19, Snare:21, Freebooter:27, Roost:19, Gannet:18, Gyrfalcon:21, Rookery:28, Raven:24, Falconer:30, Harpy:27, Griffon:37, Phoenix:48, Roc:54 });
+Object.assign(sq, { Shrike:[8,11,15,18,21], Merlin:[7,10,13,16,19], Nightjar:[9,13,17,21,24], Tern:[15,22,28,35,41], Lanner:[11,16,21,26,30], Kite:[15,23,30,37,45], Nighthawk:[13,19,25,31,37], Sparrowhawk:[16,23,29,37,43], Peregrine:[23,34,45,56,66], Buccaneer:[15,22,29,36,42] });
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {

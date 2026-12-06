@@ -4,13 +4,411 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 1,
- "changelog": "",
+ "pack_version": 2,
+ "changelog": "Expanded roster: 28 new classes, from the Shrike torpedo boat to the Phoenix superdreadnought and Roc super carrier, including carriers, stealth ships, plasma raiders, missile destroyers, recon, electronic warfare, tender, interdictor, artillery, assault and command ships. Existing ships and the sample fleet are unchanged.",
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.2",
- "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. Includes the 152-point sample fleet from the Fleet Manual.",
+ "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. The full Free Systems roster of 33 classes, from torpedo boats to the Roc super carrier, with the 152-point sample fleet from the Fleet Manual.",
  "designs": [
+  {
+   "id": "official-roc",
+   "name": "Roc",
+   "faction": "Kestrel Free Systems",
+   "type": "Super carrier",
+   "mass": 112,
+   "hull": {
+    "S": 22,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Super carrier. Ten bays, catapults and rearming decks; the carrier wing that lets the Free Systems choose the range.",
+   "sectioned": false
+  },
+  {
+   "id": "official-phoenix",
+   "name": "Phoenix",
+   "faction": "Kestrel Free Systems",
+   "type": "Superdreadnought",
+   "mass": 110,
+   "hull": {
+    "S": 22,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 24,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "smart",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Superdreadnought. The largest ship the Free Systems field: hardened shields 3, a lance spearhead, smart missile broadsides and its own small wing.",
+   "sectioned": false
+  },
+  {
+   "id": "official-griffon",
+   "name": "Griffon",
+   "faction": "Kestrel Free Systems",
+   "type": "Dreadnought",
+   "mass": 84,
+   "hull": {
+    "S": 17,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 18,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "missile",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Dreadnought. Shields 3, hardened so they never drop under strain; the anchor of a frontier fleet.",
+   "sectioned": false
+  },
+  {
+   "id": "official-harpy",
+   "name": "Harpy",
+   "faction": "Kestrel Free Systems",
+   "type": "Battleship",
+   "mass": 64,
+   "hull": {
+    "S": 13,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 14,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "missile",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Battleship. The Free Systems line capital: a heavy lance and ion cannons forward, missile and beam broadsides, and engine 4.",
+   "sectioned": false
+  },
+  {
+   "id": "official-falconer",
+   "name": "Falconer",
+   "faction": "Kestrel Free Systems",
+   "type": "Command ship",
+   "mass": 60,
+   "hull": {
+    "S": 11,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "missile",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "fdc": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Command ship. A flag bridge, fire-direction centre, long-range sensors and an EW flight let the admiral direct raids across the whole table.",
+   "sectioned": false
+  },
+  {
+   "id": "official-raven",
+   "name": "Raven",
+   "faction": "Kestrel Free Systems",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "hull": {
+    "S": 12,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "plasma",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "missile",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth battleship. A capital that starts the battle running dark and appears on a flank with lance and plasma.",
+   "sectioned": false
+  },
   {
    "id": "official-aerie",
    "name": "Aerie",
@@ -74,6 +472,227 @@
    "sectioned": false
   },
   {
+   "id": "official-rookery",
+   "name": "Rookery",
+   "faction": "Kestrel Free Systems",
+   "type": "Strike carrier",
+   "mass": 50,
+   "hull": {
+    "S": 9,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Strike carrier. A heavy anti-ship wing with torpedo bombers and launch catapults, built to strike first from beyond gun range.",
+   "sectioned": false
+  },
+  {
+   "id": "official-gyrfalcon",
+   "name": "Gyrfalcon",
+   "faction": "Kestrel Free Systems",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "hull": {
+    "S": 9,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": true,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Battlecruiser. The plasma raider grown to capital size: engine 5, agile thrusters and a heavy plasma maw.",
+   "sectioned": false
+  },
+  {
+   "id": "official-gannet",
+   "name": "Gannet",
+   "faction": "Kestrel Free Systems",
+   "type": "Artillery ship",
+   "mass": 38,
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 1,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "siege",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Artillery ship. Siege cannons and long-range sensors on a hull fast enough to pick its firing position; pairs well with the Peregrine.",
+   "sectioned": false
+  },
+  {
+   "id": "official-roost",
+   "name": "Roost",
+   "faction": "Kestrel Free Systems",
+   "type": "Light carrier",
+   "mass": 38,
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Light carrier. A three-bay wing with a bomber bias on a fast cruiser hull.",
+   "sectioned": false
+  },
+  {
    "id": "official-talon",
    "name": "Talon",
    "faction": "Kestrel Free Systems",
@@ -124,6 +743,152 @@
    "sectioned": false
   },
   {
+   "id": "official-freebooter",
+   "name": "Freebooter",
+   "faction": "Kestrel Free Systems",
+   "type": "Assault ship",
+   "mass": 36,
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 2,
+    "abl": 0,
+    "btorp": 4
+   },
+   "tech": 0,
+   "notes": "Assault ship. Fast enough to catch a convoy, with marines, boarding torpedoes and assault boats to take prizes intact.",
+   "sectioned": false
+  },
+  {
+   "id": "official-snare",
+   "name": "Snare",
+   "faction": "Kestrel Free Systems",
+   "type": "Interdictor",
+   "mass": 36,
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "interdictor",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "interdictor": true,
+     "tractor": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Interdictor. Its interdiction field stops enemy ships jumping out, so the raiders choose when a battle ends.",
+   "sectioned": false
+  },
+  {
+   "id": "official-haven",
+   "name": "Haven",
+   "faction": "Kestrel Free Systems",
+   "type": "Fleet tender",
+   "mass": 30,
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "tender": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Fleet replenishment tender. Keeps a raiding group in the field far from port; repairs ships alongside and sends repair shuttles forward.",
+   "sectioned": false
+  },
+  {
    "id": "official-harrier",
    "name": "Harrier",
    "faction": "Kestrel Free Systems",
@@ -163,6 +928,266 @@
    },
    "tech": 0,
    "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-mews",
+   "name": "Mews",
+   "faction": "Kestrel Free Systems",
+   "type": "Escort carrier",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort carrier. Two bays of interceptors and fighters to cover a raiding group from enemy strike craft.",
+   "sectioned": false
+  },
+  {
+   "id": "official-mockingbird",
+   "name": "Mockingbird",
+   "faction": "Kestrel Free Systems",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "sfp": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Electronic warfare cruiser. A stealth field projector and an EW flight hide the squadron around it until the strike goes in.",
+   "sectioned": false
+  },
+  {
+   "id": "official-petrel",
+   "name": "Petrel",
+   "faction": "Kestrel Free Systems",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort cruiser. Its area shield projector raises the shields of every ship around it, the Free Systems' answer to heavy guns.",
+   "sectioned": false
+  },
+  {
+   "id": "official-strix",
+   "name": "Strix",
+   "faction": "Kestrel Free Systems",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": true,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 9,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth cruiser. Runs dark to an exposed flank, then closes with a heavy plasma maw.",
+   "sectioned": false
+  },
+  {
+   "id": "official-goshawk",
+   "name": "Goshawk",
+   "faction": "Kestrel Free Systems",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "missile",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol cruiser. Fast enough to work alone on the frontier, with a lance, missiles and long-range sensors.",
+   "sectioned": false
+  },
+  {
+   "id": "official-buccaneer",
+   "name": "Buccaneer",
+   "faction": "Kestrel Free Systems",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": true,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy destroyer. A plasma raider destroyer with agile thrusters; it turns inside slower ships to bring its plasma to bear.",
    "sectioned": false
   },
   {
@@ -209,6 +1234,283 @@
    "sectioned": false
   },
   {
+   "id": "official-peregrine",
+   "name": "Peregrine",
+   "faction": "Kestrel Free Systems",
+   "type": "Recon ship",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "light",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Recon ship. Fast sensor picket with a recon flight; it finds targets for the Sparrowhawks and the Gannet.",
+   "sectioned": false
+  },
+  {
+   "id": "official-sparrowhawk",
+   "name": "Sparrowhawk",
+   "faction": "Kestrel Free Systems",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "smart",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Missile destroyer. Broadside batteries of homing smart missiles reach out 48\" and follow their target; a recon flight within 12\" makes them hit harder.",
+   "sectioned": false
+  },
+  {
+   "id": "official-nighthawk",
+   "name": "Nighthawk",
+   "faction": "Kestrel Free Systems",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth destroyer. A dark-running plasma raider for ambushes and strikes on lone ships.",
+   "sectioned": false
+  },
+  {
+   "id": "official-kite",
+   "name": "Kite",
+   "faction": "Kestrel Free Systems",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "missile",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Patrol frigate. Long-range sensors and a light missile battery for frontier patrols and hunting stealth raiders.",
+   "sectioned": false
+  },
+  {
+   "id": "official-lanner",
+   "name": "Lanner",
+   "faction": "Kestrel Free Systems",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Heavy frigate. A shielded Swift with a heavier plasma gun; it survives long enough to reach short range.",
+   "sectioned": false
+  },
+  {
+   "id": "official-tern",
+   "name": "Tern",
+   "faction": "Kestrel Free Systems",
+   "type": "Escort frigate",
+   "mass": 10,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 5,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 2,
+      "spinal": "none"
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "decoy": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Escort frigate. Point defence, flak and decoys; it stays close to the carriers and thins out salvos and strike craft.",
+   "sectioned": false
+  },
+  {
+   "id": "official-nightjar",
+   "name": "Nightjar",
+   "faction": "Kestrel Free Systems",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Stealth frigate. Runs dark into plasma range before the enemy knows it is there.",
+   "sectioned": false
+  },
+  {
    "id": "official-swift",
    "name": "Swift",
    "faction": "Kestrel Free Systems",
@@ -240,6 +1542,76 @@
    },
    "tech": 0,
    "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-merlin",
+   "name": "Merlin",
+   "faction": "Kestrel Free Systems",
+   "type": "Corvette",
+   "mass": 6,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Corvette. A cheap plasma picket that screens the line and hunts enemy small craft.",
+   "sectioned": false
+  },
+  {
+   "id": "official-shrike",
+   "name": "Shrike",
+   "faction": "Kestrel Free Systems",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "Torpedo boat. The fastest hull in the Free Systems; packs of four run in from an unexpected flank, fire their single tube and are gone.",
    "sectioned": false
   }
  ],
