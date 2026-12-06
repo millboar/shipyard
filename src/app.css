@@ -251,3 +251,8 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .card{background:var(--panel);border:1.5px solid var(--rule);border-top:6px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:180px}
 .card h2{font-size:17px;letter-spacing:0.02em}
 .card .desc{margin:0;font-size:14px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.bsec{margin-top:18px}
+.bsec .packhd{margin-bottom:12px}
+.card.official{border-top-color:var(--act)}
+.tag.off{color:var(--act)}
+.empty a{color:var(--act);font-weight:700}

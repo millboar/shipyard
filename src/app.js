@@ -33,14 +33,14 @@ function makeSections(d) {
   const sec = a => normHull({ S: 2, A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E | 0) : 0 });
   return Object.fromEntries(B.ARCS.map(a => [a, sec(a)]));
 }
-function fresh() { return { v: 1, designs: BFC_SAMPLES.designs.map(d => normDesign(clone(d))), fleets: clone(BFC_SAMPLES.fleets) }; }
+function fresh() { return { v: 1, designs: [], fleets: [] }; }
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) store = { v: 1, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; } } catch (e) { }
   if (!store) store = fresh();
   // v1.0.1: the sample Colossus moved from 'Fleet Manual examples' into the Meridian Directorate pack.
   for (const d of store.designs) if (d.id === 'sample-colossus' && d.faction === 'Fleet Manual examples') { d.faction = 'Meridian Directorate'; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
   try { const raw = localStorage.getItem(DRAFT); if (raw) { const w = JSON.parse(raw); work = { d: normDesign(w.d), src: w.src, dirty: !!w.dirty, n: w.n || 3 }; } } catch (e) { }
-  if (!work) openDesign(store.designs.find(d => d.id === 'sample-bastion') || templ('cruiser'), false);
+  if (!work) openDesign(templ('cruiser'), false);
 }
 let saveFail = false;
 function persist() {
@@ -124,7 +124,7 @@ function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
   document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
-  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.browse.list == null && cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
+  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
   renderAcct();
 }
 
@@ -347,15 +347,14 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 function renderLib() {
   const q = ui.libQ.toLowerCase(), facs = factions();
   const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || B.classOf(d.mass).group === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
-  const missingSamples = BFC_SAMPLES.designs.some(s => !byId(s.id));
-  let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button>${missingSamples ? '<button class="btn" data-l="restore">Restore sample designs</button>' : ''}<button class="btn pri" data-l="new">New design</button></div></div>
+  let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button><a class="btn" href="#browse">Official packs</a><button class="btn pri" data-l="new">New design</button></div></div>
   ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
   const groups = new Map();
   for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const f = d.faction || ''; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(d); }
-  if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'The library is empty. Start a new design, import a faction pack or restore the sample designs.'}</div>`;
+  if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'Your library is empty. <a href="#browse">Browse the official Faction Packs</a> to import the Meridian Directorate, the Kestrel Free Systems and their sample fleets, or start a new design of your own.'}</div>`;
   for (const [f, ds] of [...groups.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~'))) {
     o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
     <table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
@@ -396,9 +395,38 @@ view.addEventListener('click', e => {
   else if (a === 'exportall') exportBox('Export library', 'shipyard-library.json', packFile('library', 'Library', store.designs, store.fleets));
   else if (a === 'exppack') { const f = t.dataset.f; exportBox(`Export ${f}`, slug(f) + '.json', packFile('pack', f, store.designs.filter(x => x.faction === f))); }
   else if (a === 'renpack') { const f = t.dataset.f; askText('Rename faction pack', 'New pack name', f, v => { for (const x of store.designs) if (x.faction === f) x.faction = v; if (work.d.faction === f) work.d.faction = v; if (ui.libFac === f) ui.libFac = v; persist(); persistDraft(); renderLib(); }); }
-  else if (a === 'restore') { for (const s of BFC_SAMPLES.designs) if (!byId(s.id)) store.designs.push(normDesign(clone(s))); persist(); renderLib(); toast('Sample designs restored'); }
   else if (a === 'import') importDialog();
 });
+/* Import a Faction Pack's designs (and any sample fleets) under the pack's name.
+   replace: designs with the same name in that pack are overwritten instead of duplicated. */
+function importPack(name, designs, fleets, replace, note) {
+  const map = {}; let added = 0, replaced = 0, nf = 0;
+  for (const raw of designs) {
+    const d = normDesign({ ...raw, faction: name }); d.sample = false; if (note && !d.notes) d.notes = note;
+    const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
+    if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
+    if (raw.id) map[raw.id] = d.id;
+  }
+  for (const f of fleets || []) {
+    const units = (f.units || []).map(u => ({ design: map[u.design], n: u.n || 1, q: u.q || 'regular' })).filter(u => byId(u.design));
+    if (!units.length) continue;
+    const hit = replace && store.fleets.find(x => x.name === f.name);
+    const nfl = { id: hit ? hit.id : uid(), name: String(f.name || name + ' fleet').slice(0, 120), player: hit ? hit.player : '', limit: f.limit || 150, morale: !!f.morale, units };
+    if (hit) store.fleets[store.fleets.indexOf(hit)] = nfl; else store.fleets.push(nfl); nf++;
+  }
+  persist();
+  return { added, replaced, nf };
+}
+function importPackFlow(name, designs, fleets, note) {
+  const go = replace => {
+    const r = importPack(name, designs, fleets, replace, note);
+    toast(`Imported ${name}: ${r.added} new, ${r.replaced} replaced${r.nf ? `, ${r.nf} fleet${r.nf > 1 ? 's' : ''}` : ''}`);
+    ui.libFac = ''; nav('library');
+  };
+  if (!store.designs.some(d => d.faction === name)) go(true);
+  else modal(`Import ${name}`, `<p style="margin:0">Your library already has a pack called <b>${esc(name)}</b>. Replace your designs that share a name with the imported ones, or keep both copies?</p>`,
+    [{ label: 'Cancel' }, { label: 'Keep both', fn: () => go(false) }, { label: 'Replace matching', cls: 'pri', fn: () => go(true) }]);
+}
 function importDialog() {
   const o = modal('Import designs', `<p style="margin:0">Load a faction pack, library or fleet file exported from any Shipyard.</p>
     <input type="file" id="impf" accept=".json,application/json"><label class="lab" for="impt">Or paste the file's text</label><textarea id="impt" rows="6"></textarea>

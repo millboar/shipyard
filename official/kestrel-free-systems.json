@@ -1,0 +1,294 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "order": 2,
+ "name": "Kestrel Free Systems",
+ "rules_version": "1.0",
+ "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. Includes the 152-point sample fleet from the Fleet Manual.",
+ "designs": [
+  {
+   "id": "official-aerie",
+   "name": "Aerie",
+   "faction": "Kestrel Free Systems",
+   "type": "Fleet carrier",
+   "mass": 56,
+   "hull": {
+    "S": 10,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium"
+     }
+    ],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-talon",
+   "name": "Talon",
+   "faction": "Kestrel Free Systems",
+   "type": "Heavy cruiser",
+   "mass": 38,
+   "hull": {
+    "S": 8,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-harrier",
+   "name": "Harrier",
+   "faction": "Kestrel Free Systems",
+   "type": "Light cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": true,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-corsair",
+   "name": "Corsair",
+   "faction": "Kestrel Free Systems",
+   "type": "Destroyer",
+   "mass": 16,
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "missile",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-swift",
+   "name": "Swift",
+   "faction": "Kestrel Free Systems",
+   "type": "Frigate",
+   "mass": 8,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 0,
+    "E": 6,
+    "fcx": 0,
+    "agile": false,
+    "pd": 1,
+    "weapons": [
+     {
+      "type": "plasma",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  }
+ ],
+ "fleets": [
+  {
+   "id": "official-fleet-kestrel",
+   "name": "Kestrel Free Systems, 152 points",
+   "player": "",
+   "limit": 152,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-aerie",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-talon",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-talon",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-harrier",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-harrier",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-corsair",
+     "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-corsair",
+     "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-swift",
+     "n": 4,
+     "q": "regular"
+    }
+   ]
+  }
+ ]
+}

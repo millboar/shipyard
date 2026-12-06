@@ -1,0 +1,409 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "order": 1,
+ "name": "Meridian Directorate",
+ "rules_version": "1.0",
+ "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 147-point sample fleet from the Fleet Manual.",
+ "designs": [
+  {
+   "id": "official-sovereign",
+   "name": "Sovereign",
+   "faction": "Meridian Directorate",
+   "type": "Battleship",
+   "mass": 64,
+   "hull": {
+    "S": 13,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 16,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 16,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-bastion",
+   "name": "Bastion",
+   "faction": "Meridian Directorate",
+   "type": "Heavy cruiser",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 12,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-warden",
+   "name": "Warden",
+   "faction": "Meridian Directorate",
+   "type": "Light cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": false,
+    "Sh": 0,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-lancer",
+   "name": "Lancer",
+   "faction": "Meridian Directorate",
+   "type": "Destroyer",
+   "mass": 16,
+   "squad": 3,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 6,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-picket",
+   "name": "Picket",
+   "faction": "Meridian Directorate",
+   "type": "Frigate",
+   "mass": 8,
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-colossus",
+   "name": "Colossus",
+   "faction": "Meridian Directorate",
+   "type": "Titan",
+   "mass": 160,
+   "sectioned": true,
+   "hull": {
+    "S": 34,
+    "A": 5,
+    "prow": false,
+    "Sh": 2,
+    "E": 1,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [],
+    "craft": [],
+    "sys": {},
+    "marines": 0
+   },
+   "sections": {
+    "fore": {
+     "S": 10,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "massdriver",
+       "af": 18,
+       "spinal": "spinal",
+       "arcs": []
+      },
+      {
+       "type": "beam",
+       "af": 10,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0
+    },
+    "port": {
+     "S": 10,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "beam",
+       "af": 24,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "torpedo",
+       "af": 7,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0
+    },
+    "stbd": {
+     "S": 10,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "beam",
+       "af": 24,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "torpedo",
+       "af": 7,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0
+    },
+    "aft": {
+     "S": 8,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 1,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "beam",
+       "af": 16,
+       "spinal": "none",
+       "arcs": [
+        "aft"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0
+    }
+   },
+   "tech": 0,
+   "notes": ""
+  }
+ ],
+ "fleets": [
+  {
+   "id": "official-fleet-meridian",
+   "name": "Meridian Directorate, 147 points",
+   "player": "",
+   "limit": 152,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-sovereign",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-bastion",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-bastion",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-warden",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-warden",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-lancer",
+     "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-picket",
+     "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-picket",
+     "n": 3,
+     "q": "regular"
+    }
+   ]
+  }
+ ]
+}

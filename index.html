@@ -261,6 +261,11 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .card{background:var(--panel);border:1.5px solid var(--rule);border-top:6px solid var(--ink);padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:180px}
 .card h2{font-size:17px;letter-spacing:0.02em}
 .card .desc{margin:0;font-size:14px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.bsec{margin-top:18px}
+.bsec .packhd{margin-bottom:12px}
+.card.official{border-top-color:var(--act)}
+.tag.off{color:var(--act)}
+.empty a{color:var(--act);font-weight:700}
 
 
 .sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
@@ -533,45 +538,7 @@ const BFC = (() => {
     up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 
-/* Sample designs from the Fleet Manual (Appendix E and Chapter 13). */
-const BFC_SAMPLES = (() => {
-  const H = (o) => Object.assign({ S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0 }, o);
-  const w = (type, af, mount) => mount === 'spinal' || mount === 'charged' ? { type, af, spinal: mount, arcs: [] } : { type, af, spinal: 'none', arcs: mount };
-  const PS = ['port', 'stbd'], F = ['fore'], ALL = ['fore', 'port', 'stbd', 'aft'];
-  const MER = 'Meridian Directorate', KES = 'Kestrel Free Systems';
-  const fl = (role, weight = 'medium') => ({ kind: 'flight', role, weight });
-  const list = [
-    { id: 'sample-sovereign', name: 'Sovereign', faction: MER, type: 'Battleship', mass: 64, hull: H({ S: 13, A: 5, Sh: 1, E: 2, pd: 6, weapons: [w('massdriver', 16, 'spinal'), w('beam', 16, PS), w('beam', 8, F)] }) },
-    { id: 'sample-bastion', name: 'Bastion', faction: MER, type: 'Heavy cruiser', mass: 36, hull: H({ S: 8, A: 5, Sh: 1, E: 3, pd: 4, weapons: [w('massdriver', 12, 'spinal'), w('beam', 7, PS)] }) },
-    { id: 'sample-warden', name: 'Warden', faction: MER, type: 'Light cruiser', mass: 24, hull: H({ S: 6, A: 5, Sh: 0, E: 3, pd: 3, weapons: [w('beam', 8, F), w('beam', 6, PS)] }) },
-    { id: 'sample-lancer', name: 'Lancer', faction: MER, type: 'Destroyer', mass: 16, squad: 3, hull: H({ S: 5, A: 4, Sh: 0, E: 4, pd: 2, weapons: [w('torpedo', 6, 'spinal'), w('beam', 4, PS)] }) },
-    { id: 'sample-picket', name: 'Picket', faction: MER, type: 'Frigate', mass: 8, squad: 4, hull: H({ S: 3, A: 4, Sh: 0, E: 5, pd: 2, weapons: [w('beam', 4, PS)] }) },
-    { id: 'sample-aerie', name: 'Aerie', faction: KES, type: 'Fleet carrier', mass: 56, hull: H({ S: 10, A: 3, Sh: 2, E: 3, pd: 8, weapons: [w('beam', 8, ALL)],
-      craft: [fl('fighter'), fl('fighter'), fl('bomber'), fl('bomber'), fl('ew')] }) },
-    { id: 'sample-talon', name: 'Talon', faction: KES, type: 'Heavy cruiser', mass: 38, hull: H({ S: 8, A: 3, Sh: 2, E: 4, pd: 4, weapons: [w('lance', 10, F), w('ion', 6, F), w('beam', 6, PS)] }) },
-    { id: 'sample-harrier', name: 'Harrier', faction: KES, type: 'Light cruiser', mass: 26, hull: H({ S: 5, A: 3, Sh: 2, E: 4, pd: 3, agile: true, weapons: [w('plasma', 10, F), w('beam', 4, PS)] }) },
-    { id: 'sample-corsair', name: 'Corsair', faction: KES, type: 'Destroyer', mass: 16, squad: 3, hull: H({ S: 4, A: 3, Sh: 1, E: 5, pd: 2, weapons: [w('missile', 5, PS), w('beam', 4, F)] }) },
-    { id: 'sample-swift', name: 'Swift', faction: KES, type: 'Frigate', mass: 8, squad: 4, hull: H({ S: 3, A: 3, Sh: 0, E: 6, pd: 1, weapons: [w('plasma', 5, F)] }) },
-    { id: 'sample-colossus', name: 'Colossus', faction: MER, type: 'Titan', mass: 160, sectioned: true, hull: H({ S: 34, A: 5, Sh: 2, E: 1 }),
-      sections: {
-        fore: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('massdriver', 18, 'spinal'), w('beam', 10, F)] }),
-        port: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('beam', 24, ['port']), w('torpedo', 7, ['port'])] }),
-        stbd: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('beam', 24, ['stbd']), w('torpedo', 7, ['stbd'])] }),
-        aft: H({ S: 8, A: 5, Sh: 2, E: 1, pd: 6, weapons: [w('beam', 16, ['aft'])] }),
-      } },
-  ];
-  for (const d of list) { d.sample = true; d.tech = 0; d.notes = ''; if (!d.sections) d.sectioned = false; }
-  const fleets = [
-    { id: 'sample-fleet-meridian', name: 'Meridian Directorate, 147 points', player: '', limit: 152, sample: true, units: [
-      { design: 'sample-sovereign', n: 1 }, { design: 'sample-bastion', n: 1 }, { design: 'sample-bastion', n: 1 }, { design: 'sample-warden', n: 1 }, { design: 'sample-warden', n: 1 },
-      { design: 'sample-lancer', n: 3 }, { design: 'sample-picket', n: 4 }, { design: 'sample-picket', n: 3 }] },
-    { id: 'sample-fleet-kestrel', name: 'Kestrel Free Systems, 152 points', player: '', limit: 152, sample: true, units: [
-      { design: 'sample-aerie', n: 1 }, { design: 'sample-talon', n: 1 }, { design: 'sample-talon', n: 1 }, { design: 'sample-harrier', n: 1 }, { design: 'sample-harrier', n: 1 },
-      { design: 'sample-corsair', n: 3 }, { design: 'sample-corsair', n: 3 }, { design: 'sample-swift', n: 4 }] },
-  ];
-  return { designs: list, fleets };
-})();
-
+const BFC_OFFICIAL = [{"format":"battlefleet-commander-shipyard","version":1,"kind":"pack","official":true,"order":1,"name":"Meridian Directorate","rules_version":"1.0","description":"The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 147-point sample fleet from the Fleet Manual.","designs":[{"id":"official-sovereign","name":"Sovereign","faction":"Meridian Directorate","type":"Battleship","mass":64,"hull":{"S":13,"A":5,"prow":false,"Sh":1,"E":2,"fcx":0,"agile":false,"pd":6,"weapons":[{"type":"massdriver","af":16,"spinal":"spinal","arcs":[]},{"type":"beam","af":16,"spinal":"none","arcs":["port","stbd"]},{"type":"beam","af":8,"spinal":"none","arcs":["fore"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-bastion","name":"Bastion","faction":"Meridian Directorate","type":"Heavy cruiser","mass":36,"hull":{"S":8,"A":5,"prow":false,"Sh":1,"E":3,"fcx":0,"agile":false,"pd":4,"weapons":[{"type":"massdriver","af":12,"spinal":"spinal","arcs":[]},{"type":"beam","af":7,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-warden","name":"Warden","faction":"Meridian Directorate","type":"Light cruiser","mass":24,"hull":{"S":6,"A":5,"prow":false,"Sh":0,"E":3,"fcx":0,"agile":false,"pd":3,"weapons":[{"type":"beam","af":8,"spinal":"none","arcs":["fore"]},{"type":"beam","af":6,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-lancer","name":"Lancer","faction":"Meridian Directorate","type":"Destroyer","mass":16,"squad":3,"hull":{"S":5,"A":4,"prow":false,"Sh":0,"E":4,"fcx":0,"agile":false,"pd":2,"weapons":[{"type":"torpedo","af":6,"spinal":"spinal","arcs":[]},{"type":"beam","af":4,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-picket","name":"Picket","faction":"Meridian Directorate","type":"Frigate","mass":8,"squad":4,"hull":{"S":3,"A":4,"prow":false,"Sh":0,"E":5,"fcx":0,"agile":false,"pd":2,"weapons":[{"type":"beam","af":4,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-colossus","name":"Colossus","faction":"Meridian Directorate","type":"Titan","mass":160,"sectioned":true,"hull":{"S":34,"A":5,"prow":false,"Sh":2,"E":1,"fcx":0,"agile":false,"pd":0,"weapons":[],"craft":[],"sys":{},"marines":0},"sections":{"fore":{"S":10,"A":5,"prow":false,"Sh":2,"E":0,"fcx":0,"agile":false,"pd":6,"weapons":[{"type":"massdriver","af":18,"spinal":"spinal","arcs":[]},{"type":"beam","af":10,"spinal":"none","arcs":["fore"]}],"craft":[],"sys":{},"marines":0},"port":{"S":10,"A":5,"prow":false,"Sh":2,"E":0,"fcx":0,"agile":false,"pd":6,"weapons":[{"type":"beam","af":24,"spinal":"none","arcs":["port"]},{"type":"torpedo","af":7,"spinal":"none","arcs":["port"]}],"craft":[],"sys":{},"marines":0},"stbd":{"S":10,"A":5,"prow":false,"Sh":2,"E":0,"fcx":0,"agile":false,"pd":6,"weapons":[{"type":"beam","af":24,"spinal":"none","arcs":["stbd"]},{"type":"torpedo","af":7,"spinal":"none","arcs":["stbd"]}],"craft":[],"sys":{},"marines":0},"aft":{"S":8,"A":5,"prow":false,"Sh":2,"E":1,"fcx":0,"agile":false,"pd":6,"weapons":[{"type":"beam","af":16,"spinal":"none","arcs":["aft"]}],"craft":[],"sys":{},"marines":0}},"tech":0,"notes":""}],"fleets":[{"id":"official-fleet-meridian","name":"Meridian Directorate, 147 points","player":"","limit":152,"morale":false,"units":[{"design":"official-sovereign","n":1,"q":"regular"},{"design":"official-bastion","n":1,"q":"regular"},{"design":"official-bastion","n":1,"q":"regular"},{"design":"official-warden","n":1,"q":"regular"},{"design":"official-warden","n":1,"q":"regular"},{"design":"official-lancer","n":3,"q":"regular"},{"design":"official-picket","n":4,"q":"regular"},{"design":"official-picket","n":3,"q":"regular"}]}]},{"format":"battlefleet-commander-shipyard","version":1,"kind":"pack","official":true,"order":2,"name":"Kestrel Free Systems","rules_version":"1.0","description":"The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. Includes the 152-point sample fleet from the Fleet Manual.","designs":[{"id":"official-aerie","name":"Aerie","faction":"Kestrel Free Systems","type":"Fleet carrier","mass":56,"hull":{"S":10,"A":3,"prow":false,"Sh":2,"E":3,"fcx":0,"agile":false,"pd":8,"weapons":[{"type":"beam","af":8,"spinal":"none","arcs":["fore","port","stbd","aft"]}],"craft":[{"kind":"flight","role":"fighter","weight":"medium"},{"kind":"flight","role":"fighter","weight":"medium"},{"kind":"flight","role":"bomber","weight":"medium"},{"kind":"flight","role":"bomber","weight":"medium"},{"kind":"flight","role":"ew","weight":"medium"}],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-talon","name":"Talon","faction":"Kestrel Free Systems","type":"Heavy cruiser","mass":38,"hull":{"S":8,"A":3,"prow":false,"Sh":2,"E":4,"fcx":0,"agile":false,"pd":4,"weapons":[{"type":"lance","af":10,"spinal":"none","arcs":["fore"]},{"type":"ion","af":6,"spinal":"none","arcs":["fore"]},{"type":"beam","af":6,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-harrier","name":"Harrier","faction":"Kestrel Free Systems","type":"Light cruiser","mass":26,"hull":{"S":5,"A":3,"prow":false,"Sh":2,"E":4,"fcx":0,"agile":true,"pd":3,"weapons":[{"type":"plasma","af":10,"spinal":"none","arcs":["fore"]},{"type":"beam","af":4,"spinal":"none","arcs":["port","stbd"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-corsair","name":"Corsair","faction":"Kestrel Free Systems","type":"Destroyer","mass":16,"squad":3,"hull":{"S":4,"A":3,"prow":false,"Sh":1,"E":5,"fcx":0,"agile":false,"pd":2,"weapons":[{"type":"missile","af":5,"spinal":"none","arcs":["port","stbd"]},{"type":"beam","af":4,"spinal":"none","arcs":["fore"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false},{"id":"official-swift","name":"Swift","faction":"Kestrel Free Systems","type":"Frigate","mass":8,"squad":4,"hull":{"S":3,"A":3,"prow":false,"Sh":0,"E":6,"fcx":0,"agile":false,"pd":1,"weapons":[{"type":"plasma","af":5,"spinal":"none","arcs":["fore"]}],"craft":[],"sys":{},"marines":0},"tech":0,"notes":"","sectioned":false}],"fleets":[{"id":"official-fleet-kestrel","name":"Kestrel Free Systems, 152 points","player":"","limit":152,"morale":false,"units":[{"design":"official-aerie","n":1,"q":"regular"},{"design":"official-talon","n":1,"q":"regular"},{"design":"official-talon","n":1,"q":"regular"},{"design":"official-harrier","n":1,"q":"regular"},{"design":"official-harrier","n":1,"q":"regular"},{"design":"official-corsair","n":3,"q":"regular"},{"design":"official-corsair","n":3,"q":"regular"},{"design":"official-swift","n":4,"q":"regular"}]}]}];
 /* Ship display (SSD) renderer in the Fleet Manual's Figure 2-1 style. Returns HTML strings for 672px-wide cards. */
 const SSD = (() => {
   const B = BFC;
@@ -844,14 +811,14 @@ function makeSections(d) {
   const sec = a => normHull({ S: 2, A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E | 0) : 0 });
   return Object.fromEntries(B.ARCS.map(a => [a, sec(a)]));
 }
-function fresh() { return { v: 1, designs: BFC_SAMPLES.designs.map(d => normDesign(clone(d))), fleets: clone(BFC_SAMPLES.fleets) }; }
+function fresh() { return { v: 1, designs: [], fleets: [] }; }
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) store = { v: 1, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; } } catch (e) { }
   if (!store) store = fresh();
   // v1.0.1: the sample Colossus moved from 'Fleet Manual examples' into the Meridian Directorate pack.
   for (const d of store.designs) if (d.id === 'sample-colossus' && d.faction === 'Fleet Manual examples') { d.faction = 'Meridian Directorate'; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
   try { const raw = localStorage.getItem(DRAFT); if (raw) { const w = JSON.parse(raw); work = { d: normDesign(w.d), src: w.src, dirty: !!w.dirty, n: w.n || 3 }; } } catch (e) { }
-  if (!work) openDesign(store.designs.find(d => d.id === 'sample-bastion') || templ('cruiser'), false);
+  if (!work) openDesign(templ('cruiser'), false);
 }
 let saveFail = false;
 function persist() {
@@ -935,7 +902,7 @@ function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
   document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
-  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.browse.list == null && cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
+  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
   renderAcct();
 }
 
@@ -1158,15 +1125,14 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 function renderLib() {
   const q = ui.libQ.toLowerCase(), facs = factions();
   const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || B.classOf(d.mass).group === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
-  const missingSamples = BFC_SAMPLES.designs.some(s => !byId(s.id));
-  let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button>${missingSamples ? '<button class="btn" data-l="restore">Restore sample designs</button>' : ''}<button class="btn pri" data-l="new">New design</button></div></div>
+  let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button><a class="btn" href="#browse">Official packs</a><button class="btn pri" data-l="new">New design</button></div></div>
   ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
   const groups = new Map();
   for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const f = d.faction || ''; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(d); }
-  if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'The library is empty. Start a new design, import a faction pack or restore the sample designs.'}</div>`;
+  if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'Your library is empty. <a href="#browse">Browse the official Faction Packs</a> to import the Meridian Directorate, the Kestrel Free Systems and their sample fleets, or start a new design of your own.'}</div>`;
   for (const [f, ds] of [...groups.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~'))) {
     o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
     <table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
@@ -1207,9 +1173,38 @@ view.addEventListener('click', e => {
   else if (a === 'exportall') exportBox('Export library', 'shipyard-library.json', packFile('library', 'Library', store.designs, store.fleets));
   else if (a === 'exppack') { const f = t.dataset.f; exportBox(`Export ${f}`, slug(f) + '.json', packFile('pack', f, store.designs.filter(x => x.faction === f))); }
   else if (a === 'renpack') { const f = t.dataset.f; askText('Rename faction pack', 'New pack name', f, v => { for (const x of store.designs) if (x.faction === f) x.faction = v; if (work.d.faction === f) work.d.faction = v; if (ui.libFac === f) ui.libFac = v; persist(); persistDraft(); renderLib(); }); }
-  else if (a === 'restore') { for (const s of BFC_SAMPLES.designs) if (!byId(s.id)) store.designs.push(normDesign(clone(s))); persist(); renderLib(); toast('Sample designs restored'); }
   else if (a === 'import') importDialog();
 });
+/* Import a Faction Pack's designs (and any sample fleets) under the pack's name.
+   replace: designs with the same name in that pack are overwritten instead of duplicated. */
+function importPack(name, designs, fleets, replace, note) {
+  const map = {}; let added = 0, replaced = 0, nf = 0;
+  for (const raw of designs) {
+    const d = normDesign({ ...raw, faction: name }); d.sample = false; if (note && !d.notes) d.notes = note;
+    const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
+    if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
+    if (raw.id) map[raw.id] = d.id;
+  }
+  for (const f of fleets || []) {
+    const units = (f.units || []).map(u => ({ design: map[u.design], n: u.n || 1, q: u.q || 'regular' })).filter(u => byId(u.design));
+    if (!units.length) continue;
+    const hit = replace && store.fleets.find(x => x.name === f.name);
+    const nfl = { id: hit ? hit.id : uid(), name: String(f.name || name + ' fleet').slice(0, 120), player: hit ? hit.player : '', limit: f.limit || 150, morale: !!f.morale, units };
+    if (hit) store.fleets[store.fleets.indexOf(hit)] = nfl; else store.fleets.push(nfl); nf++;
+  }
+  persist();
+  return { added, replaced, nf };
+}
+function importPackFlow(name, designs, fleets, note) {
+  const go = replace => {
+    const r = importPack(name, designs, fleets, replace, note);
+    toast(`Imported ${name}: ${r.added} new, ${r.replaced} replaced${r.nf ? `, ${r.nf} fleet${r.nf > 1 ? 's' : ''}` : ''}`);
+    ui.libFac = ''; nav('library');
+  };
+  if (!store.designs.some(d => d.faction === name)) go(true);
+  else modal(`Import ${name}`, `<p style="margin:0">Your library already has a pack called <b>${esc(name)}</b>. Replace your designs that share a name with the imported ones, or keep both copies?</p>`,
+    [{ label: 'Cancel' }, { label: 'Keep both', fn: () => go(false) }, { label: 'Replace matching', cls: 'pri', fn: () => go(true) }]);
+}
 function importDialog() {
   const o = modal('Import designs', `<p style="margin:0">Load a faction pack, library or fleet file exported from any Shipyard.</p>
     <input type="file" id="impf" accept=".json,application/json"><label class="lab" for="impt">Or paste the file's text</label><textarea id="impt" rows="6"></textarea>
@@ -1583,31 +1578,58 @@ view.addEventListener('click', e => {
 
 /* ---------------------------------------------------------------- Browse public packs */
 async function loadBrowse() {
-  const b = cloud.browse; b.err = ''; b.list = null; renderBrowse();
+  // Shows what it has at once (official packs, last player list), then refreshes the player list.
+  const b = cloud.browse, seq = b.seq = (b.seq || 0) + 1;
+  b.err = ''; renderBrowse();
+  let list = [], err = '';
   try {
     let q = cloud.sb.from('public_packs').select('id,name,description,rules_version,published_at,updated_at,author,design_count').order('published_at', { ascending: false }).limit(60);
     const term = b.q.replace(/[%_\\,()*]/g, ' ').trim();
     if (term) q = q.ilike('name', `%${term}%`);
-    b.list = must(await q);
-  } catch (e) { b.err = cloudErr(e); b.list = []; }
+    list = must(await q);
+  } catch (e) { err = cloudErr(e); }
+  if (seq !== b.seq) return;
+  b.list = list; b.err = err;
   if (route() === 'browse') renderBrowse();
 }
+function packDesignsModal(title, byline, designs, onImport) {
+  const ds = designs.map(d => normDesign(d));
+  const o = modal(title, `<p class="muted" style="margin:0">${byline} Points and displays are worked out by your Shipyard from each design.</p>
+    <table class="t"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th></th></tr></thead><tbody>${ds.map((d, i) => { const r = B.analyse(d, d.squad);
+      return `<tr><td><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12px">${esc(weaponSummary(d))}</div></td><td>${esc(d.type || r.cls.name)}</td><td class="r">${d.mass}</td><td class="r">${r.escort ? `${r.pts} for ${r.n}` : r.pts}</td><td class="r"><button class="btn sm" data-pv="${i}">Display</button></td></tr>`; }).join('')}</tbody></table><div id="pvbox"></div>`,
+    [{ label: 'Close' }, { label: 'Import pack', cls: 'pri', fn: () => { onImport(); } }], true);
+  o.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const d = ds[+b.dataset.pv]; $('#pvbox', o).innerHTML = `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`; fitPaper(); $('#pvbox', o).scrollIntoView({ block: 'nearest' }); });
+}
+function officialPacks() { return (typeof BFC_OFFICIAL !== 'undefined' ? BFC_OFFICIAL : []); }
 function renderBrowse() {
-  const b = cloud.browse;
+  const b = cloud.browse, offi = officialPacks();
+  const inLib = name => store.designs.some(d => d.faction === name);
   let o = `<div class="row" style="justify-content:space-between"><h1>Browse Faction Packs</h1></div>
-    <p class="muted" style="margin:6px 0 14px">Packs other players have published. Import one to copy its designs into your library, where you can edit, clone and print them.</p>`;
-  if (!cloud.sb) { view.innerHTML = o + `<div class="empty">The Shipyard cloud is not available here. Open the Shipyard at its own address to browse packs.</div>`; return; }
-  o += `<div class="lbar"><div class="grow"><label class="lab" for="bq">Search pack names</label><input id="bq" type="text" value="${esc(b.q)}" placeholder="e.g. Kestrel"></div><div><button class="btn" id="bgo">Search</button></div></div>`;
+    <p class="muted" style="margin:6px 0 4px">Import a pack to copy its designs into your library, where you can edit, clone, print and build fleets with them.</p>
+    <section class="bsec"><div class="packhd"><h2>Official Faction Packs</h2><span class="muted">From the Battlefleet Commander rulebooks</span></div>
+    <div class="cards">${offi.map((p, i) => { const fl = (p.fleets || []).length;
+      return `<article class="card official"><h2>${esc(p.name)}<span class="tag off">Official</span></h2><div class="muted" style="font-size:13px">${p.designs.length} design${p.designs.length === 1 ? '' : 's'}${fl ? ` · ${fl} sample fleet${fl > 1 ? 's' : ''}` : ''} · rules v${esc(p.rules_version || '1.0')}${inLib(p.name) ? ' · in your library' : ''}</div>
+      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-of="view" data-i="${i}">View designs</button><button class="btn sm pri" data-of="imp" data-i="${i}">${inLib(p.name) ? 'Import again' : 'Import'}</button></div></article>`; }).join('')}</div></section>
+    <section class="bsec"><div class="packhd"><h2>Player Created Faction Packs</h2><span class="muted">Published by other players; not checked by the Battlefleet Commander team</span></div>`;
+  if (!cloud.sb) { view.innerHTML = o + `<div class="empty">Player packs need the Shipyard cloud, which is not available here. Open the Shipyard at its own address to see them.</div></section>`; return; }
+  o += `<div class="lbar" style="margin-top:4px"><div class="grow"><label class="lab" for="bq">Search player packs</label><input id="bq" type="text" value="${esc(b.q)}" placeholder="Pack name"></div><div><button class="btn" id="bgo">Search</button></div></div>`;
   if (b.err) o += `<div class="msg bad">${esc(b.err)}</div>`;
-  if (b.list == null) o += `<div class="empty">Loading packs...</div>`;
-  else if (!b.list.length && !b.err) o += `<div class="empty">${b.q ? 'No public packs match that search.' : 'No packs have been published yet. Publish one from your Library to be the first.'}</div>`;
+  if (b.list == null) o += `<div class="empty">Loading player packs...</div>`;
+  else if (!b.list.length && !b.err) o += `<div class="empty">${b.q ? 'No player packs match that search.' : 'No players have published a pack yet. Publish one from your Library to be the first.'}</div>`;
   else o += `<div class="cards">${b.list.map(p => { const mine = [...cloud.packs.values()].some(x => x.id === p.id);
     return `<article class="card"><h2>${esc(p.name)}${mine ? '<span class="tag pub">Yours</span>' : ''}</h2><div class="muted" style="font-size:13px">by ${esc(p.author)} · ${p.design_count} design${p.design_count == 1 ? '' : 's'} · rules v${esc(p.rules_version)} · ${esc(new Date(p.published_at || p.updated_at).toLocaleDateString('en-GB'))}</div>
       ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-bw="view" data-id="${esc(p.id)}">View designs</button><button class="btn sm pri" data-bw="imp" data-id="${esc(p.id)}">Import</button>${cloud.user && !mine ? `<button class="btn sm ghost" data-bw="rep" data-id="${esc(p.id)}">Report</button>` : ''}</div></article>`; }).join('')}</div>`;
-  view.innerHTML = o;
+  view.innerHTML = o + '</section>';
   const go = () => { b.q = $('#bq').value; loadBrowse(); };
   $('#bgo').onclick = go; $('#bq').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
+view.addEventListener('click', e => {
+  if (route() !== 'browse') return;
+  const t = e.target.closest('[data-of]'); if (!t) return;
+  const p = officialPacks()[+t.dataset.i]; if (!p) return;
+  const imp = () => importPackFlow(p.name, p.designs, p.fleets, '');
+  if (t.dataset.of === 'view') packDesignsModal(p.name, 'Official Faction Pack.', p.designs, imp); else imp();
+});
 async function fetchPackDesigns(id) {
   return must(await cloud.sb.from('designs').select('id,name,ship_class,mass,points,data').eq('pack_id', id).order('mass'));
 }
@@ -1617,12 +1639,7 @@ view.addEventListener('click', e => {
   const p = (cloud.browse.list || []).find(x => x.id === t.dataset.id); if (!p) return;
   if (t.dataset.bw === 'view') work_('Loading designs...', async () => {
     const rows = await fetchPackDesigns(p.id);
-    const designs = rows.map(r => normDesign({ ...r.data, faction: p.name }));
-    const o = modal(p.name, `<p class="muted" style="margin:0">by ${esc(p.author)}. Points and displays are worked out by your Shipyard from each design.</p>
-      <table class="t"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th></th></tr></thead><tbody>${designs.map((d, i) => { const r = B.analyse(d, d.squad);
-        return `<tr><td><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12px">${esc(weaponSummary(d))}</div></td><td>${esc(d.type || r.cls.name)}</td><td class="r">${d.mass}</td><td class="r">${r.escort ? `${r.pts} for ${r.n}` : r.pts}</td><td class="r"><button class="btn sm" data-pv="${i}">Display</button></td></tr>`; }).join('')}</tbody></table><div id="pvbox"></div>`,
-      [{ label: 'Close' }, { label: 'Import pack', cls: 'pri', fn: () => { importPublic(p, rows); } }], true);
-    o.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const d = designs[+b.dataset.pv]; $('#pvbox', o).innerHTML = `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`; fitPaper(); $('#pvbox', o).scrollIntoView({ block: 'nearest' }); });
+    packDesignsModal(p.name, `by ${esc(p.author)}.`, rows.map(r => r.data), () => importPublic(p, rows));
   });
   else if (t.dataset.bw === 'imp') work_('Loading designs...', async () => { importPublic(p, await fetchPackDesigns(p.id)); });
   else if (t.dataset.bw === 'rep') {
@@ -1631,21 +1648,7 @@ view.addEventListener('click', e => {
         work_('Sending...', async () => { const res = await cloud.sb.from('reports').insert({ pack_id: p.id, reason: r }); if (res.error && /duplicate/i.test(res.error.message)) { toast('You have already reported this pack'); return; } must(res); toast('Report sent. Thank you.'); }); } }]);
   }
 });
-function importPublic(p, rows) {
-  const exists = store.designs.some(d => d.faction === p.name);
-  const go = replace => {
-    let added = 0, replaced = 0;
-    for (const r of rows) {
-      const d = normDesign({ ...r.data, faction: p.name }); d.sample = false; d.notes = d.notes || `Imported from ${p.author}'s public pack`;
-      const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
-      if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
-    }
-    persist(); toast(`Imported ${p.name}: ${added} new, ${replaced} replaced`); ui.libFac = p.name; nav('library');
-  };
-  if (!exists) go(true);
-  else modal(`Import ${p.name}`, `<p style="margin:0">Your library already has a pack called <b>${esc(p.name)}</b>. Replace your designs that share a name with the imported ones, or keep both copies?</p>`,
-    [{ label: 'Cancel' }, { label: 'Keep both', fn: () => go(false) }, { label: 'Replace matching', cls: 'pri', fn: () => go(true) }]);
-}
+function importPublic(p, rows) { importPackFlow(p.name, rows.map(r => r.data), [], `Imported from ${p.author}'s published pack`); }
 
 /* ---------------------------------------------------------------- start-up */
 async function cloudInit() {

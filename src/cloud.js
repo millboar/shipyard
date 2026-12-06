@@ -180,31 +180,58 @@ view.addEventListener('click', e => {
 
 /* ---------------------------------------------------------------- Browse public packs */
 async function loadBrowse() {
-  const b = cloud.browse; b.err = ''; b.list = null; renderBrowse();
+  // Shows what it has at once (official packs, last player list), then refreshes the player list.
+  const b = cloud.browse, seq = b.seq = (b.seq || 0) + 1;
+  b.err = ''; renderBrowse();
+  let list = [], err = '';
   try {
     let q = cloud.sb.from('public_packs').select('id,name,description,rules_version,published_at,updated_at,author,design_count').order('published_at', { ascending: false }).limit(60);
     const term = b.q.replace(/[%_\\,()*]/g, ' ').trim();
     if (term) q = q.ilike('name', `%${term}%`);
-    b.list = must(await q);
-  } catch (e) { b.err = cloudErr(e); b.list = []; }
+    list = must(await q);
+  } catch (e) { err = cloudErr(e); }
+  if (seq !== b.seq) return;
+  b.list = list; b.err = err;
   if (route() === 'browse') renderBrowse();
 }
+function packDesignsModal(title, byline, designs, onImport) {
+  const ds = designs.map(d => normDesign(d));
+  const o = modal(title, `<p class="muted" style="margin:0">${byline} Points and displays are worked out by your Shipyard from each design.</p>
+    <table class="t"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th></th></tr></thead><tbody>${ds.map((d, i) => { const r = B.analyse(d, d.squad);
+      return `<tr><td><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12px">${esc(weaponSummary(d))}</div></td><td>${esc(d.type || r.cls.name)}</td><td class="r">${d.mass}</td><td class="r">${r.escort ? `${r.pts} for ${r.n}` : r.pts}</td><td class="r"><button class="btn sm" data-pv="${i}">Display</button></td></tr>`; }).join('')}</tbody></table><div id="pvbox"></div>`,
+    [{ label: 'Close' }, { label: 'Import pack', cls: 'pri', fn: () => { onImport(); } }], true);
+  o.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const d = ds[+b.dataset.pv]; $('#pvbox', o).innerHTML = `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`; fitPaper(); $('#pvbox', o).scrollIntoView({ block: 'nearest' }); });
+}
+function officialPacks() { return (typeof BFC_OFFICIAL !== 'undefined' ? BFC_OFFICIAL : []); }
 function renderBrowse() {
-  const b = cloud.browse;
+  const b = cloud.browse, offi = officialPacks();
+  const inLib = name => store.designs.some(d => d.faction === name);
   let o = `<div class="row" style="justify-content:space-between"><h1>Browse Faction Packs</h1></div>
-    <p class="muted" style="margin:6px 0 14px">Packs other players have published. Import one to copy its designs into your library, where you can edit, clone and print them.</p>`;
-  if (!cloud.sb) { view.innerHTML = o + `<div class="empty">The Shipyard cloud is not available here. Open the Shipyard at its own address to browse packs.</div>`; return; }
-  o += `<div class="lbar"><div class="grow"><label class="lab" for="bq">Search pack names</label><input id="bq" type="text" value="${esc(b.q)}" placeholder="e.g. Kestrel"></div><div><button class="btn" id="bgo">Search</button></div></div>`;
+    <p class="muted" style="margin:6px 0 4px">Import a pack to copy its designs into your library, where you can edit, clone, print and build fleets with them.</p>
+    <section class="bsec"><div class="packhd"><h2>Official Faction Packs</h2><span class="muted">From the Battlefleet Commander rulebooks</span></div>
+    <div class="cards">${offi.map((p, i) => { const fl = (p.fleets || []).length;
+      return `<article class="card official"><h2>${esc(p.name)}<span class="tag off">Official</span></h2><div class="muted" style="font-size:13px">${p.designs.length} design${p.designs.length === 1 ? '' : 's'}${fl ? ` · ${fl} sample fleet${fl > 1 ? 's' : ''}` : ''} · rules v${esc(p.rules_version || '1.0')}${inLib(p.name) ? ' · in your library' : ''}</div>
+      ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-of="view" data-i="${i}">View designs</button><button class="btn sm pri" data-of="imp" data-i="${i}">${inLib(p.name) ? 'Import again' : 'Import'}</button></div></article>`; }).join('')}</div></section>
+    <section class="bsec"><div class="packhd"><h2>Player Created Faction Packs</h2><span class="muted">Published by other players; not checked by the Battlefleet Commander team</span></div>`;
+  if (!cloud.sb) { view.innerHTML = o + `<div class="empty">Player packs need the Shipyard cloud, which is not available here. Open the Shipyard at its own address to see them.</div></section>`; return; }
+  o += `<div class="lbar" style="margin-top:4px"><div class="grow"><label class="lab" for="bq">Search player packs</label><input id="bq" type="text" value="${esc(b.q)}" placeholder="Pack name"></div><div><button class="btn" id="bgo">Search</button></div></div>`;
   if (b.err) o += `<div class="msg bad">${esc(b.err)}</div>`;
-  if (b.list == null) o += `<div class="empty">Loading packs...</div>`;
-  else if (!b.list.length && !b.err) o += `<div class="empty">${b.q ? 'No public packs match that search.' : 'No packs have been published yet. Publish one from your Library to be the first.'}</div>`;
+  if (b.list == null) o += `<div class="empty">Loading player packs...</div>`;
+  else if (!b.list.length && !b.err) o += `<div class="empty">${b.q ? 'No player packs match that search.' : 'No players have published a pack yet. Publish one from your Library to be the first.'}</div>`;
   else o += `<div class="cards">${b.list.map(p => { const mine = [...cloud.packs.values()].some(x => x.id === p.id);
     return `<article class="card"><h2>${esc(p.name)}${mine ? '<span class="tag pub">Yours</span>' : ''}</h2><div class="muted" style="font-size:13px">by ${esc(p.author)} · ${p.design_count} design${p.design_count == 1 ? '' : 's'} · rules v${esc(p.rules_version)} · ${esc(new Date(p.published_at || p.updated_at).toLocaleDateString('en-GB'))}</div>
       ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}<div class="row" style="margin-top:auto"><button class="btn sm" data-bw="view" data-id="${esc(p.id)}">View designs</button><button class="btn sm pri" data-bw="imp" data-id="${esc(p.id)}">Import</button>${cloud.user && !mine ? `<button class="btn sm ghost" data-bw="rep" data-id="${esc(p.id)}">Report</button>` : ''}</div></article>`; }).join('')}</div>`;
-  view.innerHTML = o;
+  view.innerHTML = o + '</section>';
   const go = () => { b.q = $('#bq').value; loadBrowse(); };
   $('#bgo').onclick = go; $('#bq').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
+view.addEventListener('click', e => {
+  if (route() !== 'browse') return;
+  const t = e.target.closest('[data-of]'); if (!t) return;
+  const p = officialPacks()[+t.dataset.i]; if (!p) return;
+  const imp = () => importPackFlow(p.name, p.designs, p.fleets, '');
+  if (t.dataset.of === 'view') packDesignsModal(p.name, 'Official Faction Pack.', p.designs, imp); else imp();
+});
 async function fetchPackDesigns(id) {
   return must(await cloud.sb.from('designs').select('id,name,ship_class,mass,points,data').eq('pack_id', id).order('mass'));
 }
@@ -214,12 +241,7 @@ view.addEventListener('click', e => {
   const p = (cloud.browse.list || []).find(x => x.id === t.dataset.id); if (!p) return;
   if (t.dataset.bw === 'view') work_('Loading designs...', async () => {
     const rows = await fetchPackDesigns(p.id);
-    const designs = rows.map(r => normDesign({ ...r.data, faction: p.name }));
-    const o = modal(p.name, `<p class="muted" style="margin:0">by ${esc(p.author)}. Points and displays are worked out by your Shipyard from each design.</p>
-      <table class="t"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th></th></tr></thead><tbody>${designs.map((d, i) => { const r = B.analyse(d, d.squad);
-        return `<tr><td><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12px">${esc(weaponSummary(d))}</div></td><td>${esc(d.type || r.cls.name)}</td><td class="r">${d.mass}</td><td class="r">${r.escort ? `${r.pts} for ${r.n}` : r.pts}</td><td class="r"><button class="btn sm" data-pv="${i}">Display</button></td></tr>`; }).join('')}</tbody></table><div id="pvbox"></div>`,
-      [{ label: 'Close' }, { label: 'Import pack', cls: 'pri', fn: () => { importPublic(p, rows); } }], true);
-    o.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const d = designs[+b.dataset.pv]; $('#pvbox', o).innerHTML = `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`; fitPaper(); $('#pvbox', o).scrollIntoView({ block: 'nearest' }); });
+    packDesignsModal(p.name, `by ${esc(p.author)}.`, rows.map(r => r.data), () => importPublic(p, rows));
   });
   else if (t.dataset.bw === 'imp') work_('Loading designs...', async () => { importPublic(p, await fetchPackDesigns(p.id)); });
   else if (t.dataset.bw === 'rep') {
@@ -228,21 +250,7 @@ view.addEventListener('click', e => {
         work_('Sending...', async () => { const res = await cloud.sb.from('reports').insert({ pack_id: p.id, reason: r }); if (res.error && /duplicate/i.test(res.error.message)) { toast('You have already reported this pack'); return; } must(res); toast('Report sent. Thank you.'); }); } }]);
   }
 });
-function importPublic(p, rows) {
-  const exists = store.designs.some(d => d.faction === p.name);
-  const go = replace => {
-    let added = 0, replaced = 0;
-    for (const r of rows) {
-      const d = normDesign({ ...r.data, faction: p.name }); d.sample = false; d.notes = d.notes || `Imported from ${p.author}'s public pack`;
-      const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
-      if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
-    }
-    persist(); toast(`Imported ${p.name}: ${added} new, ${replaced} replaced`); ui.libFac = p.name; nav('library');
-  };
-  if (!exists) go(true);
-  else modal(`Import ${p.name}`, `<p style="margin:0">Your library already has a pack called <b>${esc(p.name)}</b>. Replace your designs that share a name with the imported ones, or keep both copies?</p>`,
-    [{ label: 'Cancel' }, { label: 'Keep both', fn: () => go(false) }, { label: 'Replace matching', cls: 'pri', fn: () => go(true) }]);
-}
+function importPublic(p, rows) { importPackFlow(p.name, rows.map(r => r.data), [], `Imported from ${p.author}'s published pack`); }
 
 /* ---------------------------------------------------------------- start-up */
 async function cloudInit() {
