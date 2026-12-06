@@ -392,7 +392,9 @@ const BFC = (() => {
     const W = WEAPONS[type];
     if (['missile', 'smart', 'nuclear'].includes(type)) return [{ band: 'AF', mult: 1, reach: W.range + '"' }];
     if (type === 'mine') return [{ band: 'AF', mult: 1, reach: 'Drop' }];
-    if (type === 'flak' || type === 'pd') return [{ band: 'S', mult: 3, reach: '6"' }];
+    /* Point defence: an Int row against ordnance and craft, and a Ship row (multiplier 1) against ships. */
+    if (type === 'flak') return [{ band: 'Int', mult: 3, reach: '6"' }];
+    if (type === 'pd') return [{ band: 'Int', mult: 3, reach: '6"' }, { band: 'Ship', mult: 1, reach: '6"' }];
     if (type === 'plasma') return [{ band: 'S', mult: 6, reach: '12"' }, { band: 'M', mult: 2, reach: '18"' }];
     /* Same multiplier at every range: one row, marked All. */
     if (type === 'siege') return [{ band: 'All', mult: 2, reach: '18-60"' }];
@@ -607,6 +609,7 @@ const BFC = (() => {
     if (groups.length > 5) errors.push('A hull may carry at most 5 weapon groups.');
     if (spinals > 2) errors.push('At most 2 weapon groups may be spinal.');
     const pd = Math.max(0, h.pd | 0);
+    if (pd > 2 * S) errors.push(`Point defence is limited to twice the structure (${2 * S} AF).`);
     if (pd) { add('pd', `Point defence ${pd} AF`, up(pd * 0.25 * tm)); O += pd * 0.5; }
     const fcx = h.fcx | 0;
     if (fcx) add('fc', `Extra fire control +${fcx}`, fcx * 1);
