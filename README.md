@@ -1,6 +1,6 @@
-# Battlefleet Commander Shipyard v1.0
+# Battlefleet Commander Shipyard v1.1
 
-Ship design, display printing and fleet building for the Fleet Manual (playtest version 1.0).
+Ship design, display printing and fleet building for the Fleet Manual (playtest version 1.1).
 
 Live at https://shipyard.battlefleetcommander.com (GitHub Pages, published from the root of `main`).
 

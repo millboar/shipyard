@@ -12,14 +12,16 @@ let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: 
 const clampI = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 function normCraft(c) {
   if (!c || typeof c !== 'object') return null;
-  if (c.kind === 'gunship') return B.GUNSHIPS[c.size] ? { kind: 'gunship', size: c.size, marine: !!c.marine } : null;
+  if (c.kind === 'gunship') return B.GUNSHIPS[c.size] ? { kind: 'gunship', size: c.size, variant: B.VARIANTS[c.variant] ? c.variant : 'standard', marine: !!c.marine } : null;
   return B.ROLES[c.role] && B.WEIGHTS[c.weight] ? { kind: 'flight', role: c.role, weight: c.weight, marine: !!c.marine } : null;
 }
 function normHull(h) {
   h = h && typeof h === 'object' ? h : {};
   const sys = {}; for (const k of Object.keys(B.SYSTEMS)) if (h.sys && h.sys[k]) sys[k] = true;
-  return { S: clampI(h.S ?? 2, 1, 200), A: clampI(h.A ?? 2, 0, 6), prow: !!h.prow, Sh: clampI(h.Sh, 0, 3), E: clampI(h.E, 0, 6), fcx: clampI(h.fcx, 0, 2), agile: !!h.agile, pd: clampI(h.pd, 0, 500), marines: clampI(h.marines, 0, 60), sys,
-    weapons: (Array.isArray(h.weapons) ? h.weapons : []).slice(0, 12).map(w => ({ type: w && w.type in B.WEAPONS ? w.type : 'beam', af: clampI(w && w.af, 0, 999), spinal: ['spinal', 'charged'].includes(w && w.spinal) ? w.spinal : 'none', arcs: B.ARCS.filter(a => ((w && w.arcs) || []).includes(a)) })),
+  return { S: clampI(h.S ?? 2, 1, 200), A: clampI(h.A ?? 2, 0, 6), prow: !!h.prow, Sh: clampI(h.Sh, 0, 3), E: clampI(h.E, 0, 6), fcx: clampI(h.fcx, 0, 2), agile: !!h.agile, pd: clampI(h.pd, 0, 500), marines: clampI(h.marines, 0, 60), abl: clampI(h.abl, 0, 100), btorp: clampI(h.btorp, 0, 4), sys,
+    weapons: (Array.isArray(h.weapons) ? h.weapons : []).slice(0, 12).map(w => { const type = w && w.type in B.WEAPONS ? w.type : 'beam';
+      return type === 'mine' ? { type, af: clampI(w && w.af, 0, 999), spinal: 'none', arcs: ['aft'] }
+        : { type, af: clampI(w && w.af, 0, 999), spinal: ['spinal', 'charged'].includes(w && w.spinal) ? w.spinal : 'none', arcs: B.ARCS.filter(a => ((w && w.arcs) || []).includes(a)) }; }),
     craft: (Array.isArray(h.craft) ? h.craft : []).slice(0, 60).map(normCraft).filter(Boolean) };
 }
 function normDesign(d) {
@@ -147,6 +149,7 @@ function hullEditor(h, p, ctx) {
   const pct = (x, t) => `${B.fmt(B.up(x * M * (t ? tm : 1)))} mass`;
   let o = `<div class="blk"><h2>Hull<span class="lab">${sec ? `Section mass ${B.fmt(M)}` : ''}</span></h2><div class="in">`;
   o += stepper(p + '.S', h.S, 1, B.maxStructure(M), 'Structure', `2 boxes free, 1.5 mass each after. Limit ${B.maxStructure(M)}. Crew teams ${B.crewTeams(h.S)}`, 'f-s');
+  o += stepper(p + '.abl', h.abl | 0, 0, Math.floor(h.S / 2), 'Ablative plating', `1 mass per box, up to ${Math.floor(h.S / 2)}. Taken before structure; no crew, no repair; counts 0.75 of a box in defence`, 'f-abl');
   o += stepper(p + '.A', h.A, 0, 6, 'Armour', `2 free, then ${pct(0.06, 1)} per level`, 'f-a');
   o += stepper(p + '.Sh', h.Sh, 0, 3, 'Shields', `${pct(0.04, 1)} per level`, 'f-sh');
   if (!sec || sec === 'aft') o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
@@ -162,13 +165,14 @@ function hullEditor(h, p, ctx) {
   h.weapons.forEach((w, i) => {
     const wp = `${p}.weapons.${i}`, W = B.WEAPONS[w.type], mt = B.mountInfo(w);
     const gm = B.up(w.af * W.mass * (mt.builtIn ? 1 : B.ARC_MASS[mt.key]) * tm), gv = w.af * W.value * (mt.builtIn ? 1 : B.ARC_VALUE[mt.key]);
-    const mode = w.type === 'flak' ? 'flak' : w.spinal && w.spinal !== 'none' ? w.spinal : 'arcs';
+    const mode = w.type === 'flak' ? 'flak' : w.type === 'mine' ? 'mine' : w.spinal && w.spinal !== 'none' ? w.spinal : 'arcs';
     const canSpinal = !sec || sec === 'fore';
-    o += `<div class="wg"><div class="top"><select data-k="${wp}.type" aria-label="Weapon type, group ${i + 1}">${Object.entries(B.WEAPONS).map(([k, x]) => `<option value="${k}"${k === w.type ? ' selected' : ''}>${x.name} · ${x.range}"</option>`).join('')}</select>
+    o += `<div class="wg"><div class="top"><select data-k="${wp}.type" aria-label="Weapon type, group ${i + 1}">${Object.entries(B.WEAPONS).map(([k, x]) => `<option value="${k}"${k === w.type ? ' selected' : ''}>${x.name} · ${x.range}${/\d$/.test(x.range) ? '"' : ''}</option>`).join('')}</select>
       <div class="step"><button type="button" data-st="${wp}.af" data-d="-1" aria-label="Lower AF">&minus;</button><input type="number" data-k="${wp}.af" value="${w.af}" min="0" max="200" aria-label="Attack factor, group ${i + 1}"><button type="button" data-st="${wp}.af" data-d="1" aria-label="Raise AF">+</button></div>
       <button type="button" class="btn ghost sm" data-act="delw" data-i="${i}" aria-label="Remove group ${i + 1}">&times;</button></div>
       <div class="arcs"><span class="glyph">${SSD.glyph(mt.glyph, 26)}</span>`;
     if (mode === 'flak') o += `<span class="wro">Always all round; the mass and value include it</span>`;
+    else if (mode === 'mine') o += `<span class="wro">Always aft: drops mines behind the ship</span>`;
     else {
       o += `<select data-k="${wp}.spinal" aria-label="Mount, group ${i + 1}" style="min-height:36px;font-size:14px"><option value="none"${mode === 'arcs' ? ' selected' : ''}>Arcs</option>${canSpinal ? `<option value="spinal"${mode === 'spinal' ? ' selected' : ''}>Spinal</option>${B.NO_CHARGE.includes(w.type) ? '' : `<option value="charged"${mode === 'charged' ? ' selected' : ''}>Charged spinal</option>`}` : ''}</select>`;
       if (mode === 'arcs') o += B.ARCS.map(a => `<button type="button" class="arc" data-arc="${a}" data-i="${i}" aria-pressed="${w.arcs.includes(a)}"${sec ? ' disabled' : ''}>${{ fore: 'Fore', port: 'Port', stbd: 'Stbd', aft: 'Aft' }[a]}</button>`).join('');
@@ -180,27 +184,33 @@ function hullEditor(h, p, ctx) {
 
   // small craft
   const bays = B.flightsBays(h.craft);
-  o += `<div class="blk"><h2>Fighter bays<span class="lab">${bays} bay${bays === 1 ? '' : 's'} · ${bays * 3} mass · offence ${bays * 9}</span></h2><div class="in">`;
+  const bc = h.craft.map(B.bayCost), bm = bc.reduce((s, x) => s + x.mass, 0), bo = bc.reduce((s, x) => s + x.O, 0);
+  o += `<div class="blk"><h2>Fighter bays<span class="lab">${bays} bay${bays === 1 ? '' : 's'} · ${bm} mass · offence ${bo}</span></h2><div class="in">`;
   h.craft.forEach((c, i) => {
     const cp = `${p}.craft.${i}`;
     o += `<div class="wg"><div class="top" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><select data-k="${cp}.kind" aria-label="Craft kind ${i + 1}"><option value="flight"${c.kind !== 'gunship' ? ' selected' : ''}>Flight (1 bay)</option><option value="gunship"${c.kind === 'gunship' ? ' selected' : ''}>Gunship (2 bays)</option></select>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.size" aria-label="Gunship size">${Object.entries(B.GUNSHIPS).map(([k, g]) => `<option value="${k}"${c.size === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
+    else if (B.ROLES[c.role] && B.ROLES[c.role].fixed) o += `<span class="wro" style="align-self:center">No weight: 2 mass, 5 offence</span>`;
     else o += `<select data-k="${cp}.weight" aria-label="Weight">${Object.entries(B.WEIGHTS).map(([k, g]) => `<option value="${k}"${c.weight === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
     o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
+    if (c.kind === 'gunship') o += `<select data-k="${cp}.variant" aria-label="Gunship variant">${Object.entries(B.VARIANTS).map(([k, v]) => `<option value="${k}"${(c.variant || 'standard') === k ? ' selected' : ''}>${v.name}</option>`).join('')}</select>`;
     if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}</option>`).join('')}</select>`;
     if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard', '1 point, optional boarding rules');
     const st = B.craftStats(c);
-    o += `<div class="wro">Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}</div></div>`;
+    o += `<div class="wro">Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
   });
   o += `<div class="row"><button type="button" class="btn sm" data-act="addc">Add flight</button><button type="button" class="btn sm" data-act="addg">Add gunship</button></div></div></div>`;
 
   // systems
   o += `<div class="blk"><h2>Systems<span class="lab">Optional-rule systems need agreement before the game</span></h2><div class="in">`;
   for (const [k, s] of Object.entries(B.SYSTEMS)) {
-    const dis = s.big && !big;
-    o += chk(`${p}.sys.${k}`, h.sys[k], s.name, `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}${s.big ? ', cruisers and capitals only' : ''}${s.module !== 'Core' ? ' · ' + s.module : ''}`, dis && !h.sys[k]);
+    const capOk = ctx.group === 'Capital' || ctx.group === 'Titan';
+    const dis = (s.big && !big) || (s.cap && !capOk);
+    const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
+    o += chk(`${p}.sys.${k}`, h.sys[k], s.name, `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}${s.module !== 'Core' ? ' · ' + s.module : ''}`, dis && !h.sys[k]);
   }
   o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `0.5 mass and 1 point each, up to ${B.marineBoxes(h.S)} on this track · Boarding`, 'f-mar');
+  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', '1 mass and 2 points each, marine team included; one shot, 12" · Boarding', 'f-bt');
   o += '</div></div>';
   return o;
 }
@@ -232,7 +242,7 @@ function renderYard() {
   renderOut();
 }
 
-const CATS = [['Structure', ['structure'], '#8C8C8C'], ['Protection', ['armour', 'prow', 'shields'], '#BDBDBD'], ['Engines', ['engines', 'agile'], '#6E8BD8'], ['Weapons', ['weapon', 'pd'], '#FFFFFF'], ['Bays and systems', ['bays', 'fc', 'sys', 'marines'], '#E0B24A']];
+const CATS = [['Structure', ['structure', 'abl'], '#8C8C8C'], ['Protection', ['armour', 'prow', 'shields'], '#BDBDBD'], ['Engines', ['engines', 'agile'], '#6E8BD8'], ['Weapons', ['weapon', 'pd'], '#FFFFFF'], ['Bays and systems', ['bays', 'fc', 'sys', 'marines', 'btorp'], '#E0B24A']];
 function renderOut() {
   const d = work.d, r = B.analyse(d, work.n), out = $('#out'); if (!out) return;
   const items = r.hulls.flatMap(h => h.items);
@@ -261,9 +271,9 @@ function renderOut() {
     for (const h of r.hulls) pt += `<tr><td>${B.cap(B.ARC_NAMES[h.arc])}: offence ${B.fmt(h.O)}, defence ${B.fmt(h.D)}, size x${h.sizeF.toFixed(2)}${h.extras ? `, +${h.extras}` : ''}</td><td class="r">${h.pts}</td></tr>`;
     pt += `<tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>`;
   } else {
-    pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.S} structure x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
+    pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.hulls[0].abl ? `(${r.S} structure + 0.75 x ${r.hulls[0].abl * r.n} ablative)` : `${r.S} structure`} x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
       <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
-      <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Stealth</td><td class="r">x${r.hulls[0].mult}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
+      <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Multiplier (stealth, escape pods)</td><td class="r">x${B.fmt(r.hulls[0].mult)}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines, torpedoes)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
   }
   pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections)' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
   o += `<div class="brk"><div class="panel">${mt}</div><div class="panel">${pt}</div></div>`;
@@ -286,9 +296,11 @@ function applyValue(k, el) {
   if (k === 'tech') v = +v;
   setP(d, k, v);
   if (/\.type$/.test(k) && v === 'flak') { const w = getP(d, k.replace(/\.type$/, '')); w.spinal = 'none'; w.arcs = B.ARCS.slice(); }
+  if (/\.type$/.test(k) && v === 'mine') { const w = getP(d, k.replace(/\.type$/, '')); w.spinal = 'none'; w.arcs = ['aft']; }
+  if (/\.S$/.test(k)) { const h = getP(d, k.replace(/\.S$/, '')); if ((h.abl | 0) > Math.floor(v / 2)) h.abl = Math.floor(v / 2); }
   if (/\.type$/.test(k) && B.NO_CHARGE.includes(v)) { const w = getP(d, k.replace(/\.type$/, '')); if (w.spinal === 'charged') w.spinal = 'spinal'; }
   if (/\.spinal$/.test(k) && v === 'none') { const w = getP(d, k.replace(/\.spinal$/, '')); if (!w.arcs.length) w.arcs = [ui.sec && hullPath() !== 'hull' ? ui.sec : 'fore']; }
-  if (/\.kind$/.test(k)) { const c = getP(d, k.replace(/\.kind$/, '')); if (v === 'gunship') { c.size = c.size || 'medium'; } else { c.role = c.role || 'fighter'; c.weight = c.weight || 'medium'; } }
+  if (/\.kind$/.test(k)) { const c = getP(d, k.replace(/\.kind$/, '')); if (v === 'gunship') { c.size = c.size || 'medium'; c.variant = c.variant || 'standard'; } else { c.role = c.role || 'fighter'; c.weight = c.weight || 'medium'; } }
   if (k === 'sectioned' && v && !d.sections) d.sections = makeSections(d);
   if (k === 'mass' && B.classOf(v).group === 'Titan' && d.sectioned && !d.sections) d.sections = makeSections(d);
 }
@@ -326,7 +338,7 @@ view.addEventListener('click', e => {
   if (act === 'addw') { const sec = hp !== 'hull' ? ui.sec : null; h.weapons.push({ type: 'beam', af: 6, spinal: 'none', arcs: [sec || 'fore'] }); markDirty(true); }
   else if (act === 'delw') { h.weapons.splice(+t.dataset.i, 1); markDirty(true); }
   else if (act === 'addc') { h.craft.push({ kind: 'flight', role: 'fighter', weight: 'medium' }); markDirty(true); }
-  else if (act === 'addg') { h.craft.push({ kind: 'gunship', size: 'medium' }); markDirty(true); }
+  else if (act === 'addg') { h.craft.push({ kind: 'gunship', size: 'medium', variant: 'standard' }); markDirty(true); }
   else if (act === 'delc') { h.craft.splice(+t.dataset.i, 1); markDirty(true); }
   else if (act === 'save') saveWork(false);
   else if (act === 'saveas') saveWork(true);

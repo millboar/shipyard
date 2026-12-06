@@ -95,8 +95,8 @@ async function uploadGroup(fac) {
   let packId = null;
   if (fac) {
     let p = cloud.packs.get(fac);
-    if (!p) p = must(await sb.from('packs').insert({ name: fac.slice(0, 80) }).select('id,name,description,visibility,updated_at,published_at,version,changelog').single());
-    else must(await sb.from('packs').update({ rules_version: '1.0' }).eq('id', p.id));
+    if (!p) p = must(await sb.from('packs').insert({ name: fac.slice(0, 80), rules_version: BFC.RULES_VERSION }).select('id,name,description,visibility,updated_at,published_at,version,changelog').single());
+    else must(await sb.from('packs').update({ rules_version: BFC.RULES_VERSION }).eq('id', p.id));
     packId = p.id;
   }
   let del = sb.from('designs').delete().eq('owner', me);

@@ -21,6 +21,8 @@ const SSD = (() => {
     return '';
   }
   const iconSvg = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block">${icon(k, s)}</svg>`;
+  const abox = s => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5" stroke-dasharray="3 2"></rect><path d="M${s * 0.3} ${s * 0.7} L${s * 0.7} ${s * 0.3}" stroke="#9A9A9A" stroke-width="1"></path></svg>`;
+  const ablRow = (n, size, labelMin) => n ? `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Ablative</span><div class="sd-boxes">${Array.from({ length: n }, () => abox(size)).join('')}</div><span class="sd-note" style="margin-left:auto">Mark first; no crew, no repair</span></div>` : '';
   const box = (s, ic) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"></rect>${ic ? icon(ic, s) : ''}</svg>`;
   const track = (S, AF) => { const o = []; for (let b = S; b >= 1; b--) o.push(Math.floor(AF * b / S)); return o; };
   const crits = () => '<div class="sd-crit">' + ['COMMAND', 'TARGETING', 'POWER', 'DRIVES', 'SHIELDS', 'FIRE'].map(c => `<span><span class="sd-cb"></span>${c}</span>`).join('') + '</div>';
@@ -51,6 +53,9 @@ const SSD = (() => {
       if (g.type === 'smart') sub += ' · homing';
       if (g.type === 'missile') sub += ' · salvo';
       if (g.type === 'flak') sub = 'All round · barrage';
+      if (g.type === 'swarm') sub += ' · reload';
+      if (g.type === 'rail') sub += ' · x1 beyond 36"';
+      if (g.type === 'mine') sub = 'Astern · up to 3 mines';
       return { name: g.W.name, sub, glyph: g.mount.glyph, range: g.W.range, af: g.af * mult, oneShot: g.type === 'nuclear' };
     });
     if (h.pd) rows.push({ name: 'Point defence', sub: 'Intercepts ordnance', glyph: { arcs: B.ARCS }, range: '6', af: h.pd * mult });
@@ -73,7 +78,7 @@ const SSD = (() => {
       for (const r of rows) {
         const t = track(S, r.af);
         out += `<span class="sd-wn sd-wr"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span></span>` +
-          `<span class="sd-wr">${glyph(r.glyph, compact ? 18 : 24)}</span><span class="sd-wr sd-rng">${esc(r.range)}"</span>` +
+          `<span class="sd-wr">${glyph(r.glyph, compact ? 18 : 24)}</span><span class="sd-wr sd-rng">${esc(r.range)}${/\d$/.test(r.range) ? '"' : ''}</span>` +
           cols.map(i => `<span class="sd-af sd-wr">${t[i]}</span>`).join('') + fill(pad).replace(/<span><\/span>/g, '<span class="sd-wr"></span>');
       }
       out += '</div>';
@@ -87,8 +92,9 @@ const SSD = (() => {
     if (h.prow || (h.items || []).some(x => x.key === 'prow')) notes.push('<b>Armoured prow:</b> armour +2 against attacks from the fore arc');
     const raw = h.src || {};
     if (raw.agile) notes.push('<b>Agile thrusters:</b> +1 defence while an engine point is left unspent');
-    for (const [k, s] of Object.entries(B.SYSTEMS)) if ((raw.sys || {})[k]) notes.push(`<b>${s.name}:</b> ${s.note}`);
+    for (const [k, s] of Object.entries(B.SYSTEMS)) if ((raw.sys || {})[k]) notes.push(`<b>${s.name}:</b> ${s.note}${s.oneShot ? ' <span class="sd-cb" style="vertical-align:-2px;margin-left:3px"></span>' : ''}`);
     if (raw.marines) notes.push(`<b>Marines:</b> ${raw.marines} team${raw.marines > 1 ? 's' : ''} for boarding`);
+    if (raw.btorp) notes.push(`<b>Boarding torpedoes:</b> ${'<span class="sd-cb" style="vertical-align:-2px;margin-right:3px"></span>'.repeat(raw.btorp)} one shot each, 12", one marine team`);
     if (notes.length) out += `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Systems</span><div class="sd-notes">${notes.map(n => `<span class="sd-note">${n}</span>`).join('')}</div></div>`;
     const craft = raw.craft || [];
     if (craft.length) {
@@ -122,10 +128,11 @@ const SSD = (() => {
       const n = r.n, S = S1 * n;
       const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Defence', DF(h.A, h.Sh)], ['Fire control', `${n * (1 + h.fcx)} <small>(${1 + h.fcx} per ship)</small>`]];
       const size = S1 <= 6 ? 20 : 16;
-      const rows = Array.from({ length: n }, (_, k) => `<div class="sd-shiprow"><span class="sd-l" style="min-width:46px">Ship ${k + 1}</span>${structBoxes(S1, h.marines, size)}</div>`).join('');
+      const ab = h.abl ? `<div class="sd-boxes" style="margin-right:4px">${Array.from({ length: h.abl }, () => abox(size)).join('')}</div>` : '';
+      const rows = Array.from({ length: n }, (_, k) => `<div class="sd-shiprow"><span class="sd-l" style="min-width:46px">Ship ${k + 1}</span>${ab}${structBoxes(S1, h.marines, size)}</div>`).join('');
       return `<div class="sd-card">${head(d.name || 'Unnamed', `Squadron of ${n} ${plural(tl)} · mass ${r.M}${opts.copy ? ' · ' + opts.copy : ''}`, d.faction, pts)}
   ${strip(cells)}
-  <div class="sd-row sd-top"><span class="sd-l" style="min-width:126px;padding-top:4px">Structure,<br>one row per ship</span><div class="sd-ships${S1 > 8 ? ' one' : ''}">${rows}</div>${legend(h.marines)}</div>
+  <div class="sd-row sd-top"><span class="sd-l" style="min-width:126px;padding-top:4px">Structure,<br>one row per ship</span><div class="sd-ships${S1 + (h.abl | 0) > 8 ? ' one' : ''}">${rows}</div>${legend(h.marines)}</div>
   ${extrasRows(h, d, 126)}
   <div class="sd-l sd-fp">Shared firepower by boxes left</div>
   ${wgrid(S, weaponRows(h, n), 160)}
@@ -136,6 +143,7 @@ const SSD = (() => {
     const S = S1, size = S <= 16 ? 20 : S <= 24 ? 18 : 16;
     return `<div class="sd-card">${head(d.name || 'Unnamed', `${tl} · mass ${r.M}${opts.copy ? ' · ' + opts.copy : ''}`, d.faction, pts)}
   ${strip(cells)}
+  ${ablRow(h.abl, size, 100)}
   <div class="sd-row"><span class="sd-l" style="min-width:100px">Structure</span>${structBoxes(S, h.marines, size)}${legend(h.marines)}</div>
   ${extrasRows(h, d, 100)}
   <div class="sd-l sd-fp">Firepower by boxes left</div>
@@ -151,6 +159,7 @@ const SSD = (() => {
       const S = s.S;
       return `<div class="sd-sec"><div class="sd-sechd"><span class="sd-sht">${glyph({ arcs: [s.arc] }, 18)}<span class="sd-st">${B.ARC_NAMES[s.arc].toUpperCase()} SECTION</span><span class="sd-l">Mass ${B.fmt(r.sectionMass)} · ${s.pts} pts${s.arc === 'aft' ? ' · carries the engines' : ''}</span></span>
       <span class="sd-l" style="color:#111111">Defence ${s.A + s.Sh} <span style="color:#4A4A4A">(${s.A}+${s.Sh})</span></span></div>
+      ${s.abl ? `<div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Ablative</span><div class="sd-boxes">${Array.from({ length: s.abl }, () => abox(16)).join('')}</div></div>` : ''}
       <div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Structure</span>${structBoxes(S, s.marines, 16)}</div>
       ${extrasRows(h, d, 92)}
       <div class="sd-secbody">${wgrid(S, weaponRows(h, 1), 140, true)}</div>
