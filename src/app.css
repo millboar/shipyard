@@ -3,7 +3,7 @@
    PICTURE: the live display itself, on white paper, beside the controls; mass and points large above it
    COLOUR and TYPE: ink on white (paper stays white at night), one signal blue for actions, red for faults; Figtree
    LAYOUT: black app bar with three tabs; editor column left, live display right; stacks under 960px */
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--opt:light-dark(#7A3DB8,#C9A2F5);--optbg:light-dark(#F6F0FC,#2A2136);
   --bg:light-dark(#F3F3F1,#141414);--panel:light-dark(#FFFFFF,#1E1E1E);--ink:light-dark(#111111,#EDEDED);--sub:light-dark(#4A4A4A,#A9A9A9);
   --rule:light-dark(#D6D6D6,#353535);--soft:light-dark(#EDEDEB,#262626);--act:light-dark(#1F4FD1,#7EA2FF);--actink:light-dark(#FFFFFF,#0B1430);
   --bad:light-dark(#B3261E,#FF8A80);--badbg:light-dark(#FCEDEC,#3A1C1A);--warn:light-dark(#8A5A00,#F2C46B);--warnbg:light-dark(#FFF6E0,#3A3018);--good:light-dark(#1E6B3A,#79D69B)}
@@ -262,3 +262,53 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .upd h2{font-size:15px}
 .upd ul{margin:6px 0 0;padding-left:20px;font-size:14px}
 .clog{margin:6px 0 0;padding:6px 10px;background:var(--soft);font-size:14px}
+
+/* optional rules */
+.otag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;padding:1px 6px;border:1.5px solid var(--opt);color:var(--opt);background:var(--optbg);vertical-align:1px;white-space:nowrap;line-height:1.5}
+.otags{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px}
+.otags .olab{font-size:11px;font-weight:700;color:var(--opt)}
+.chk .otag,.fld label .otag{margin-left:6px}
+.optbox{border:1.5px solid var(--opt);background:var(--optbg);padding:10px 12px;font-size:14px}
+.optbox .lab{color:var(--opt)}
+.optbox ul{margin:4px 0 0;padding-left:18px}
+.optbox p{margin:4px 0 0;color:var(--sub);font-size:13px}
+.optbox.core{border-color:var(--rule);background:var(--panel)}
+.optbox.core .lab{color:var(--good)}
+.optline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 10px;padding:8px 12px;border:1.5px solid var(--rule);background:var(--panel);font-size:13px}
+.optline .lab{margin-right:4px}
+/* squadron points grid: 2 to 6 ships */
+.sqg{display:inline-grid;grid-template-columns:repeat(5,minmax(30px,auto));border:1.5px solid var(--rule);vertical-align:middle}
+.sqc{display:flex;flex-direction:column;align-items:center;padding:2px 5px;border:0;border-right:1px solid var(--rule);background:var(--panel);font:inherit;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums}
+.sqc:last-child{border-right:0}
+.sqc i{font-style:normal;font-size:10px;font-weight:700;color:var(--sub)}
+.sqc b{font-size:14px}
+.sqc.on{background:var(--soft)}
+.sqc.on i{color:var(--ink)}
+button.sqc{cursor:pointer;min-height:40px;min-width:38px}
+button.sqc:hover{background:var(--act);color:var(--actink)}
+button.sqc:hover i{color:var(--actink)}
+.pts-c{white-space:nowrap}
+/* collapsible packs */
+.packhd h2{margin:0}
+.pk{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:4px 0;min-height:40px;font:inherit;font-weight:inherit;text-transform:inherit;letter-spacing:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.pk[aria-disabled=true]{cursor:default}
+.chev{width:10px;height:10px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 4px}
+.pk[aria-expanded=true] .chev{transform:rotate(45deg) translate(-2px,-2px)}
+.pack:not(.open){margin-bottom:6px}
+/* fleet builder unit picker */
+.picker{margin-top:14px}
+.pkbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1.5px solid var(--rule)}
+.pkbar h2{margin-right:auto}
+.pkbar input{flex:1 1 200px;max-width:320px}
+.pgrp{border-bottom:1px solid var(--rule)}
+.pgrp:last-child{border-bottom:0}
+.pgrp>.pk{width:100%;padding:6px 12px;font-size:15px}
+.pgrp>.pk .muted{font-weight:500}
+.pgrp>.pk .tag{margin-left:0}
+.prows{padding:0 12px 8px 40px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
+.pn{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.pn .otags{margin-top:0;flex-basis:100%}
+.pp{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ppts{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.prows{padding-left:12px}.prow{grid-template-columns:minmax(0,1fr)}.pp{justify-content:flex-start}}

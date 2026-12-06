@@ -103,6 +103,37 @@ const BFC = (() => {
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
   const RULES_VERSION = '1.3';
+  /* Optional rules modules that a design or fleet can use (the Fleet Manual's Optional rules chapter).
+     short: the label on tags in the Library and Fleets. Play-only modules (ramming, terrain, precision strikes) have nothing to build. */
+  const OPTIONAL = {
+    'Electronic warfare':       { short: 'EW' },
+    'Boarding':                 { short: 'Boarding' },
+    'FTL arrivals and escapes': { short: 'FTL' },
+    'Tractor beams':            { short: 'Tractor beams' },
+    'Tech levels':              { short: 'Tech levels' },
+    'Titans and sections':      { short: 'Titans' },
+    'Morale and withdrawal':    { short: 'Morale' },
+    'Fleet doctrines':          { short: 'Doctrines' },
+    'Admirals':                 { short: 'Admirals' },
+  };
+  /* Which optional rules a design needs, each with the parts that need it: [{ rule, items: [...] }] in chapter order. */
+  function optionalRules(d) {
+    const out = new Map(), add = (rule, item) => { if (!out.has(rule)) out.set(rule, new Set()); out.get(rule).add(item); };
+    const hulls = d.sectioned && d.sections ? ARCS.map(a => d.sections[a]).filter(Boolean) : [d.hull || {}];
+    for (const h of hulls) {
+      for (const [k, s] of Object.entries(SYSTEMS)) if (h.sys && h.sys[k] && s.module && s.module !== 'Core') add(s.module, s.name);
+      if ((h.marines | 0) > 0) add('Boarding', 'Marine teams');
+      if ((h.btorp | 0) > 0) add('Boarding', 'Boarding torpedoes');
+      for (const c of h.craft || []) {
+        if (c.kind !== 'gunship' && c.role === 'assault') add('Boarding', 'Assault boats');
+        if (c.kind === 'gunship' && c.marine) add('Boarding', 'Gunship marine teams');
+      }
+    }
+    if ((d.tech | 0) !== 0) add('Tech levels', TECH[String(d.tech | 0)][0]);
+    if (!d.platform && (d.mass | 0) > 120) add('Titans and sections', d.sectioned ? 'Titan in four sections' : 'Titan');
+    const order = Object.keys(OPTIONAL);
+    return [...out.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([rule, items]) => ({ rule, short: OPTIONAL[rule].short, items: [...items] }));
+  }
   /* Fleet doctrines (optional rule): one per fleet. Cost = pct of the points of the units it covers, rounded up, minimum 1.
      covers(r, d) gets the unit's analysis and design. */
   const hasType = (d, types) => (d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]).some(h => (h.weapons || []).some(w => types.includes(w.type) && (w.af | 0) > 0));
@@ -338,7 +369,7 @@ const BFC = (() => {
 
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
-  return { bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
+  return { OPTIONAL, optionalRules, bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
     up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;

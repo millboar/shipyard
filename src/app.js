@@ -8,7 +8,13 @@ const view = $('#view');
 
 /* ---------------------------------------------------------------- storage */
 let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: null, print: null, back: 'library',
-  popts: { roster: true, ssd: true, tracker: true, vp: true } };
+  popts: { roster: true, ssd: true, tracker: true, vp: true }, pickQ: '' };
+/* Which faction packs are open in the Library and in the fleet builder's unit picker. Kept in this browser. */
+const UIKEY = 'bfc-shipyard-ui-v1';
+const prefs = (() => { try { const p = JSON.parse(localStorage.getItem(UIKEY)); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } })();
+prefs.libOpen = Array.isArray(prefs.libOpen) ? prefs.libOpen : []; prefs.pickOpen = Array.isArray(prefs.pickOpen) ? prefs.pickOpen : [];
+const savePrefs = () => { try { localStorage.setItem(UIKEY, JSON.stringify(prefs)); } catch (e) { } };
+const togglePref = (list, key) => { const a = prefs[list], i = a.indexOf(key); if (i >= 0) a.splice(i, 1); else a.push(key); savePrefs(); };
 const clampI = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
 function normCraft(c) {
   if (!c || typeof c !== 'object') return null;
@@ -73,7 +79,7 @@ function openDesign(d, go = true) {
 }
 
 /* ---------------------------------------------------------------- helpers */
-function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+function toast(t) { for (const old of $$('.toast')) old.remove(); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
 function modal(title, body, buttons, wide) {
   const o = document.createElement('div'); o.className = 'ovl';
   o.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header>${esc(title)}</header><div class="body">${body}</div><footer></footer></div>`;
@@ -103,6 +109,39 @@ function weaponSummary(d) {
   const pd = hs.reduce((s, h) => s + (h.pd | 0), 0), bays = hs.reduce((s, h) => s + B.flightsBays(h.craft), 0);
   if (pd) parts.push(`PD ${pd}`); if (bays) parts.push(`${bays} bays`);
   return parts.join('; ');
+}
+/* Optional rules: a tag per module a design uses; the tooltip lists what needs it. */
+const otag = (rule, label) => `<span class="otag" title="${esc('Optional rule: ' + rule)}">${esc(label || ('Optional: ' + B.OPTIONAL[rule].short))}</span>`;
+function optTags(d) {
+  const o = B.optionalRules(d); if (!o.length) return '';
+  return `<span class="otags" title="${esc('Optional rules: ' + o.map(x => `${x.rule} (${x.items.join(', ')})`).join('; '))}"><span class="olab">Optional:</span>${o.map(x => `<span class="otag">${esc(x.short)}</span>`).join('')}</span>`;
+}
+/* Points for an escort squadron of 2 to 6 ships. With add, each size is a button that adds that squadron to the fleet. */
+function sqGrid(d, opts = {}) {
+  const sel = opts.sel || 0;
+  const cells = [2, 3, 4, 5, 6].map(n => { const p = B.analyse(d, n).pts;
+    return opts.add ? `<button type="button" class="sqc${n === sel ? ' on' : ''}" data-f="addn" data-id="${esc(d.id)}" data-n="${n}" title="Add a squadron of ${n} for ${p} points" aria-label="Add a squadron of ${n}, ${p} points"><i>${n}</i><b>${p}</b></button>`
+      : `<span class="sqc${n === sel ? ' on' : ''}" role="listitem"><i>${n}</i><b>${p}</b></span>`; });
+  return `<span class="sqg" role="${opts.add ? 'group' : 'list'}" aria-label="Squadron points for 2 to 6 ships">${cells.join('')}</span>`;
+}
+/* Designs grouped by faction pack, the way the Library shows them: linked packs by their source, own designs by faction. */
+function packGroups(designs) {
+  const groups = new Map();
+  for (const d of designs.slice().sort((a, b) => a.mass - b.mass)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
+  const name = (g, ds) => g.startsWith('L|') ? ds[0].link.name : (g.slice(2) || 'No faction');
+  return [...groups.entries()].map(([key, ds]) => ({ key, ds, linked: key.startsWith('L|'), name: name(key, ds) }))
+    .sort((a, b) => (a.name === 'No faction') - (b.name === 'No faction') || a.name.localeCompare(b.name) || (a.key < b.key ? 1 : -1));
+}
+/* Optional rules a whole fleet uses: its ships' modules plus morale, doctrine and admiral. */
+function fleetOptional(f) {
+  const out = new Map(), add = (rule, item) => { if (!out.has(rule)) out.set(rule, new Set()); out.get(rule).add(item); };
+  for (const u of f.units) { const d = byId(u.design); if (!d) continue; for (const x of B.optionalRules(d)) add(x.rule, `${d.name} (${x.items.join(', ')})`); }
+  if (f.morale) add('Morale and withdrawal', 'Crew quality and nerve tests');
+  const D = f.doctrine && B.DOCTRINES[f.doctrine];
+  if (D) { add('Fleet doctrines', D.name); if (D.module) add(D.module, D.name); }
+  if (f.admiral) add('Admirals', 'Admiral aboard a flagship');
+  const order = Object.keys(B.OPTIONAL);
+  return [...out.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([rule, items]) => ({ rule, short: B.OPTIONAL[rule].short, items: [...items] }));
 }
 function unitPts(u) {
   const d = byId(u.design); if (!d) return 0;
@@ -203,8 +242,8 @@ function hullEditor(h, p, ctx) {
     else o += `<select data-k="${cp}.weight" aria-label="Weight">${Object.entries(B.WEIGHTS).map(([k, g]) => `<option value="${k}"${c.weight === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
     o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.variant" aria-label="Gunship variant">${Object.entries(B.VARIANTS).map(([k, v]) => `<option value="${k}"${(c.variant || 'standard') === k ? ' selected' : ''}>${v.name}</option>`).join('')}</select>`;
-    if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}</option>`).join('')}</select>`;
-    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard', '1 point, optional boarding rules');
+    if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}${k === 'assault' ? ' (optional: Boarding)' : ''}</option>`).join('')}</select>`;
+    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '1 point');
     const st = B.craftStats(c);
     o += `<div class="wro">Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
   });
@@ -216,10 +255,10 @@ function hullEditor(h, p, ctx) {
     const capOk = ctx.group === 'Capital' || ctx.group === 'Titan';
     const dis = (s.big && !big) || (s.cap && !capOk) || (ctx.platform && k === 'thrusters');
     const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
-    o += chk(`${p}.sys.${k}`, h.sys[k], s.name, `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}${s.module !== 'Core' ? ' · ' + s.module : ''}`, dis && !h.sys[k]);
+    o += chk(`${p}.sys.${k}`, h.sys[k], s.name + (s.module && s.module !== 'Core' ? ' ' + otag(s.module) : ''), `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}`, dis && !h.sys[k]);
   }
-  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `0.5 mass and 1 point each, up to ${B.marineBoxes(h.S)} on this track · Boarding`, 'f-mar');
-  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', '1 mass and 2 points each, marine team included; one shot, 12" · Boarding', 'f-bt');
+  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 1 point each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
+  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', `${otag('Boarding')} 1 mass and 2 points each, marine team included; one shot, 12"`, 'f-bt');
   o += '</div></div>';
   return o;
 }
@@ -237,8 +276,9 @@ function renderYard() {
     <div class="blk"><h2>Hull mass<span class="lab" id="clsinfo">${esc(c.name)} · ${c.group} · base fire control ${c.fc}</span></h2><div class="in">
       ${stepper('mass', d.mass, 6, d.platform ? B.PLATFORM_MAX : 400, 'Mass', d.platform ? 'Small platform 6 to 16, medium to 38, large to 120. Fire control and systems follow the size' : 'Frigate 6 to 10, destroyer to 16, light cruiser to 26, heavy cruiser to 38, battlecruiser to 52, battleship to 70, dreadnought to 92, superdreadnought to 120, titan 121 and up', 'f-m')}
       ${titan ? '' : chk('platform', d.platform, 'Defence platform', 'Fixed in place: no engines, agile thrusters, prow or combat thrusters; turns 45 degrees a turn; defence -1; never tests morale')}
-      <div class="fld"><label for="f-tech">Tech level<small>Changes the mass of weapons, armour, shields and engines, never their points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]} x${t[1]}</option>`).join('')}</select></div>
+      <div class="fld"><label for="f-tech">Tech level <span class="otag-wrap">${otag('Tech levels', 'Optional unless Standard')}</span><small>Changes the mass of weapons, armour, shields and engines, never their points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]} x${t[1]}</option>`).join('')}</select></div>
       ${c.group === 'Escort' && !d.platform ? stepper('wn', work.n, 2, 6, 'Squadron size for pricing and the display', 'Escorts serve in squadrons of 2 to 6', 'f-n') : ''}
+      ${titan && !d.platform ? `<p class="msg warn" style="margin:0">Titans use the <b>Titans and sections</b> optional rules, so both players must agree to them.</p>` : ''}
       ${titan ? chk('sectioned', d.sectioned, 'Build in four sections', 'Fore, port, starboard and aft, each a quarter of the mass with its own display block') : ''}
       <div class="fld" style="grid-template-columns:1fr"><label for="f-notes">Notes<small>For your own reference; not printed</small></label><textarea id="f-notes" data-k="notes" rows="2" style="font-family:inherit;font-size:15px">${esc(d.notes)}</textarea></div>
     </div></div>`;
@@ -267,6 +307,9 @@ function renderOut() {
   const msgs = [...r.errors.map(e => `<div class="msg bad">${esc(e)}</div>`), ...r.warnings.map(e => `<div class="msg warn">${esc(e)}</div>`)];
   if (!msgs.length) msgs.push(`<div class="msg ok">Legal design: within mass and every construction limit.</div>`);
   o += msgs.join('');
+  const opt = B.optionalRules(d);
+  o += opt.length ? `<div class="optbox"><div class="lab">Uses optional rules</div><ul>${opt.map(x => `<li><b>${esc(x.rule)}:</b> ${esc(x.items.join(', '))}</li>`).join('')}</ul><p>Agree these modules with your opponent before the game.</p></div>`
+    : `<div class="optbox core"><div class="lab">Core rules only</div><p>Nothing in this design needs an optional rule, so it is legal in any game.</p></div>`;
   if (r.escort) {
     const pr = [2, 3, 4, 5, 6].map(n => [n, B.analyse(d, n).pts]);
     o += `<div><div class="lab" style="margin-bottom:4px">Squadron prices</div><div class="sqp">${pr.map(([n, p]) => `<div class="${n === r.n ? 'on' : ''}"><span class="lab">${n} ships</span><b>${p}</b></div>`).join('')}</div></div>`;
@@ -380,25 +423,27 @@ function renderLib() {
   let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button><a class="btn" href="#browse">Official packs</a><button class="btn pri" data-l="new">New design</button></div></div>
   ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
+   <div class="row" style="align-self:flex-end;gap:6px"><button class="btn sm" data-l="openall">Open all packs</button><button class="btn sm" data-l="closeall">Close all</button></div>
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan', 'Platform'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
-  const groups = new Map();
-  for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
   if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'Your library is empty. <a href="#browse">Browse the official Faction Packs</a> to import the Meridian Directorate, the Kestrel Free Systems and their sample fleets, or start a new design of your own.'}</div>`;
-  const gname = ([g, ds]) => g.startsWith('L|') ? ds[0].link.name : (g.slice(2) || '~');
-  for (const [g, ds] of [...groups.entries()].sort((a, b) => gname(a).localeCompare(gname(b)) || (a[0] < b[0] ? 1 : -1))) {
-    const linked = g.startsWith('L|'), f = linked ? '' : g.slice(2);
-    o += linked ? `<section class="pack linked"><div class="packhd"><h2>${esc(ds[0].link.name)}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${linkedPackControls(ds[0].link.key)}</div></div>`
-      : `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>`;
-    o += `
-<table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
+  const forced = !!(q || ui.libFac);
+  for (const g of packGroups(filtered)) {
+    const { key, ds, linked } = g, f = linked ? '' : key.slice(2);
+    const open = forced || prefs.libOpen.includes(key);
+    const nOpt = ds.filter(d => B.optionalRules(d).length).length;
+    const acts = linked ? linkedPackControls(ds[0].link.key) : `${cloudPackControls(f)}${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}`;
+    o += `<section class="pack${linked ? ' linked' : ''}${open ? ' open' : ''}"><div class="packhd"><h2><button type="button" class="pk" data-l="pk" data-pk="${esc(key)}" aria-expanded="${open}"${forced ? ' aria-disabled="true" title="Clear the search or pack filter to close packs"' : ''}><span class="chev" aria-hidden="true"></span>${esc(g.name)}</button></h2>
+      <span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}${nOpt ? ` · ${nOpt} use${nOpt === 1 ? 's' : ''} optional rules` : ''}</span><div class="acts">${acts}</div></div>`;
+    if (!open) { o += '</section>'; continue; }
+    o += `<table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
     for (const d of ds) {
       const r = B.analyse(d, d.squad), h = r.hulls[0];
-      const pts = r.escort ? `${r.pts} <span class="muted">for ${r.n}</span>` : r.pts;
+      const pts = r.escort ? sqGrid(d, { sel: d.squad }) : `<b>${r.pts}</b>`;
       const acts = d.link ? `<button class="btn sm" data-l="view" data-id="${esc(d.id)}">Display</button><button class="btn sm" data-l="clone" data-id="${esc(d.id)}">Clone to edit</button><button class="btn sm" data-l="tofleet" data-id="${esc(d.id)}">Add to fleet</button>`
         : `<button class="btn sm" data-l="edit" data-id="${esc(d.id)}">Edit</button><button class="btn sm" data-l="view" data-id="${esc(d.id)}">Display</button><button class="btn sm" data-l="clone" data-id="${esc(d.id)}">Clone</button><button class="btn sm" data-l="tofleet" data-id="${esc(d.id)}">Add to fleet</button><button class="btn sm ghost" data-l="ren" data-id="${esc(d.id)}">Rename</button><button class="btn sm ghost danger" data-l="del" data-id="${esc(d.id)}">Delete</button>`;
-      o += `<tr><td><button class="nm" data-l="${d.link ? 'view' : 'edit'}" data-id="${esc(d.id)}">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}${d.link && d.link.withdrawn ? '<span class="tag bad">Withdrawn by author</span>' : ''}<div class="muted" style="font-size:12.5px">${esc(d.type || r.cls.name)}</div><div class="wpn">${esc(weaponSummary(d))}</div></td>
-        <td>${r.cls.name}${r.sectioned ? ', 4 sections' : ''}</td><td class="r">${d.mass}</td><td class="r"><b>${pts}</b></td><td class="r hm">${r.sectioned ? r.S : h.S}${r.escort ? ' each' : ''}</td><td class="r hm">${r.sectioned ? '-' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="r hm">${r.E}</td>
+      o += `<tr><td><button class="nm" data-l="${d.link ? 'view' : 'edit'}" data-id="${esc(d.id)}">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}${d.link && d.link.withdrawn ? '<span class="tag bad">Withdrawn by author</span>' : ''}<div class="muted" style="font-size:12.5px">${esc(d.type || r.cls.name)}</div><div class="wpn">${esc(weaponSummary(d))}</div>${optTags(d)}</td>
+        <td>${r.cls.name}${r.sectioned ? ', 4 sections' : ''}</td><td class="r">${d.mass}</td><td class="r pts-c">${pts}</td><td class="r hm">${r.sectioned ? r.S : h.S}${r.escort ? ' each' : ''}</td><td class="r hm">${r.sectioned ? '-' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="r hm">${r.E}</td>
         <td class="acts-c"><div class="acts">${acts}</div></td></tr>`;
     }
     o += '</tbody></table></section>';
@@ -412,6 +457,8 @@ view.addEventListener('click', e => {
   if (route() !== 'library') return;
   const t = e.target.closest('[data-l]'); if (!t) return;
   const a = t.dataset.l, d = t.dataset.id ? byId(t.dataset.id) : null;
+  if (a === 'pk') { if (t.getAttribute('aria-disabled') === 'true') return; const y = window.scrollY; togglePref('libOpen', t.dataset.pk); renderLib(); window.scrollTo(0, y); const b = $(`[data-pk="${CSS.escape(t.dataset.pk)}"]`); b && b.focus(); return; }
+  if (a === 'openall' || a === 'closeall') { prefs.libOpen = a === 'openall' ? packGroups(store.designs).map(g => g.key) : []; savePrefs(); renderLib(); return; }
   if (a === 'edit' && d && d.link) { toast('Linked ships update from their pack. Clone one to make your own version.'); return; }
   if (a === 'edit') { const go = () => openDesign(d); if (work.dirty && work.src !== d.id) confirmBox('Discard changes?', `${esc(work.d.name)} in the Shipyard has unsaved changes.`, 'Discard and open', go); else if (work.src === d.id) nav('shipyard'); else go(); }
   else if (a === 'clone') { const c = clone(d); delete c.link; delete c.srcId; c.id = uid(); c.sample = false; c.name = d.name + ' (copy)'; store.designs.push(c); persist(); toast(`Cloned as ${c.name}`); openDesign(c); }
@@ -465,6 +512,24 @@ function addToFleetDialog(d) {
 function newFleet(name) { const f = { id: uid(), name, player: '', limit: 150, morale: false, units: [] }; store.fleets.push(f); persist(); return f; }
 
 /* ================================================================ FLEETS */
+/* Fleet builder: faction packs to open, each listing its ships with points; escorts add by squadron size. */
+function unitPicker() {
+  const q = ui.pickQ.trim().toLowerCase();
+  const match = d => !q || (d.name + ' ' + d.type + ' ' + (d.faction || '') + ' ' + (d.link ? d.link.name : '')).toLowerCase().includes(q);
+  const groups = packGroups(store.designs).map(g => ({ ...g, ds: g.ds.filter(match) })).filter(g => g.ds.length);
+  let o = `<section class="panel picker" aria-label="Add units"><div class="pkbar"><h2>Add units</h2><input id="pq" type="text" value="${esc(ui.pickQ)}" placeholder="Search ships" aria-label="Search ships"><button class="btn sm" data-f="pkall">Open all</button><button class="btn sm" data-f="pknone">Close all</button></div>`;
+  if (!store.designs.length) return o + `<div class="empty" style="margin:10px">Your library is empty. <a href="#browse">Import an official Faction Pack</a> or design a ship first.</div></section>`;
+  if (!groups.length) return o + `<div class="empty" style="margin:10px">No ships match that search.</div></section>`;
+  for (const g of groups) {
+    const open = !!q || prefs.pickOpen.includes(g.key);
+    o += `<div class="pgrp${open ? ' open' : ''}"><button type="button" class="pk" data-f="pk" data-pk="${esc(g.key)}" aria-expanded="${open}"${q ? ' aria-disabled="true"' : ''}><span class="chev" aria-hidden="true"></span><b>${esc(g.name)}</b><span class="muted">${g.ds.length} design${g.ds.length === 1 ? '' : 's'}</span>${g.linked ? `<span class="tag ${g.ds[0].link.kind === 'official' ? 'off' : 'pub'}">Linked</span>` : ''}</button>`;
+    if (open) o += `<div class="prows">${g.ds.map(d => { const r = B.analyse(d, d.squad);
+      return `<div class="prow"><div class="pn"><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<span class="muted">${esc(d.type || r.cls.name)} · mass ${d.mass}</span>${optTags(d)}</div>
+        <div class="pp">${r.escort ? `<span class="lab">Squadron of</span>${sqGrid(d, { add: true })}` : `<span class="ppts"><b>${r.pts}</b> pts</span><button type="button" class="btn sm" data-f="addid" data-id="${esc(d.id)}">Add</button>`}</div></div>`; }).join('')}</div>`;
+    o += '</div>';
+  }
+  return o + '</section>';
+}
 function renderFleets() {
   if (!store.fleets.find(f => f.id === ui.fleet)) ui.fleet = store.fleets[0] ? store.fleets[0].id : null;
   const f = store.fleets.find(x => x.id === ui.fleet);
@@ -477,18 +542,20 @@ function renderFleets() {
     o += `<div class="fhd"><div class="fields"><div class="f" style="flex:1 1 260px"><label class="lab" for="fn">Fleet name</label><input id="fn" type="text" data-fk="name" value="${esc(f.name)}"></div>
       <div class="f"><label class="lab" for="fp">Player</label><input id="fp" type="text" data-fk="player" value="${esc(f.player || '')}"></div>
       <div class="f"><label class="lab" for="fl">Game size</label><input id="fl" type="number" data-fk="limit" value="${f.limit}" min="10" max="2000" style="width:110px"></div>
-      <div class="f" style="justify-content:flex-end">${chk('m', f.morale, 'Morale rules', 'crew quality').replace('data-k="m"', 'data-fk="morale"')}</div></div>
+      <div class="f" style="justify-content:flex-end">${chk('m', f.morale, 'Morale rules ' + otag('Morale and withdrawal', 'Optional'), 'crew quality').replace('data-k="m"', 'data-fk="morale"')}</div></div>
       <div class="ftot"><div class="lab" style="color:#BDBDBD">Fleet points</div><div class="n">${tot} <small>/ ${f.limit}</small></div></div></div>`;
     const msgs = [];
     if (tot > f.limit) msgs.push(`<div class="msg bad">Over the game size by ${tot - f.limit} points.</div>`);
     for (const u of f.units) { const d = byId(u.design); if (!d) continue; const p = unitPts(u); if (p > cap40) msgs.push(`<div class="msg bad">${esc(d.name)} costs ${p} points, more than 40% of a ${f.limit}-point game (${Math.floor(cap40)}).</div>`); if (B.analyse(d, u.n).errors.length) msgs.push(`<div class="msg warn">${esc(d.name)} is not a legal design. Open it in the Shipyard to fix it.</div>`); }
     o += `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${msgs.join('')}</div>`;
+    const fo = fleetOptional(f);
+    o += `<div class="optline">${fo.length ? `<span class="lab">Optional rules in this fleet</span>${fo.map(x => `<span class="otag" title="${esc(x.items.join('; '))}">${esc(x.rule)}</span>`).join('')}<span class="muted">Agree them with your opponent before the game.</span>` : '<span class="lab">Core rules only</span><span class="muted">This fleet needs no optional rules.</span>'}</div>`;
     o += `<div class="panel" style="overflow-x:auto"><table class="t ut"><thead><tr><th>Unit</th><th>Ships</th>${f.morale ? '<th>Crew</th>' : ''}<th class="r">Points</th><th class="r">Order</th></tr></thead><tbody>`;
     f.units.forEach((u, i) => {
       const d = byId(u.design); if (!d) return;
       const r = B.analyse(d, u.n), p = unitPts(u);
       const opts = r.escort ? [2, 3, 4, 5, 6] : r.titan || r.platform ? [1] : [1, 2, 3, 4];
-      o += `<tr><td><b>${esc(d.name)}</b> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}${d.faction && d.faction !== f.faction ? '' : ''}</span><span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
+      o += `<tr><td><b>${esc(d.name)}</b> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}</span>${optTags(d)}<span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
         <td><select data-u="${i}" data-uk="n" aria-label="Ships in unit ${i + 1}">${opts.map(n => `<option value="${n}"${(u.n || 1) === n ? ' selected' : ''}>${r.escort ? `Squadron of ${n}` : n === 1 ? 'Single ship' : `Squadron of ${n}`}</option>`).join('')}</select></td>
         ${f.morale && r.platform ? '<td class="muted">Never tests</td>' : ''}${f.morale && !r.platform ? `<td><select data-u="${i}" data-uk="q" aria-label="Crew quality">${Object.entries(B.QUALITY).map(([k, q]) => `<option value="${k}"${(u.q || 'regular') === k ? ' selected' : ''}>${q[0]} (${q[2]}, x${q[1]})</option>`).join('')}</select></td>` : ''}
         <td class="r"><b>${p}</b></td><td class="r" style="white-space:nowrap"><button class="btn sm ghost" data-f="up" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>&uarr;</button><button class="btn sm ghost" data-f="down" data-i="${i}" aria-label="Move down"${i < f.units.length - 1 ? '' : ' disabled'}>&darr;</button><button class="btn sm ghost danger" data-f="rm" data-i="${i}" aria-label="Remove unit">&times;</button></td></tr>`;
@@ -503,13 +570,14 @@ function renderFleets() {
       <div class="fld" style="grid-template-columns:1fr"><label for="fdoc">Fleet doctrine<small>One per fleet. It costs a share of the points of the units it covers, rounded up, at least 1</small></label>${dsel}</div>
       ${fx.doc ? `<div class="wro" style="margin:6px 0 10px"><b>Benefit:</b> ${esc(fx.doc.D.benefit)}<br><b>Drawback:</b> ${esc(fx.doc.D.drawback)}<br>Covers ${fx.doc.covered} unit${fx.doc.covered === 1 ? '' : 's'} worth ${fx.doc.base} points, so it costs ${fx.doc.pts}.</div>` : ''}
       <div class="row" style="align-items:center;gap:12px">${chk('adm', f.admiral, 'Admiral', `${B.admiralCost(f.limit)} points: once per game, one re-roll or one replot`).replace('data-k="adm"', 'data-fk="admiral"')}${f.admiral ? fsel : ''}</div></div>`;
-    const facs = factions();
-    o += `<div class="addu"><select id="adds" aria-label="Design to add">${facs.concat(store.designs.some(d => !d.faction) ? [''] : []).map(fc => `<optgroup label="${esc(fc || 'No faction')}">${store.designs.filter(d => d.faction === fc).sort((a, b) => a.mass - b.mass).map(d => { const r = B.analyse(d, d.squad); return `<option value="${esc(d.id)}">${esc(d.name)}${d.link ? ' (linked)' : ''}, ${esc(d.type || r.cls.name)}, ${r.escort ? `${r.pts} pts for ${r.n}` : r.pts + ' pts'}</option>`; }).join('')}</optgroup>`).join('')}</select><button class="btn" data-f="add">Add unit</button></div>`;
+    o += unitPicker();
     o += `<div class="panel" style="margin-top:18px;padding:12px 14px"><h2 style="margin-bottom:8px">Print this fleet</h2><div class="popts">${[['roster', 'Fleet roster'], ['ssd', 'Ship displays'], ['tracker', 'Movement orders tracker'], ['vp', 'Victory points tracker']].map(([k, l]) => chk('p' + k, ui.popts[k], l).replace(`data-k="p${k}"`, `data-po="${k}"`)).join('')}</div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-f="print">Print fleet</button><button class="btn" data-f="export">Export fleet</button><button class="btn" data-f="dup">Duplicate</button><button class="btn ghost danger" data-f="delf">Delete fleet</button></div></div>`;
   } else o += `<div class="empty">Create a fleet, then add ships from your library.</div>`;
   o += '</div></div>';
   view.innerHTML = o;
+  const pq = $('#pq');
+  if (pq) pq.addEventListener('input', e => { ui.pickQ = e.target.value; const pos = e.target.selectionStart, y = window.scrollY; renderFleets(); window.scrollTo(0, y); const i = $('#pq'); i.focus(); i.setSelectionRange(pos, pos); });
 }
 view.addEventListener('change', e => {
   if (route() !== 'fleets') return;
@@ -526,7 +594,15 @@ view.addEventListener('click', e => {
   const a = t.dataset.f, f = store.fleets.find(x => x.id === ui.fleet), i = +t.dataset.i;
   if (a === 'pick') { ui.fleet = t.dataset.id; renderFleets(); }
   else if (a === 'newf') askText('New fleet', 'Fleet name', 'New fleet', v => { ui.fleet = newFleet(v).id; renderFleets(); });
-  else if (a === 'add') { const d = byId($('#adds').value); if (!d) return; const r = B.analyse(d); f.units.push({ design: d.id, n: r.escort ? (d.squad || 3) : 1, q: 'regular' }); persist(); renderFleets(); }
+  else if (a === 'pk') { if (t.getAttribute('aria-disabled') === 'true') return; const y = window.scrollY; togglePref('pickOpen', t.dataset.pk); renderFleets(); window.scrollTo(0, y); const b = $(`[data-f="pk"][data-pk="${CSS.escape(t.dataset.pk)}"]`); b && b.focus(); }
+  else if (a === 'pkall' || a === 'pknone') { const y = window.scrollY; prefs.pickOpen = a === 'pkall' ? packGroups(store.designs).map(g => g.key) : []; savePrefs(); renderFleets(); window.scrollTo(0, y); }
+  else if (a === 'addn' || a === 'addid') {
+    const d = byId(t.dataset.id); if (!d || !f) return;
+    const n = a === 'addn' ? Math.min(6, Math.max(2, +t.dataset.n || 2)) : 1;
+    f.units.push({ design: d.id, n, q: 'regular' }); persist();
+    const y = window.scrollY; renderFleets(); window.scrollTo(0, y);
+    toast(`Added ${d.name}${a === 'addn' ? `, squadron of ${n}` : ''}`);
+  }
   else if (a === 'rm') { f.units.splice(i, 1); persist(); renderFleets(); }
   else if (a === 'up' || a === 'down') { const j = a === 'up' ? i - 1 : i + 1; [f.units[i], f.units[j]] = [f.units[j], f.units[i]]; persist(); renderFleets(); }
   else if (a === 'dup') { const c = clone(f); c.id = uid(); c.sample = false; c.name += ' (copy)'; store.fleets.push(c); ui.fleet = c.id; persist(); renderFleets(); }
@@ -566,14 +642,10 @@ function printFleet(f) {
       const nm = r.escort || (u.n || 1) > 1 ? `${d.name} x${u.n}` : d.name;
       rows += `<tr><td><b>${esc(nm)}</b>${f.admiral && u.flag ? ' <span class="w">(flagship)</span>' : ''}<div class="w">${esc(d.type || r.cls.name)}${f.morale ? ` · ${r.platform ? 'never tests morale' : q[0]}` : ''}</div></td><td class="r">${d.mass}</td><td class="c">${r.sectioned ? 'sections' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="c">${r.platform ? 'Fixed' : `${r.E} (${r.maxSpeed}")`}</td><td class="c">${r.escort ? r.n : r.FC}</td><td class="w">${esc(weaponSummary(d))}</td><td class="r"><b>${unitPts(u)}</b></td></tr>`;
     }
-    const opt = new Set(); for (const { d } of units) { const hs = d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]; for (const h of hs) { for (const [k, s] of Object.entries(B.SYSTEMS)) if (h.sys[k] && s.module !== 'Core') opt.add(s.module); if (h.marines || h.craft.some(c => c.marine)) opt.add('Boarding'); } if (d.tech) opt.add('Tech levels'); }
-    if (f.morale) opt.add('Morale and withdrawal');
-    if (fx.doc) { opt.add('Fleet doctrines'); if (fx.doc.D.module) opt.add(fx.doc.D.module); }
-    if (f.admiral) opt.add('Admirals');
-    if (units.some(x => x.d.platform)) opt.add('Defence platforms');
+    const opt = new Set(fleetOptional(f).map(x => x.rule));
     pages.push(`<div class="flow"><div class="ph1">Fleet roster</div>${meta([['Fleet', f.name], ['Player', f.player], ['Game size', f.limit + ' pts'], ['Fleet total', tot + ' pts']])}
       <table class="rt"><thead><tr><th>Unit</th><th class="r">Mass</th><th class="c">Defence</th><th class="c">Engine</th><th class="c">FC</th><th>Weapons</th><th class="r">Pts</th></tr></thead><tbody>${rows}${fx.doc ? `<tr><td><b>${esc(fx.doc.D.name)}</b><div class="w">Doctrine: ${esc(fx.doc.D.benefit)} Drawback: ${esc(fx.doc.D.drawback)}</div></td><td colspan="5" class="w">${Math.round(fx.doc.D.pct * 100)}% of ${fx.doc.base} points of ${esc(fx.doc.D.units)}</td><td class="r"><b>${fx.doc.pts}</b></td></tr>` : ''}${f.admiral ? `<tr><td><b>Admiral</b><div class="w">Aboard ${esc(fx.flag ? fx.flag.d.name : 'the flagship')}. Once per game: one re-roll or one replot.</div></td><td colspan="5" class="w">3% of the game size</td><td class="r"><b>${fx.adm}</b></td></tr>` : ''}<tr class="tot"><td colspan="6">Total, ${units.length} units</td><td class="r">${tot}</td></tr></tbody></table>
-      <p class="pnote">No single unit may cost more than 40% of the game size (${Math.floor(f.limit * 0.4)} points here). Escorts serve in squadrons of 2 to 6, which share one display. Cruiser and capital squadrons keep a display per ship and share one movement plot.${opt.size ? `<br><b>Optional rules this fleet uses:</b> ${[...opt].join(', ')}.` : ''}</p></div>`);
+      <p class="pnote">No single unit may cost more than 40% of the game size (${Math.floor(f.limit * 0.4)} points here). Escorts serve in squadrons of 2 to 6, which share one display. Cruiser and capital squadrons keep a display per ship and share one movement plot.${opt.size ? `<br><b>Optional rules this fleet uses:</b> ${[...opt].join(', ')}.` : '<br><b>Core rules only:</b> this fleet needs no optional rules.'}${units.some(x => x.d.platform) ? '<br><b>Defence platforms</b> are used only in scenarios that allow them.' : ''}</p></div>`);
   }
   if (ui.popts.ssd) {
     const cards = [];
