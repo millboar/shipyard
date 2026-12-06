@@ -47,17 +47,19 @@ const SSD = (() => {
   function weaponRows(h, mult) {
     const rows = h.groups.map(g => {
       let sub = g.mount.label;
-      if (g.mount.key === 'charged') sub += ' · x2 AF, alternate turns';
+      const charged = g.mount.key === 'charged';
+      if (charged) sub += ' · fires alternate turns';
       if (g.type === 'torpedo') sub += ' · reload';
-      if (g.type === 'nuclear') sub += ' · one shot';
+      if (g.type === 'nuclear') sub += ' · one shot, x2 AF';
       if (g.type === 'smart') sub += ' · homing';
       if (g.type === 'missile') sub += ' · salvo';
       if (g.type === 'flak') sub = 'All round · barrage';
       if (g.type === 'swarm') sub += ' · reload';
       if (g.type === 'mine') sub = 'Astern · up to 3 mines';
-      return { name: g.W.name, sub, glyph: g.mount.glyph, range: g.W.range, af: g.af * mult, oneShot: g.type === 'nuclear' };
+      if (g.type === 'siege') sub += ' · blast';
+      return { name: g.W.name, sub, glyph: g.mount.glyph, bands: B.bands(g.type), af: g.af * mult, k: charged ? 2 : 1, oneShot: g.type === 'nuclear' };
     });
-    if (h.pd) rows.push({ name: 'Point defence', sub: 'Intercepts ordnance', glyph: { arcs: B.ARCS }, range: '6', af: h.pd * mult });
+    if (h.pd) rows.push({ name: 'Point defence', sub: 'Intercepts ordnance', glyph: { arcs: B.ARCS }, bands: B.bands('pd'), af: h.pd * mult, k: 1 });
     return rows;
   }
   /* The weapons track; split into bands when there are too many columns for the page. */
@@ -68,17 +70,23 @@ const SSD = (() => {
     let out = '';
     for (let b = 0; b < bands; b++) {
       const cols = []; for (let i = b * per; i < Math.min(S, (b + 1) * per); i++) cols.push(i);
-      const tmpl = `${labelW}px 40px 50px repeat(${per},minmax(0,1fr))`;
+      const tmpl = `${labelW}px 36px 58px repeat(${per},minmax(0,1fr))`;
       const pad = per - cols.length;
       const fill = n => '<span></span>'.repeat(n);
       out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
       out += `<span class="sd-l">Weapon</span><span class="sd-l">Arc</span><span class="sd-l">Range</span>` + cols.map(i => `<span class="sd-colh">${S - i}</span>`).join('') + fill(pad);
       out += `<span class="sd-l" style="grid-column:span 3">Damage track</span>` + cols.map(() => `<span class="sd-af">${box(bs)}</span>`).join('') + fill(pad);
       for (const r of rows) {
-        const t = track(S, r.af);
-        out += `<span class="sd-wn sd-wr"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span></span>` +
-          `<span class="sd-wr">${glyph(r.glyph, compact ? 18 : 24)}</span><span class="sd-wr sd-rng">${esc(r.range)}${/\d$/.test(r.range) ? '"' : ''}</span>` +
-          cols.map(i => `<span class="sd-af sd-wr">${t[i]}</span>`).join('') + fill(pad).replace(/<span><\/span>/g, '<span class="sd-wr"></span>');
+        const n = r.bands.length;
+        const sp = `grid-row:span ${n};height:auto;align-self:stretch`;
+        out += `<span class="sd-wn sd-wg" style="${sp}"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span></span>` +
+          `<span class="sd-wg sd-gl" style="${sp}">${glyph(r.glyph, compact ? 18 : 24)}</span>`;
+        r.bands.forEach((bd, j) => {
+          const cls = `sd-bd${n === 1 ? ' sd-b1' : ''}${j === n - 1 ? ' sd-blast' : ''}`;
+          const t = B.firepower(S, r.af, bd.mult * r.k);
+          out += `<span class="sd-band ${cls}"><b>${bd.band}</b><span>${esc(bd.reach)}</span></span>` +
+            cols.map(i => `<span class="sd-af ${cls}">${t[i]}</span>`).join('') + `<span class="${cls}"></span>`.repeat(pad);
+        });
       }
       out += '</div>';
     }
@@ -119,7 +127,7 @@ const SSD = (() => {
   function card(d, opts = {}) {
     const r = B.analyse(d, opts.n);
     const pts = opts.pts ?? r.pts;
-    if (r.sectioned) return titanCard(d, r, pts);
+    if (r.sectioned) return titanCard(d, r, pts, opts);
     const h = { ...r.hulls[0], src: d.hull };
     const S1 = d.hull.S | 0;
     const tl = typeLabel(d, r);
@@ -151,13 +159,17 @@ const SSD = (() => {
   <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:100px">Critical hits</span>${crits()}</div></div>`;
   }
 
-  function titanCard(d, r, pts) {
+  function titanCard(d, r, pts, opts = {}) {
     const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Fire control', r.FC], ['Handling', '1 <small>(2 slow)</small>'], ['Titan defence modifier', '-1']];
-    const secs = r.hulls.map(s => {
+    /* opts.mirror: print the port section once when starboard matches it (used for book figures). */
+    const same = (a, b) => a && b && a.S === b.S && a.pts === b.pts && JSON.stringify(a.groups.map(g => [g.type, g.af])) === JSON.stringify(b.groups.map(g => [g.type, g.af]));
+    const portS = r.hulls.find(s => s.arc === 'port'), stbdS = r.hulls.find(s => s.arc === 'stbd');
+    const skip = opts.mirror && same(portS, stbdS);
+    const secs = r.hulls.filter(s => !(skip && s.arc === 'stbd')).map(s => {
       const src = d.sections[s.arc];
       const h = { ...s, src };
       const S = s.S;
-      return `<div class="sd-sec"><div class="sd-sechd"><span class="sd-sht">${glyph({ arcs: [s.arc] }, 18)}<span class="sd-st">${B.ARC_NAMES[s.arc].toUpperCase()} SECTION</span><span class="sd-l">Mass ${B.fmt(r.sectionMass)} · ${s.pts} pts${s.arc === 'aft' ? ' · carries the engines' : ''}</span></span>
+      return `<div class="sd-sec"><div class="sd-sechd"><span class="sd-sht">${glyph({ arcs: [s.arc] }, 18)}<span class="sd-st">${B.ARC_NAMES[s.arc].toUpperCase()} SECTION</span><span class="sd-l">Mass ${B.fmt(r.sectionMass)} · ${s.pts} pts${s.arc === 'aft' ? ' · carries the engines' : ''}${skip && s.arc === 'port' ? ' · starboard identical' : ''}</span></span>
       <span class="sd-l" style="color:#111111">Defence ${s.A + s.Sh} <span style="color:#4A4A4A">(${s.A}+${s.Sh})</span></span></div>
       ${s.abl ? `<div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Ablative</span><div class="sd-boxes">${Array.from({ length: s.abl }, () => abox(16)).join('')}</div></div>` : ''}
       <div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Structure</span>${structBoxes(S, s.marines, 16)}</div>
@@ -198,13 +210,17 @@ const SSD = (() => {
 .sd-tbl{margin:4px 12px 0;display:grid;align-items:center}
 .sd-tbl + .sd-tbl{margin-top:10px;padding-top:4px;border-top:1.5px dashed #9A9A9A}
 .sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
-.sd-tbl > span.sd-wr{height:33px}
-.sd-af{justify-content:center;font-size:14px;font-weight:700}
-.sd-tight .sd-af{font-size:12.5px}
+.sd-tbl > span.sd-bd{height:20px;border-bottom:1px solid #EEEEEE}
+.sd-tbl > span.sd-b1{height:30px}
+.sd-tbl > span.sd-blast,.sd-tbl > span.sd-wg{border-bottom:1px solid #AAAAAA}
+.sd-gl{justify-content:center}
+.sd-band{gap:6px;font-size:11.5px;font-weight:600;color:#4A4A4A;white-space:nowrap}
+.sd-band b{font-size:12.5px;font-weight:800;color:#111111;min-width:20px}
+.sd-af{justify-content:center;font-size:13.5px;font-weight:700}
+.sd-tight .sd-af{font-size:11.5px;letter-spacing:-0.02em}
 .sd-colh{justify-content:center;font-size:11px;font-weight:700;color:#4A4A4A}
 .sd-wn{font-size:13.5px;font-weight:700;color:#111111;flex-direction:column;align-items:flex-start !important;justify-content:center;line-height:1.1}
 .sd-wsub{display:block;font-size:10.5px;font-weight:500;color:#4A4A4A;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.sd-rng{font-size:13px;font-weight:600;white-space:nowrap}
 .sd-critrow{padding:7px 0 9px;margin-top:0;gap:16px}
 .sd-crit{display:flex;gap:10px;font-size:9.5px;font-weight:700;letter-spacing:0.05em;color:#111111;flex-wrap:wrap}
 .sd-crit span{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -230,9 +246,12 @@ const SSD = (() => {
 .sd-ti .sd-srow{margin:5px 10px 0}
 .sd-ti .sd-secbody .sd-tbl{margin:4px 10px 0}
 .sd-ti .sd-tbl > span{height:19px}
-.sd-ti .sd-tbl > span.sd-wr{height:21px}
+.sd-ti .sd-tbl > span.sd-bd{height:15px}
+.sd-ti .sd-tbl > span.sd-b1{height:20px}
+.sd-ti .sd-band{font-size:10px}
+.sd-ti .sd-band b{font-size:11px;min-width:16px}
 .sd-ti .sd-wsub{display:none}
-.sd-ti .sd-af{font-size:13px}
+.sd-ti .sd-af{font-size:12px}
 .sd-ti .sd-wn{font-size:12.5px}
 .sd-ti .sd-critrow{padding:4px 0 5px}
 .sd-ti .sd-row{margin-left:10px;margin-right:10px}

@@ -8,7 +8,7 @@
  "changelog": "Expanded roster: 28 new classes, from the Shrike torpedo boat to the Phoenix superdreadnought and Roc super carrier, including carriers, stealth ships, plasma raiders, missile destroyers, recon, electronic warfare, tender, interdictor, artillery, assault and command ships. Existing ships and the sample fleet are unchanged.",
  "order": 2,
  "name": "Kestrel Free Systems",
- "rules_version": "1.2",
+ "rules_version": "1.3",
  "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. The full Free Systems roster of 33 classes, from torpedo boats to the Roc super carrier, with the 152-point sample fleet from the Fleet Manual.",
  "designs": [
   {

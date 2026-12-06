@@ -21,6 +21,29 @@ const BFC = (() => {
     mine:     { name: 'Mine layer',      mass: 0.5,  value: 1.0,  range: 'Drop',  rule: 'Drops mines astern, up to 3' },
     flak:     { name: 'Flak battery',    mass: 0.5,  value: 0.75, range: '6',     rule: 'Barrage, all round' },
   };
+  /* Range bands printed on a display: one row per band the weapon can reach, with its multiplier.
+     Launchers and mine layers print plain AF (it goes on a marker); point defence and flak print short range only. */
+  const BAND_REACH = { S: 12, M: 24, L: 36 };
+  function bands(type) {
+    const W = WEAPONS[type];
+    if (['missile', 'smart', 'nuclear'].includes(type)) return [{ band: 'AF', mult: 1, reach: W.range + '"' }];
+    if (type === 'mine') return [{ band: 'AF', mult: 1, reach: 'Drop' }];
+    if (type === 'flak' || type === 'pd') return [{ band: 'S', mult: 3, reach: '6"' }];
+    if (type === 'plasma') return [{ band: 'S', mult: 6, reach: '12"' }, { band: 'M', mult: 2, reach: '18"' }];
+    if (type === 'siege') return [{ band: 'M', mult: 2, reach: '18-24"' }, { band: 'L', mult: 2, reach: '60"' }];
+    if (type === 'torpedo') return [{ band: 'S', mult: 3, reach: '12"' }, { band: 'M', mult: 3, reach: '24"' }, { band: 'L', mult: 3, reach: '30"' }];
+    if (type === 'swarm') return [{ band: 'S', mult: 3, reach: '12"' }, { band: 'M', mult: 3, reach: '18"' }];
+    const R = parseInt(W.range, 10), out = [];
+    const std = { S: 3, M: 2, L: 1 };
+    let lo = 0;
+    for (const b of ['S', 'M', 'L']) {
+      if (R > lo) out.push({ band: b, mult: std[b], reach: Math.min(R, BAND_REACH[b]) + '"' });
+      lo = BAND_REACH[b];
+    }
+    return out;
+  }
+  /* Firepower printed for each boxes-left column: AF x boxes left / structure, rounded down, then x multiplier. */
+  const firepower = (S, AF, k) => { const o = []; for (let b = S; b >= 1; b--) o.push(Math.floor(AF * b / S) * k); return o; };
   const NO_CHARGE = ['missile', 'smart', 'nuclear', 'flak', 'swarm', 'mine'];
   const ARC_MASS = { 1: 1, 2: 1.25, 3: 1.5, 4: 1.75, spinal: 0.75, charged: 1 };
   const ARC_VALUE = { 1: 1, 2: 1.15, 3: 1.25, 4: 1.35, spinal: 0.85, charged: 1 };
@@ -76,7 +99,7 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.2';
+  const RULES_VERSION = '1.3';
   /* Fleet doctrines (optional rule): one per fleet. Cost = pct of the points of the units it covers, rounded up, minimum 1.
      covers(r, d) gets the unit's analysis and design. */
   const hasType = (d, types) => (d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]).some(h => (h.weapons || []).some(w => types.includes(w.type) && (w.af | 0) > 0));
@@ -311,7 +334,7 @@ const BFC = (() => {
 
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
-  return { RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
+  return { bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
     up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;
