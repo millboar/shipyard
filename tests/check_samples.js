@@ -2,7 +2,7 @@ const B = require('../src/engine.js');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'official');
 const S = { designs: fs.readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).designs) };
-const book = { Sovereign:27, Bastion:16, Warden:12, Aerie:27, Talon:17, Harrier:12, Colossus:75 };
+const book = { Sovereign:27, Bastion:16, Warden:12, Aerie:27, Talon:17, Harrier:12, Colossus:75, Sentinel:5, Bulwark:13, Spire:13, Citadel:44 };
 const sq = { Picket:[11,16,21,25,30], Lancer:[19,27,36,44,52], Swift:[10,15,19,23,28], Corsair:[16,24,30,38,45] };
 let bad = 0;
 for (const d of S.designs) {

@@ -137,7 +137,8 @@ const SSD = (() => {
   ${wgrid(S, weaponRows(h, n), 160)}
   <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:126px">Critical hits</span>${crits()}</div></div>`;
     }
-    const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Defence', DF(h.A, h.Sh)], ['Fire control', r.FC]];
+    const cells = r.platform ? [['Engine', 'Fixed'], ['Turning', '45° <small>a turn</small>'], ['Defence', DF(h.A, h.Sh)], ['Defence modifier', '-1'], ['Fire control', r.FC]]
+      : [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Defence', DF(h.A, h.Sh)], ['Fire control', r.FC]];
     if (r.titan) cells.push(['Handling', '1 <small>(2 slow)</small>'], ['Titan defence modifier', '-1']);
     const S = S1, size = S <= 16 ? 20 : S <= 24 ? 18 : 16;
     return `<div class="sd-card">${head(d.name || 'Unnamed', `${tl} · mass ${r.M}${opts.copy ? ' · ' + opts.copy : ''}`, d.faction, pts)}

@@ -8,7 +8,7 @@
  "changelog": "",
  "order": 2,
  "name": "Kestrel Free Systems",
- "rules_version": "1.1",
+ "rules_version": "1.2",
  "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. Includes the 152-point sample fleet from the Fleet Manual.",
  "designs": [
   {

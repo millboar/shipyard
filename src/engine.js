@@ -76,11 +76,59 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.1';
+  const RULES_VERSION = '1.2';
+  /* Fleet doctrines (optional rule): one per fleet. Cost = pct of the points of the units it covers, rounded up, minimum 1.
+     covers(r, d) gets the unit's analysis and design. */
+  const hasType = (d, types) => (d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]).some(h => (h.weapons || []).some(w => types.includes(w.type) && (w.af | 0) > 0));
+  const bigShip = r => !r.platform && ['Cruiser', 'Capital', 'Titan'].includes(r.cls.group);
+  const DOCTRINES = {
+    line:     { name: 'Line discipline', pct: 0.05, units: 'cruisers, capitals and titans', covers: r => bigShip(r),
+                benefit: 'Within 3" of another of these friendly ships, a ship takes strain only after the third attack in a turn, and they may combine fire as one squadron.', drawback: 'These ships change speed by at most 2" a turn.' },
+    carrier:  { name: 'Carrier doctrine', pct: 0.05, units: 'ships with fighter bays', covers: r => r.hulls.some(h => h.bays > 0),
+                benefit: 'Each carrier launches one extra bay a turn, and craft within 12" of their own carrier gain +1 defence.', drawback: 'A carrier cannot fire its weapon groups in a turn it launches craft.' },
+    raider:   { name: 'Raider tactics', pct: 0.10, units: 'escorts and ships with engine 5 or more', covers: r => !r.platform && (r.escort || r.E >= 5),
+                benefit: 'They gain +2 defence for moving fast instead of +1 (+3 against mass drivers), and may enter the table along either short edge, within 12" of their own edge.', drawback: 'These units give up three quarters of their points when crippled or withdrawn, not half.' },
+    missile:  { name: 'Missile doctrine', pct: 0.05, units: 'ships with missile launchers or nuclear missiles', covers: (r, d) => hasType(d, ['missile', 'nuclear']),
+                benefit: 'Point defence and flak remove only 2 AF per box from these ships\' salvos, instead of 3.', drawback: 'Their launchers cannot place salvos on targets within 12".' },
+    boarding: { name: 'Boarding doctrine', pct: 0.10, module: 'Boarding', units: 'ships carrying marines, assault boats, marine gunships or boarding torpedoes',
+                covers: (r, d) => (d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]).some(h => (h.marines | 0) || (h.btorp | 0) || (h.craft || []).some(c => c.marine || c.role === 'assault')),
+                benefit: 'Your marine teams remove an enemy team on a 4 or more, instead of 5 or more.', drawback: 'Crews defending your own ships remove an enemy team only on a 6.' },
+    gunnery:  { name: 'Long-range gunnery', pct: 0.05, units: 'all units with weapon groups', covers: r => r.hulls.some(h => h.groups.length),
+                benefit: 'Weapon group attacks over 24" gain +1 column, if the firing ship did not move fast this turn.', drawback: 'Weapon group attacks within 12" lose 1 column.' },
+    assault:  { name: 'Close assault', pct: 0.05, units: 'all units with weapon groups', covers: r => r.hulls.some(h => h.groups.length),
+                benefit: 'Weapon group attacks within 12" gain +1 column.', drawback: 'Weapon group attacks over 24" lose 1 column.' },
+    screen:   { name: 'Escort screen', pct: 0.05, units: 'cruisers, capitals and titans', covers: r => bigShip(r),
+                benefit: 'Attacks on one of these ships count its defence 1 higher while a friendly escort is within 3" of it and closer to the attacker.', drawback: 'Your escorts never gain the fast bonus to defence.' },
+    shield:   { name: 'Shield discipline', pct: 0.05, units: 'ships with shields', covers: r => r.hulls.some(h => h.Sh > 0),
+                benefit: 'Ion markers have no effect on them, and they repair Shields critical hits on a d6 + teams of 4 or more.', drawback: 'Their shields count 1 lower against attacks from their aft arc.' },
+    damage:   { name: 'Damage control drill', pct: 0.05, units: 'all units', covers: () => true,
+                benefit: 'Damage control repairs a critical hit on a d6 + teams of 5 or more, instead of 6.', drawback: 'A Power surge critical hit costs D3 + 1 structure boxes.' },
+    siege:    { name: 'Siege doctrine', pct: 0.05, units: 'ships with siege cannons', covers: (r, d) => hasType(d, ['siege']),
+                benefit: 'Their siege cannons fire from 12" instead of 18", and their blast never hits friendly ships.', drawback: 'They cannot fire siege cannons in a turn they moved fast.' },
+    torpedo:  { name: 'Torpedo doctrine', pct: 0.10, units: 'ships with torpedoes', covers: (r, d) => hasType(d, ['torpedo']),
+                benefit: 'Their torpedoes may also fire on the turn after firing, at half AF (rounded down).', drawback: 'A ship that fires torpedoes at half AF counts defence 1 lower until the End phase.' },
+    stealth:  { name: 'Stealth doctrine', pct: 0.05, module: 'Electronic warfare', units: 'all units', covers: () => true,
+                benefit: 'Scans against your units need 1 more, and you may place one dummy blip per 25 points instead of per 50.', drawback: 'Your own scans need 1 more.' },
+    fortress: { name: 'Fortress doctrine', pct: 0.10, units: 'defence platforms', covers: r => r.platform,
+                benefit: 'Your platforms ignore their -1 defence, and repair critical hits on a d6 + teams of 5 or more.', drawback: 'None of your units may be held in reserve or choose to arrive after turn 1.' },
+  };
+  /* units: [{ r: analyse(), d: design, pts }] */
+  function doctrineCost(key, units) {
+    const D = DOCTRINES[key]; if (!D) return { pts: 0, base: 0, covered: 0 };
+    const cov = units.filter(u => D.covers(u.r, u.d));
+    const base = cov.reduce((s, u) => s + u.pts, 0);
+    return { pts: Math.max(1, Math.ceil(D.pct * base - 1e-9)), base, covered: cov.length };
+  }
+  const admiralCost = limit => Math.ceil(0.03 * (limit | 0) - 1e-9);
   const QUALITY = { green: ['Green', 0.9, '4+'], regular: ['Regular', 1, '3+'], veteran: ['Veteran', 1.1, '2+'] };
   const ARCS = ['fore', 'port', 'stbd', 'aft'];
   const ARC_NAMES = { fore: 'fore', port: 'port', stbd: 'starboard', aft: 'aft' };
 
+  /* Defence platforms: fixed hulls of up to 120 mass. They use their size group for fire control and systems,
+     but never count as escorts, buy no engines, and take -1 defence (priced like a titan's). */
+  const PLATFORM_MAX = 120;
+  const platformClass = M => { const c = classOf(Math.min(M, PLATFORM_MAX)); const size = { Escort: 'Small', Cruiser: 'Medium', Capital: 'Large' }[c.group] || 'Large';
+    return { name: `${size} platform`, group: c.group, fc: c.fc, platform: true }; };
   const up = x => Math.ceil(x * 2 - 1e-9) / 2;
   const classOf = M => { for (const [top, name, group, fc] of CLASSES) if (M <= top) return { name, group, fc }; };
   const sizeFactor = S => SIZE.find(([top]) => S <= top)[1];
@@ -208,7 +256,13 @@ const BFC = (() => {
     if (btorp > 4) errors.push('A ship may carry at most 4 boarding torpedoes.');
     const used = items.reduce((s, x) => s + x.mass, 0);
     const shV = SHIELD_VALUE[Math.min(3, Sh)] || 0;
-    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan ? 1 : 0);
+    if (ctx.platform) {
+      if (h.E | 0) errors.push('A defence platform has no engines.');
+      if (h.agile) errors.push('A defence platform cannot have agile thrusters.');
+      if (h.prow) errors.push('A defence platform cannot have an armoured prow.');
+      if (sys.thrusters) errors.push('A defence platform cannot have combat thrusters.');
+    }
+    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
     const Seff = S + 0.75 * abl;
     return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }
@@ -217,12 +271,14 @@ const BFC = (() => {
 
   /* Full design. n = squadron size for escorts (ignored otherwise). */
   function analyse(d, n) {
-    const M = Math.max(1, d.mass | 0), c = classOf(M), titan = c.group === 'Titan';
+    const M = Math.max(1, d.mass | 0), platform = !!d.platform;
+    const c = platform ? platformClass(M) : classOf(M), titan = c.group === 'Titan';
     const sectioned = titan && d.sectioned;
     const tech = d.tech || 0;
-    const res = { M, cls: c, titan, sectioned, escort: c.group === 'Escort', tech, errors: [], warnings: [] };
+    const res = { M, cls: c, titan, platform, sectioned, escort: c.group === 'Escort' && !platform, tech, errors: [], warnings: [] };
+    if (platform && M > PLATFORM_MAX) res.errors.push(`A defence platform may have at most ${PLATFORM_MAX} mass.`);
     if (!sectioned) {
-      const h = hull(d.hull, { M, engineMass: M, group: c.group, baseFC: c.fc, tech, section: null, titan });
+      const h = hull(d.hull, { M, engineMass: M, group: c.group, baseFC: c.fc, tech, section: null, titan, platform });
       const E = d.hull.E | 0;
       const k = res.escort ? Math.max(1, n || d.squad || 2) : 1;
       const O = h.O * k, S = h.S * k, D = h.Seff * k * h.dPer;
@@ -247,7 +303,7 @@ const BFC = (() => {
       res.raw = res.pts;
     }
     res.maxSpeed = 4 * res.E;
-    res.handling = HANDLING[c.group];
+    res.handling = platform ? [0, 0] : HANDLING[c.group];
     return res;
   }
   const fmt = x => (Math.round(x * 100) / 100).toString();
@@ -255,7 +311,7 @@ const BFC = (() => {
 
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
-  return { RULES_VERSION, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
+  return { RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
     up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;

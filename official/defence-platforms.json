@@ -1,0 +1,232 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "id": "defence-platforms",
+ "pack_version": 1,
+ "changelog": "",
+ "order": 3,
+ "name": "Defence platforms",
+ "rules_version": "1.2",
+ "description": "Four fixed defence platforms for scenarios, from a 5-point picket buoy to a 44-point orbital fortress. Any fleet may field them where a scenario allows platforms. They are the sample platforms in Appendix F of the Fleet Manual.",
+ "designs": [
+  {
+   "id": "official-sentinel",
+   "name": "Sentinel",
+   "faction": "Defence platforms",
+   "type": "Picket platform",
+   "mass": 12,
+   "platform": true,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 0,
+    "E": 0,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-bulwark",
+   "name": "Bulwark",
+   "faction": "Defence platforms",
+   "type": "Gun platform",
+   "mass": 38,
+   "platform": true,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 0,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "massdriver",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port"
+      ]
+     },
+     {
+      "type": "massdriver",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "stbd",
+       "aft"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-spire",
+   "name": "Spire",
+   "faction": "Defence platforms",
+   "type": "Missile platform",
+   "mass": 30,
+   "platform": true,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 0,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "missile",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     },
+     {
+      "type": "flak",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "decoy": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  },
+  {
+   "id": "official-citadel",
+   "name": "Citadel",
+   "faction": "Defence platforms",
+   "type": "Orbital fortress",
+   "mass": 110,
+   "platform": true,
+   "hull": {
+    "S": 19,
+    "A": 5,
+    "prow": false,
+    "Sh": 2,
+    "E": 0,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 14,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     },
+     {
+      "type": "massdriver",
+      "af": 12,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium"
+     }
+    ],
+    "sys": {
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "tech": 0,
+   "notes": "",
+   "sectioned": false
+  }
+ ],
+ "fleets": []
+}

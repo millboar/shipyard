@@ -8,7 +8,7 @@
  "changelog": "",
  "order": 1,
  "name": "Meridian Directorate",
- "rules_version": "1.1",
+ "rules_version": "1.2",
  "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. Includes the Colossus titan and the 147-point sample fleet from the Fleet Manual.",
  "designs": [
   {

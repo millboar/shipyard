@@ -25,7 +25,7 @@ function normHull(h) {
     craft: (Array.isArray(h.craft) ? h.craft : []).slice(0, 60).map(normCraft).filter(Boolean) };
 }
 function normDesign(d) {
-  const o = { id: typeof d.id === 'string' && d.id ? d.id.slice(0, 80) : uid(), name: d.name == null ? 'Unnamed' : String(d.name).slice(0, 80), faction: String(d.faction || '').slice(0, 80), type: String(d.type || '').slice(0, 40), notes: String(d.notes || '').slice(0, 2000), mass: clampI(d.mass || 8, 6, 800), tech: [-1, 0, 1, 2].includes(d.tech | 0) ? d.tech | 0 : 0, squad: clampI(d.squad || 3, 2, 6), sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
+  const o = { id: typeof d.id === 'string' && d.id ? d.id.slice(0, 80) : uid(), name: d.name == null ? 'Unnamed' : String(d.name).slice(0, 80), faction: String(d.faction || '').slice(0, 80), type: String(d.type || '').slice(0, 40), notes: String(d.notes || '').slice(0, 2000), mass: clampI(d.mass || 8, 6, 800), tech: [-1, 0, 1, 2].includes(d.tech | 0) ? d.tech | 0 : 0, squad: clampI(d.squad || 3, 2, 6), sectioned: !!d.sectioned && !d.platform, platform: !!d.platform, sample: !!d.sample, hull: normHull(d.hull) };
   if (d.sections && typeof d.sections === 'object') o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
   if (o.sectioned && !o.sections) o.sections = makeSections(o);
   const L = d.link;
@@ -60,8 +60,8 @@ const byId = id => store.designs.find(d => d.id === id);
 /* ---------------------------------------------------------------- templates */
 function templ(kind) {
   // A new design is a bare hull: the mass for the chosen size, 2 free structure boxes, 2 free armour levels, nothing else.
-  const mass = { escort: 8, cruiser: 30, capital: 60, titan: 160 }[kind] || 30;
-  const d = normDesign({ id: null, name: '', faction: '', type: '', tech: 0, notes: '', mass, squad: 3, sectioned: kind === 'titan', hull: { S: 2, A: 2 } });
+  const mass = { escort: 8, cruiser: 30, capital: 60, titan: 160, platform: 30 }[kind] || 30;
+  const d = normDesign({ id: null, name: '', faction: '', type: '', tech: 0, notes: '', mass, squad: 3, sectioned: kind === 'titan', platform: kind === 'platform', hull: { S: 2, A: 2 } });
   if (d.sectioned) d.sections = makeSections(d);
   return d;
 }
@@ -106,11 +106,20 @@ function weaponSummary(d) {
 }
 function unitPts(u) {
   const d = byId(u.design); if (!d) return 0;
-  const q = (B.QUALITY[u.q || 'regular'] || B.QUALITY.regular)[1];
+  const q = d.platform ? 1 : (B.QUALITY[u.q || 'regular'] || B.QUALITY.regular)[1];
   const r = B.analyse(d, u.n);
   if (r.escort) return Math.round(r.pts * q);
   return Math.round(r.pts * q) * (u.n || 1);
 }
+/* Fleet-level optional costs: one doctrine (a share of the units it covers) and an admiral (3% of the game size). */
+function fleetExtras(f) {
+  const us = f.units.map(u => ({ u, d: byId(u.design) })).filter(x => x.d).map(x => ({ ...x, r: B.analyse(x.d, x.u.n), pts: unitPts(x.u) }));
+  const doc = f.doctrine && B.DOCTRINES[f.doctrine] ? { key: f.doctrine, D: B.DOCTRINES[f.doctrine], ...B.doctrineCost(f.doctrine, us) } : null;
+  const adm = f.admiral ? B.admiralCost(f.limit) : 0;
+  const flag = us.find(x => x.u.flag);
+  return { doc, adm, flag, units: us, pts: (doc ? doc.pts : 0) + adm };
+}
+const fleetTotal = f => f.units.reduce((s, u) => s + unitPts(u), 0) + fleetExtras(f).pts;
 function download(name, text) {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) { }
 }
@@ -152,11 +161,11 @@ function hullEditor(h, p, ctx) {
   o += stepper(p + '.abl', h.abl | 0, 0, Math.floor(h.S / 2), 'Ablative plating', `1 mass per box, up to ${Math.floor(h.S / 2)}. Taken before structure; no crew, no repair; counts 0.75 of a box in defence`, 'f-abl');
   o += stepper(p + '.A', h.A, 0, 6, 'Armour', `2 free, then ${pct(0.06, 1)} per level`, 'f-a');
   o += stepper(p + '.Sh', h.Sh, 0, 3, 'Shields', `${pct(0.04, 1)} per level`, 'f-sh');
-  if (!sec || sec === 'aft') o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
+  if ((!sec || sec === 'aft') && !ctx.platform) o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
   o += stepper(p + '.pd', h.pd, 0, 99, 'Point defence AF', `0.25 mass per AF, all round`, 'f-pd');
   o += stepper(p + '.fcx', h.fcx, 0, 2, 'Extra fire control', `1 mass and 1 point each. Base ${sec ? 4 : ctx.baseFC}`, 'f-fc');
-  o += chk(p + '.prow', h.prow, 'Armoured prow', `${pct(0.06, 1)}, +2 armour from the fore arc`);
-  o += chk(p + '.agile', h.agile, 'Agile thrusters', `${pct(0.05)}, +1 defence with an engine point unspent`);
+  if (!ctx.platform) o += chk(p + '.prow', h.prow, 'Armoured prow', `${pct(0.06, 1)}, +2 armour from the fore arc`);
+  if (!ctx.platform) o += chk(p + '.agile', h.agile, 'Agile thrusters', `${pct(0.05)}, +1 defence with an engine point unspent`);
   o += '</div></div>';
 
   // weapons
@@ -205,7 +214,7 @@ function hullEditor(h, p, ctx) {
   o += `<div class="blk"><h2>Systems<span class="lab">Optional-rule systems need agreement before the game</span></h2><div class="in">`;
   for (const [k, s] of Object.entries(B.SYSTEMS)) {
     const capOk = ctx.group === 'Capital' || ctx.group === 'Titan';
-    const dis = (s.big && !big) || (s.cap && !capOk);
+    const dis = (s.big && !big) || (s.cap && !capOk) || (ctx.platform && k === 'thrusters');
     const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
     o += chk(`${p}.sys.${k}`, h.sys[k], s.name, `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}${s.module !== 'Core' ? ' · ' + s.module : ''}`, dis && !h.sys[k]);
   }
@@ -216,7 +225,7 @@ function hullEditor(h, p, ctx) {
 }
 
 function renderYard() {
-  const d = work.d, c = B.classOf(d.mass), titan = c.group === 'Titan';
+  const d = work.d, c = d.platform ? B.platformClass(d.mass) : B.classOf(d.mass), titan = c.group === 'Titan';
   const facs = factions();
   let o = `<div class="ybar">
     <div class="f"><label class="lab" for="y-name">Design name</label><input id="y-name" type="text" data-k="name" value="${esc(d.name)}" placeholder="Name this design"></div>
@@ -226,9 +235,10 @@ function renderYard() {
     <div class="acts"><button class="btn" data-act="new">New</button><button class="btn" data-act="print1">Print display</button>${work.src ? '<button class="btn" data-act="saveas">Save as copy</button>' : ''}<button class="btn pri" data-act="save">Save to library</button></div></div>
   <div class="ygrid"><form class="ed" onsubmit="return false" autocomplete="off">
     <div class="blk"><h2>Hull mass<span class="lab" id="clsinfo">${esc(c.name)} · ${c.group} · base fire control ${c.fc}</span></h2><div class="in">
-      ${stepper('mass', d.mass, 6, 400, 'Mass', 'Frigate 6 to 10, destroyer to 16, light cruiser to 26, heavy cruiser to 38, battlecruiser to 52, battleship to 70, dreadnought to 92, superdreadnought to 120, titan 121 and up', 'f-m')}
+      ${stepper('mass', d.mass, 6, d.platform ? B.PLATFORM_MAX : 400, 'Mass', d.platform ? 'Small platform 6 to 16, medium to 38, large to 120. Fire control and systems follow the size' : 'Frigate 6 to 10, destroyer to 16, light cruiser to 26, heavy cruiser to 38, battlecruiser to 52, battleship to 70, dreadnought to 92, superdreadnought to 120, titan 121 and up', 'f-m')}
+      ${titan ? '' : chk('platform', d.platform, 'Defence platform', 'Fixed in place: no engines, agile thrusters, prow or combat thrusters; turns 45 degrees a turn; defence -1; never tests morale')}
       <div class="fld"><label for="f-tech">Tech level<small>Changes the mass of weapons, armour, shields and engines, never their points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]} x${t[1]}</option>`).join('')}</select></div>
-      ${c.group === 'Escort' ? stepper('wn', work.n, 2, 6, 'Squadron size for pricing and the display', 'Escorts serve in squadrons of 2 to 6', 'f-n') : ''}
+      ${c.group === 'Escort' && !d.platform ? stepper('wn', work.n, 2, 6, 'Squadron size for pricing and the display', 'Escorts serve in squadrons of 2 to 6', 'f-n') : ''}
       ${titan ? chk('sectioned', d.sectioned, 'Build in four sections', 'Fore, port, starboard and aft, each a quarter of the mass with its own display block') : ''}
       <div class="fld" style="grid-template-columns:1fr"><label for="f-notes">Notes<small>For your own reference; not printed</small></label><textarea id="f-notes" data-k="notes" rows="2" style="font-family:inherit;font-size:15px">${esc(d.notes)}</textarea></div>
     </div></div>`;
@@ -236,7 +246,7 @@ function renderYard() {
     if (!d.sections) d.sections = makeSections(d);
     o += `<div class="blk" style="border-bottom:none"><div class="secs" role="group" aria-label="Section">${B.ARCS.map(a => `<button type="button" data-sec="${a}" aria-pressed="${ui.sec === a}">${B.ARC_NAMES[a]}</button>`).join('')}</div></div>`;
     o += hullEditor(d.sections[ui.sec], 'sections.' + ui.sec, { M: d.mass / 4, engineMass: d.mass, group: 'Titan', baseFC: 4, section: ui.sec });
-  } else o += hullEditor(d.hull, 'hull', { M: d.mass, engineMass: d.mass, group: c.group, baseFC: c.fc, section: null });
+  } else o += hullEditor(d.hull, 'hull', { M: d.mass, engineMass: d.mass, group: c.group, baseFC: c.fc, section: null, platform: d.platform });
   o += `</form><div class="out" id="out"></div></div>`;
   view.innerHTML = o;
   renderOut();
@@ -253,7 +263,7 @@ function renderOut() {
     <div class="mbar" role="img" aria-label="Mass by category">${seg.map(s => s.m ? `<span style="width:${s.m / tot * 100}%;background:${s.col}"></span>` : '').join('')}${r.used > r.capacity ? '' : ''}</div>
     <div class="key">${seg.filter(s => s.m).map(s => `<span><i style="background:${s.col}"></i>${s.name} ${B.fmt(s.m)}</span>`).join('')}</div></div>
     <div><div class="lab">Points${r.escort ? ` · squadron of ${r.n}` : ''}</div><div class="n">${r.pts} <small>pts</small></div>
-    <div class="key" style="margin-top:10px">${r.cls.name} · DF ${r.sectioned ? 'by section' : (r.hulls[0].A + r.hulls[0].Sh)} · ${r.maxSpeed}" · FC ${r.escort ? r.n + ' (1 per ship)' : r.FC} · handling ${r.handling[0]}</div></div></div>`;
+    <div class="key" style="margin-top:10px">${r.cls.name} · DF ${r.sectioned ? 'by section' : (r.hulls[0].A + r.hulls[0].Sh)} · ${r.platform ? 'fixed, turns 45 degrees, defence -1' : `${r.maxSpeed}" · handling ${r.handling[0]}`} · FC ${r.escort ? r.n + ' (1 per ship)' : r.FC}</div></div></div>`;
   const msgs = [...r.errors.map(e => `<div class="msg bad">${esc(e)}</div>`), ...r.warnings.map(e => `<div class="msg warn">${esc(e)}</div>`)];
   if (!msgs.length) msgs.push(`<div class="msg ok">Legal design: within mass and every construction limit.</div>`);
   o += msgs.join('');
@@ -272,7 +282,7 @@ function renderOut() {
     pt += `<tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>`;
   } else {
     pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.hulls[0].abl ? `(${r.S} structure + 0.75 x ${r.hulls[0].abl * r.n} ablative)` : `${r.S} structure`} x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
-      <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
+      <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (${r.platform ? 'platform, engine 0' : 'engine ' + r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
       <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Multiplier (stealth, escape pods)</td><td class="r">x${B.fmt(r.hulls[0].mult)}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines, torpedoes)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
   }
   pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections)' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
@@ -288,7 +298,7 @@ function fitPaper() {
 const ro = new ResizeObserver(() => fitPaper()); ro.observe(document.body);
 
 function markDirty(full) { work.dirty = true; persistDraft(); if (full) renderYard(); else { renderOut(); const st = $('.state'); if (st) { st.className = 'state dirty'; st.textContent = work.src ? 'Unsaved changes' : 'Not in library yet'; } } }
-function hullPath() { const d = work.d; return d.sectioned && B.classOf(d.mass).group === 'Titan' ? 'sections.' + ui.sec : 'hull'; }
+function hullPath() { const d = work.d; return d.sectioned && !d.platform && B.classOf(d.mass).group === 'Titan' ? 'sections.' + ui.sec : 'hull'; }
 function applyValue(k, el) {
   const d = work.d;
   if (k === 'wn') { work.n = Math.min(6, Math.max(2, +el.value || 2)); d.squad = work.n; return; }
@@ -302,6 +312,7 @@ function applyValue(k, el) {
   if (/\.spinal$/.test(k) && v === 'none') { const w = getP(d, k.replace(/\.spinal$/, '')); if (!w.arcs.length) w.arcs = [ui.sec && hullPath() !== 'hull' ? ui.sec : 'fore']; }
   if (/\.kind$/.test(k)) { const c = getP(d, k.replace(/\.kind$/, '')); if (v === 'gunship') { c.size = c.size || 'medium'; c.variant = c.variant || 'standard'; } else { c.role = c.role || 'fighter'; c.weight = c.weight || 'medium'; } }
   if (k === 'sectioned' && v && !d.sections) d.sections = makeSections(d);
+  if (k === 'platform' && v) { d.sectioned = false; d.hull.E = 0; d.hull.agile = false; d.hull.prow = false; delete d.hull.sys.thrusters; if (d.mass > B.PLATFORM_MAX) d.mass = B.PLATFORM_MAX; }
   if (k === 'mass' && B.classOf(v).group === 'Titan' && d.sectioned && !d.sections) d.sections = makeSections(d);
 }
 function yardInput(e) {
@@ -357,7 +368,7 @@ function saveWork(asCopy) {
 }
 function newDesignDialog() {
   const go = k => { const fn = () => { openDesign(templ(k)); }; if (work.dirty) confirmBox('Discard changes?', `${esc(work.d.name)} has unsaved changes.`, 'Discard and start new', fn); else fn(); };
-  const o = modal('New design', `<p style="margin:0">Pick a hull size. The design starts empty: just the mass, the 2 free structure boxes and the 2 free armour levels. To start from an existing ship instead, use <b>Clone</b> in the Library.</p><div class="row">${[['escort', 'Escort squadron'], ['cruiser', 'Cruiser'], ['capital', 'Capital ship'], ['titan', 'Titan in sections']].map(([k, l]) => `<button class="btn" data-nk="${k}">${l}</button>`).join('')}</div>`, [{ label: 'Cancel' }]);
+  const o = modal('New design', `<p style="margin:0">Pick a hull size. The design starts empty: just the mass, the 2 free structure boxes and the 2 free armour levels. To start from an existing ship instead, use <b>Clone</b> in the Library.</p><div class="row">${[['escort', 'Escort squadron'], ['cruiser', 'Cruiser'], ['capital', 'Capital ship'], ['titan', 'Titan in sections'], ['platform', 'Defence platform']].map(([k, l]) => `<button class="btn" data-nk="${k}">${l}</button>`).join('')}</div>`, [{ label: 'Cancel' }]);
   o.addEventListener('click', e => { const b = e.target.closest('[data-nk]'); if (b) { o.remove(); go(b.dataset.nk); } });
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && route() === 'shipyard') { e.preventDefault(); saveWork(false); } });
@@ -365,11 +376,11 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.ke
 /* ================================================================ LIBRARY */
 function renderLib() {
   const q = ui.libQ.toLowerCase(), facs = factions();
-  const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || B.classOf(d.mass).group === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
+  const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || (d.platform ? 'Platform' : B.classOf(d.mass).group) === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
   let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button><a class="btn" href="#browse">Official packs</a><button class="btn pri" data-l="new">New design</button></div></div>
   ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
-   <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
+   <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan', 'Platform'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
   const groups = new Map();
   for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
@@ -458,11 +469,11 @@ function renderFleets() {
   if (!store.fleets.find(f => f.id === ui.fleet)) ui.fleet = store.fleets[0] ? store.fleets[0].id : null;
   const f = store.fleets.find(x => x.id === ui.fleet);
   let o = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1>Fleets</h1><div class="row"><button class="btn pri" data-f="newf">New fleet</button></div></div><div class="fgrid"><div class="flist">`;
-  for (const x of store.fleets) { const tot = x.units.reduce((s, u) => s + unitPts(u), 0); o += `<button class="fitem" data-f="pick" data-id="${x.id}" aria-current="${x.id === ui.fleet}"><b>${esc(x.name)}</b><span>${tot} of ${x.limit} pts · ${x.units.length} unit${x.units.length === 1 ? '' : 's'}</span></button>`; }
+  for (const x of store.fleets) { const tot = fleetTotal(x); o += `<button class="fitem" data-f="pick" data-id="${x.id}" aria-current="${x.id === ui.fleet}"><b>${esc(x.name)}</b><span>${tot} of ${x.limit} pts · ${x.units.length} unit${x.units.length === 1 ? '' : 's'}</span></button>`; }
   if (!store.fleets.length) o += `<div class="empty">No fleets yet.</div>`;
   o += `</div><div>`;
   if (f) {
-    const tot = f.units.reduce((s, u) => s + unitPts(u), 0), cap40 = f.limit * 0.4;
+    const fx = fleetExtras(f), tot = fleetTotal(f), cap40 = f.limit * 0.4;
     o += `<div class="fhd"><div class="fields"><div class="f" style="flex:1 1 260px"><label class="lab" for="fn">Fleet name</label><input id="fn" type="text" data-fk="name" value="${esc(f.name)}"></div>
       <div class="f"><label class="lab" for="fp">Player</label><input id="fp" type="text" data-fk="player" value="${esc(f.player || '')}"></div>
       <div class="f"><label class="lab" for="fl">Game size</label><input id="fl" type="number" data-fk="limit" value="${f.limit}" min="10" max="2000" style="width:110px"></div>
@@ -476,14 +487,22 @@ function renderFleets() {
     f.units.forEach((u, i) => {
       const d = byId(u.design); if (!d) return;
       const r = B.analyse(d, u.n), p = unitPts(u);
-      const opts = r.escort ? [2, 3, 4, 5, 6] : r.titan ? [1] : [1, 2, 3, 4];
+      const opts = r.escort ? [2, 3, 4, 5, 6] : r.titan || r.platform ? [1] : [1, 2, 3, 4];
       o += `<tr><td><b>${esc(d.name)}</b> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}${d.faction && d.faction !== f.faction ? '' : ''}</span><span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
         <td><select data-u="${i}" data-uk="n" aria-label="Ships in unit ${i + 1}">${opts.map(n => `<option value="${n}"${(u.n || 1) === n ? ' selected' : ''}>${r.escort ? `Squadron of ${n}` : n === 1 ? 'Single ship' : `Squadron of ${n}`}</option>`).join('')}</select></td>
-        ${f.morale ? `<td><select data-u="${i}" data-uk="q" aria-label="Crew quality">${Object.entries(B.QUALITY).map(([k, q]) => `<option value="${k}"${(u.q || 'regular') === k ? ' selected' : ''}>${q[0]} (${q[2]}, x${q[1]})</option>`).join('')}</select></td>` : ''}
+        ${f.morale && r.platform ? '<td class="muted">Never tests</td>' : ''}${f.morale && !r.platform ? `<td><select data-u="${i}" data-uk="q" aria-label="Crew quality">${Object.entries(B.QUALITY).map(([k, q]) => `<option value="${k}"${(u.q || 'regular') === k ? ' selected' : ''}>${q[0]} (${q[2]}, x${q[1]})</option>`).join('')}</select></td>` : ''}
         <td class="r"><b>${p}</b></td><td class="r" style="white-space:nowrap"><button class="btn sm ghost" data-f="up" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>&uarr;</button><button class="btn sm ghost" data-f="down" data-i="${i}" aria-label="Move down"${i < f.units.length - 1 ? '' : ' disabled'}>&darr;</button><button class="btn sm ghost danger" data-f="rm" data-i="${i}" aria-label="Remove unit">&times;</button></td></tr>`;
     });
     if (!f.units.length) o += `<tr><td colspan="5" class="muted" style="padding:16px 8px">No units yet. Add ships from the library below.</td></tr>`;
+    if (fx.doc) o += `<tr><td colspan="${f.morale ? 3 : 2}"><b>${esc(fx.doc.D.name)}</b> <span class="muted">doctrine: ${Math.round(fx.doc.D.pct * 100)}% of ${fx.doc.base} points of ${esc(fx.doc.D.units)}</span></td><td class="r"><b>${fx.doc.pts}</b></td><td></td></tr>`;
+    if (f.admiral) o += `<tr><td colspan="${f.morale ? 3 : 2}"><b>Admiral</b> <span class="muted">3% of the game size${fx.flag ? `, aboard ${esc(fx.flag.d.name)}` : ', no flagship chosen'}</span></td><td class="r"><b>${fx.adm}</b></td><td></td></tr>`;
     o += `<tr class="tot"><td colspan="${f.morale ? 3 : 2}">Total</td><td class="r">${tot}</td><td></td></tr></tbody></table></div>`;
+    const dsel = `<select id="fdoc" data-fk="doctrine" aria-label="Fleet doctrine"><option value="">No doctrine</option>${Object.entries(B.DOCTRINES).map(([k, D]) => `<option value="${k}"${f.doctrine === k ? ' selected' : ''}>${esc(D.name)} (${Math.round(D.pct * 100)}% of ${esc(D.units)})${D.module ? ' · ' + D.module : ''}</option>`).join('')}</select>`;
+    const fsel = `<select data-fk="flag" aria-label="Flagship"><option value="">Choose the flagship</option>${f.units.map((u, i) => { const d = byId(u.design); return d ? `<option value="${i}"${u.flag ? ' selected' : ''}>${esc(d.name)}</option>` : ''; }).join('')}</select>`;
+    o += `<div class="panel" style="margin-top:14px;padding:12px 14px"><h2 style="margin-bottom:8px">Doctrine and admiral <span class="lab">Optional rules, agreed before the game</span></h2>
+      <div class="fld" style="grid-template-columns:1fr"><label for="fdoc">Fleet doctrine<small>One per fleet. It costs a share of the points of the units it covers, rounded up, at least 1</small></label>${dsel}</div>
+      ${fx.doc ? `<div class="wro" style="margin:6px 0 10px"><b>Benefit:</b> ${esc(fx.doc.D.benefit)}<br><b>Drawback:</b> ${esc(fx.doc.D.drawback)}<br>Covers ${fx.doc.covered} unit${fx.doc.covered === 1 ? '' : 's'} worth ${fx.doc.base} points, so it costs ${fx.doc.pts}.</div>` : ''}
+      <div class="row" style="align-items:center;gap:12px">${chk('adm', f.admiral, 'Admiral', `${B.admiralCost(f.limit)} points: once per game, one re-roll or one replot`).replace('data-k="adm"', 'data-fk="admiral"')}${f.admiral ? fsel : ''}</div></div>`;
     const facs = factions();
     o += `<div class="addu"><select id="adds" aria-label="Design to add">${facs.concat(store.designs.some(d => !d.faction) ? [''] : []).map(fc => `<optgroup label="${esc(fc || 'No faction')}">${store.designs.filter(d => d.faction === fc).sort((a, b) => a.mass - b.mass).map(d => { const r = B.analyse(d, d.squad); return `<option value="${esc(d.id)}">${esc(d.name)}${d.link ? ' (linked)' : ''}, ${esc(d.type || r.cls.name)}, ${r.escort ? `${r.pts} pts for ${r.n}` : r.pts + ' pts'}</option>`; }).join('')}</optgroup>`).join('')}</select><button class="btn" data-f="add">Add unit</button></div>`;
     o += `<div class="panel" style="margin-top:18px;padding:12px 14px"><h2 style="margin-bottom:8px">Print this fleet</h2><div class="popts">${[['roster', 'Fleet roster'], ['ssd', 'Ship displays'], ['tracker', 'Movement orders tracker'], ['vp', 'Victory points tracker']].map(([k, l]) => chk('p' + k, ui.popts[k], l).replace(`data-k="p${k}"`, `data-po="${k}"`)).join('')}</div>
@@ -497,6 +516,7 @@ view.addEventListener('change', e => {
   const f = store.fleets.find(x => x.id === ui.fleet), t = e.target;
   if (t.dataset.po) { ui.popts[t.dataset.po] = t.checked; return; }
   if (!f) return;
+  if (t.dataset.fk === 'flag') { f.units.forEach((u, i) => { u.flag = String(i) === t.value; }); persist(); renderFleets(); return; }
   if (t.dataset.fk) { const k = t.dataset.fk; f[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(10, +t.value || 150) : t.value; persist(); renderFleets(); }
   if (t.dataset.uk) { const u = f.units[+t.dataset.u]; u[t.dataset.uk] = t.dataset.uk === 'n' ? +t.value : t.value; persist(); renderFleets(); }
 });
@@ -536,7 +556,7 @@ function printDesigns(list, title) {
 function printFleet(f) {
   const units = f.units.map(u => ({ u, d: byId(u.design) })).filter(x => x.d);
   if (!units.length) { toast('Add some units first'); return; }
-  const tot = units.reduce((s, x) => s + unitPts(x.u), 0);
+  const fx = fleetExtras(f), tot = fleetTotal(f);
   const pages = [];
   const meta = (fields) => `<div class="pmeta">${fields.map(([l, v]) => `<div class="pf"><span>${l}</span><b>${esc(v ?? '')}</b></div>`).join('')}</div>`;
   if (ui.popts.roster) {
@@ -544,18 +564,21 @@ function printFleet(f) {
     for (const { u, d } of units) {
       const r = B.analyse(d, u.n), h = r.hulls[0], q = B.QUALITY[u.q || 'regular'];
       const nm = r.escort || (u.n || 1) > 1 ? `${d.name} x${u.n}` : d.name;
-      rows += `<tr><td><b>${esc(nm)}</b><div class="w">${esc(d.type || r.cls.name)}${f.morale ? ` · ${q[0]}` : ''}</div></td><td class="r">${d.mass}</td><td class="c">${r.sectioned ? 'sections' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="c">${r.E} (${r.maxSpeed}")</td><td class="c">${r.escort ? r.n : r.FC}</td><td class="w">${esc(weaponSummary(d))}</td><td class="r"><b>${unitPts(u)}</b></td></tr>`;
+      rows += `<tr><td><b>${esc(nm)}</b>${f.admiral && u.flag ? ' <span class="w">(flagship)</span>' : ''}<div class="w">${esc(d.type || r.cls.name)}${f.morale ? ` · ${r.platform ? 'never tests morale' : q[0]}` : ''}</div></td><td class="r">${d.mass}</td><td class="c">${r.sectioned ? 'sections' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="c">${r.platform ? 'Fixed' : `${r.E} (${r.maxSpeed}")`}</td><td class="c">${r.escort ? r.n : r.FC}</td><td class="w">${esc(weaponSummary(d))}</td><td class="r"><b>${unitPts(u)}</b></td></tr>`;
     }
     const opt = new Set(); for (const { d } of units) { const hs = d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]; for (const h of hs) { for (const [k, s] of Object.entries(B.SYSTEMS)) if (h.sys[k] && s.module !== 'Core') opt.add(s.module); if (h.marines || h.craft.some(c => c.marine)) opt.add('Boarding'); } if (d.tech) opt.add('Tech levels'); }
     if (f.morale) opt.add('Morale and withdrawal');
+    if (fx.doc) { opt.add('Fleet doctrines'); if (fx.doc.D.module) opt.add(fx.doc.D.module); }
+    if (f.admiral) opt.add('Admirals');
+    if (units.some(x => x.d.platform)) opt.add('Defence platforms');
     pages.push(`<div class="flow"><div class="ph1">Fleet roster</div>${meta([['Fleet', f.name], ['Player', f.player], ['Game size', f.limit + ' pts'], ['Fleet total', tot + ' pts']])}
-      <table class="rt"><thead><tr><th>Unit</th><th class="r">Mass</th><th class="c">Defence</th><th class="c">Engine</th><th class="c">FC</th><th>Weapons</th><th class="r">Pts</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="6">Total, ${units.length} units</td><td class="r">${tot}</td></tr></tbody></table>
+      <table class="rt"><thead><tr><th>Unit</th><th class="r">Mass</th><th class="c">Defence</th><th class="c">Engine</th><th class="c">FC</th><th>Weapons</th><th class="r">Pts</th></tr></thead><tbody>${rows}${fx.doc ? `<tr><td><b>${esc(fx.doc.D.name)}</b><div class="w">Doctrine: ${esc(fx.doc.D.benefit)} Drawback: ${esc(fx.doc.D.drawback)}</div></td><td colspan="5" class="w">${Math.round(fx.doc.D.pct * 100)}% of ${fx.doc.base} points of ${esc(fx.doc.D.units)}</td><td class="r"><b>${fx.doc.pts}</b></td></tr>` : ''}${f.admiral ? `<tr><td><b>Admiral</b><div class="w">Aboard ${esc(fx.flag ? fx.flag.d.name : 'the flagship')}. Once per game: one re-roll or one replot.</div></td><td colspan="5" class="w">3% of the game size</td><td class="r"><b>${fx.adm}</b></td></tr>` : ''}<tr class="tot"><td colspan="6">Total, ${units.length} units</td><td class="r">${tot}</td></tr></tbody></table>
       <p class="pnote">No single unit may cost more than 40% of the game size (${Math.floor(f.limit * 0.4)} points here). Escorts serve in squadrons of 2 to 6, which share one display. Cruiser and capital squadrons keep a display per ship and share one movement plot.${opt.size ? `<br><b>Optional rules this fleet uses:</b> ${[...opt].join(', ')}.` : ''}</p></div>`);
   }
   if (ui.popts.ssd) {
     const cards = [];
     for (const { u, d } of units) {
-      const r = B.analyse(d, u.n), q = (B.QUALITY[u.q || 'regular'])[1];
+      const r = B.analyse(d, u.n), q = d.platform ? 1 : (B.QUALITY[u.q || 'regular'])[1];
       if (r.escort) cards.push(SSD.card(d, { n: u.n, pts: unitPts(u) }));
       else for (let k = 1; k <= (u.n || 1); k++) cards.push(SSD.card(d, { pts: Math.round(r.pts * q), copy: (u.n || 1) > 1 ? `ship ${k} of ${u.n}` : '' }));
     }
@@ -568,7 +591,7 @@ function printFleet(f) {
       const W = 896, nameW = 150, ptsW = 40, resW = 30, turnW = (W - nameW - ptsW - 4 * resW - 3) / 10;
       const head = Array.from({ length: 10 }, (_, t) => `<div style="width:${turnW}px">Turn ${t + 1}</div>`).join('');
       const res = ['Destroyed', 'Captured', 'Crippled', 'Withdrawn'].map(x => `<div class="tk-res" style="width:${resW}px"><span>${x}</span></div>`).join('');
-      const row = x => `<div class="tk-tr"><div style="width:${nameW}px">${x ? esc((x.d.name) + (B.classOf(x.d.mass).group === 'Escort' || (x.u.n || 1) > 1 ? ` x${x.u.n}` : '')) : ''}</div><div style="width:${ptsW}px;background:#F7F7F7;justify-content:flex-end">${x ? unitPts(x.u) : ''}</div>${('<div style="width:' + turnW + 'px"></div>').repeat(10)}${('<div class="tk-rc" style="width:' + resW + 'px"></div>').repeat(4)}</div>`;
+      const row = x => `<div class="tk-tr"><div style="width:${nameW}px">${x ? esc((x.d.name) + (B.analyse(x.d).escort || (x.u.n || 1) > 1 ? ` x${x.u.n}` : '')) : ''}</div><div style="width:${ptsW}px;background:#F7F7F7;justify-content:flex-end">${x ? unitPts(x.u) : ''}</div>${('<div style="width:' + turnW + 'px"></div>').repeat(10)}${('<div class="tk-rc" style="width:' + resW + 'px"></div>').repeat(4)}</div>`;
       let body = ''; for (let k = 0; k < per; k++) body += row(slice[k]);
       const fld = (l, v, w) => `<div class="tk-f" style="width:${w}px"><span>${l}</span><b>${esc(v || '')}</b></div>`;
       pages.push(`<div class="tk-rot"><div class="tk-top"><div class="tk-title">Movement orders tracker</div><div style="display:flex;gap:10px">${fld('Player', f.player, 140)}${fld('Fleet', f.name, 160)}${fld('Scenario', '', 120)}${fld('Game size', f.limit + ' pts', 70)}</div></div>
