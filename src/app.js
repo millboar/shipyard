@@ -120,7 +120,7 @@ function optTags(d) {
 function sqGrid(d, opts = {}) {
   const sel = opts.sel || 0;
   const cells = [2, 3, 4, 5, 6].map(n => { const p = B.analyse(d, n).pts;
-    return opts.add ? `<button type="button" class="sqc${n === sel ? ' on' : ''}" data-f="addn" data-id="${esc(d.id)}" data-n="${n}" title="Add a squadron of ${n} for ${p} points" aria-label="Add a squadron of ${n}, ${p} points"><i>${n}</i><b>${p}</b></button>`
+    return opts.add ? `<button type="button" class="sqc${n === sel ? ' on' : ''}" data-f="addn" data-id="${esc(d.id)}" data-n="${n}" aria-label="Add a squadron of ${n}, ${p} points"><i>${n}</i><b>${p}</b></button>`
       : `<span class="sqc${n === sel ? ' on' : ''}" role="listitem"><i>${n}</i><b>${p}</b></span>`; });
   return `<span class="sqg" role="${opts.add ? 'group' : 'list'}" aria-label="Squadron points for 2 to 6 ships">${cells.join('')}</span>`;
 }
@@ -524,13 +524,73 @@ function unitPicker() {
     const open = !!q || prefs.pickOpen.includes(g.key);
     o += `<div class="pgrp${open ? ' open' : ''}"><button type="button" class="pk" data-f="pk" data-pk="${esc(g.key)}" aria-expanded="${open}"${q ? ' aria-disabled="true"' : ''}><span class="chev" aria-hidden="true"></span><b>${esc(g.name)}</b><span class="muted">${g.ds.length} design${g.ds.length === 1 ? '' : 's'}</span>${g.linked ? `<span class="tag ${g.ds[0].link.kind === 'official' ? 'off' : 'pub'}">Linked</span>` : ''}</button>`;
     if (open) o += `<div class="prows">${g.ds.map(d => { const r = B.analyse(d, d.squad);
-      return `<div class="prow"><div class="pn"><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<span class="muted">${esc(d.type || r.cls.name)} · mass ${d.mass}</span>${optTags(d)}</div>
+      return `<div class="prow" data-pv="${esc(d.id)}"><div class="pn"><button type="button" class="nm" data-f="pv" data-id="${esc(d.id)}" title="Show the ship display">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<span class="muted">${esc(d.type || r.cls.name)} · mass ${d.mass}</span>${optTags(d)}</div>
         <div class="pp">${r.escort ? `<span class="lab">Squadron of</span>${sqGrid(d, { add: true })}` : `<span class="ppts"><b>${r.pts}</b> pts</span><button type="button" class="btn sm" data-f="addid" data-id="${esc(d.id)}">Add</button>`}</div></div>`; }).join('')}</div>`;
     o += '</div>';
   }
   return o + '</section>';
 }
+/* Hover preview of a unit's ship display in the Add units picker. Mouse and pen hover, or keyboard focus,
+   show a floating card; hovering a squadron size shows that size. Touch users tap the name for the full display. */
+const pv = { el: null, key: '', timer: 0, row: null };
+function pvHide() { clearTimeout(pv.timer); pv.key = ''; pv.row = null; if (pv.el) pv.el.hidden = true; }
+function pvReset() { pvHide(); pv.quiet = true; }
+function pvShow(row, n) {
+  const d = byId(row.dataset.pv); if (!d) return pvHide();
+  if (!pv.el) { pv.el = document.createElement('div'); pv.el.className = 'pvpop'; pv.el.setAttribute('aria-hidden', 'true'); pv.el.hidden = true; document.body.appendChild(pv.el); }
+  const key = d.id + '|' + (n || '');
+  if (key !== pv.key) { pv.key = key; pv.el.innerHTML = `<div class="pvfit">${SSD.card(d, { n })}</div>`; }
+  pv.row = row; pv.el.hidden = false; pvPlace();
+}
+function pvPlace() {
+  const el = pv.el, fit = el.firstElementChild, card = fit && fit.firstElementChild; if (!card || !pv.row || !pv.row.isConnected) return pvHide();
+  const m = 10, pad = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight, rr = pv.row.getBoundingClientRect();
+  fit.style.transform = 'none'; fit.style.width = fit.style.height = '';
+  const nw = card.offsetWidth, nh = card.offsetHeight, maxW = Math.min(vw - 2 * m, 600) - 2 * pad;
+  const below = vh - rr.bottom - 2 * m, above = rr.top - 2 * m, room = Math.max(below, above) - 2 * pad;
+  let s = Math.min(1, maxW / nw, room / nh), top, left;
+  if (s >= 0.5) { /* above or below the row, so the row and its buttons stay visible */
+    const h = nh * s + 2 * pad; top = below >= above ? rr.bottom + m : rr.top - m - h;
+    left = rr.left;
+  } else { /* tall displays (titans): beside the pointer side of the screen, using the full height */
+    s = Math.min(1, (Math.min(600, vw / 2 - 2 * m) - 2 * pad) / nw, (vh - 2 * m - 2 * pad) / nh);
+    const h = nh * s + 2 * pad; top = Math.max(m, Math.min(vh - m - h, rr.top + rr.height / 2 - h / 2));
+    left = pv.side === 'left' ? m : vw - m - (nw * s + 2 * pad);
+  }
+  const w = nw * s + 2 * pad;
+  fit.style.transform = `scale(${s})`; fit.style.width = nw + 'px'; fit.style.height = nh * s + 'px';
+  el.style.width = w + 'px'; el.style.left = Math.max(m, Math.min(vw - m - w, left)) + 'px'; el.style.top = Math.max(m, top) + 'px';
+}
+function pvTarget(t) {
+  const row = t.closest && t.closest('.picker .prow[data-pv]'); if (!row) return null;
+  const d = byId(row.dataset.pv); if (!d) return null;
+  const c = t.closest('[data-n]');
+  return { row, n: c ? +c.dataset.n : B.analyse(d, d.squad).escort ? d.squad : undefined };
+}
+function pvHover(e) {
+  if (e.pointerType === 'touch' || route() !== 'fleets') return;
+  if (pv.quiet) { if (e.type !== 'pointermove' || (!e.movementX && !e.movementY)) return; pv.quiet = false; }
+  const h = pvTarget(e.target); if (!h) { pvHide(); return; }
+  pv.side = e.clientX > document.documentElement.clientWidth / 2 ? 'left' : 'right';
+  if (pv.row === h.row && pv.key.endsWith('|' + (h.n || ''))) return;
+  clearTimeout(pv.timer);
+  if (pv.el && !pv.el.hidden) pvShow(h.row, h.n); else { pv.row = h.row; pv.key = '?|' + (h.n || ''); pv.timer = setTimeout(() => { pv.key = ''; pvShow(h.row, h.n); }, 160); }
+}
+/* the list shifts after an add or a re-render; wait for the pointer to move before previewing what slid under it */
+view.addEventListener('pointerover', pvHover);
+view.addEventListener('pointermove', pvHover);
+view.addEventListener('pointerleave', pvHide);
+view.addEventListener('focusin', e => { if (route() !== 'fleets' || !e.target.matches(':focus-visible')) return; const h = pvTarget(e.target); if (h) { pv.side = 'right'; pvShow(h.row, h.n); } else pvHide(); });
+view.addEventListener('focusout', e => { if (!e.relatedTarget || !pvTarget(e.relatedTarget)) pvHide(); });
+window.addEventListener('scroll', () => { if (pv.el && !pv.el.hidden) pvPlace(); }, { passive: true });
+window.addEventListener('resize', pvHide);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pvHide(); });
+function showDisplay(d, n) {
+  modal(d.name, `<div class="paper"><div class="paperfit">${SSD.card(d, { n })}</div></div>`, [{ label: 'Close' }, { label: 'Print', cls: 'pri', fn: () => printDesigns([{ d, n }], d.name) }], true);
+  fitPaper();
+}
 function renderFleets() {
+  pvReset();
   if (!store.fleets.find(f => f.id === ui.fleet)) ui.fleet = store.fleets[0] ? store.fleets[0].id : null;
   const f = store.fleets.find(x => x.id === ui.fleet);
   let o = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1>Fleets</h1><div class="row"><button class="btn pri" data-f="newf">New fleet</button></div></div><div class="fgrid"><div class="flist">`;
@@ -596,6 +656,7 @@ view.addEventListener('click', e => {
   else if (a === 'newf') askText('New fleet', 'Fleet name', 'New fleet', v => { ui.fleet = newFleet(v).id; renderFleets(); });
   else if (a === 'pk') { if (t.getAttribute('aria-disabled') === 'true') return; const y = window.scrollY; togglePref('pickOpen', t.dataset.pk); renderFleets(); window.scrollTo(0, y); const b = $(`[data-f="pk"][data-pk="${CSS.escape(t.dataset.pk)}"]`); b && b.focus(); }
   else if (a === 'pkall' || a === 'pknone') { const y = window.scrollY; prefs.pickOpen = a === 'pkall' ? packGroups(store.designs).map(g => g.key) : []; savePrefs(); renderFleets(); window.scrollTo(0, y); }
+  else if (a === 'pv') { const d = byId(t.dataset.id); if (d) { pvHide(); showDisplay(d, B.analyse(d, d.squad).escort ? d.squad : undefined); } }
   else if (a === 'addn' || a === 'addid') {
     const d = byId(t.dataset.id); if (!d || !f) return;
     const n = a === 'addn' ? Math.min(6, Math.max(2, +t.dataset.n || 2)) : 1;

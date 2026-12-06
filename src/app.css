@@ -309,6 +309,13 @@ button.sqc:hover i{color:var(--actink)}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
 .pn{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .pn .otags{margin-top:0;flex-basis:100%}
+.pn .nm{font-weight:800;font-size:inherit;background:none;border:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);text-decoration:underline dotted 1px;text-underline-offset:3px}
+.pn .nm:hover{text-decoration-style:solid}
+.pvpop{position:fixed;z-index:55;background:#FFFFFF;padding:8px;border:1px solid var(--rule);box-shadow:0 10px 32px rgba(0,0,0,0.28);pointer-events:none;overflow:hidden}
+.pvpop[hidden]{display:none}
+.pvfit{transform-origin:0 0}
+@media (hover:none){.pvpop{display:none}}
+@media print{.pvpop{display:none}}
 .pp{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ppts{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:600px){.prows{padding-left:12px}.prow{grid-template-columns:minmax(0,1fr)}.pp{justify-content:flex-start}}
