@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipyard · Battlefleet Commander</title>
+<meta name="description" content="Design ships, print ship displays and build fleets for Battlefleet Commander.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working drafting tool, plain and exact, like the Fleet Manual's own tables
+   IDEA: the Fleet Manual's printed ship display, come alive: black header bars, ruled boxes, small capital labels
+   PICTURE: the live display itself, on white paper, beside the controls; mass and points large above it
+   COLOUR and TYPE: ink on white (paper stays white at night), one signal blue for actions, red for faults; Figtree
+   LAYOUT: black app bar with three tabs; editor column left, live display right; stacks under 960px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F3F3F1,#141414);--panel:light-dark(#FFFFFF,#1E1E1E);--ink:light-dark(#111111,#EDEDED);--sub:light-dark(#4A4A4A,#A9A9A9);
+  --rule:light-dark(#D6D6D6,#353535);--soft:light-dark(#EDEDEB,#262626);--act:light-dark(#1F4FD1,#7EA2FF);--actink:light-dark(#FFFFFF,#0B1430);
+  --bad:light-dark(#B3261E,#FF8A80);--badbg:light-dark(#FCEDEC,#3A1C1A);--warn:light-dark(#8A5A00,#F2C46B);--warnbg:light-dark(#FFF6E0,#3A3018);--good:light-dark(#1E6B3A,#79D69B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Proxima Nova','Figtree',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.bar{position:sticky;top:0;z-index:20;background:#111111;color:#FFFFFF;display:flex;align-items:center;gap:18px;padding:0 max(2vw,14px);min-height:56px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;padding:8px 0;font-weight:900;font-size:19px;letter-spacing:0.03em;text-transform:uppercase;white-space:nowrap}
+@media (max-width:600px){.brand{font-size:16px}.brand small{display:none}.tabs{margin-left:0;width:100%}.tabs a{min-height:44px;padding:0 10px}}
+.brand small{font-size:11px;font-weight:700;letter-spacing:0.12em;color:#BDBDBD}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs a{color:#D9D9D9;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;padding:0 14px;display:flex;align-items:center;min-height:56px;border-bottom:4px solid transparent}
+.tabs a:hover{color:#FFFFFF}
+.tabs a[aria-current=page]{color:#FFFFFF;border-bottom-color:#FFFFFF}
+main{padding:20px max(2vw,14px) 60px;max-width:1500px;margin:0 auto}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:900;text-transform:uppercase;letter-spacing:0.01em}
+h2{font-size:15px;margin:0;font-weight:800;text-transform:uppercase;letter-spacing:0.06em}
+.lab{font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--sub)}
+.muted{color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--ink);background:var(--panel);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--act);border-color:var(--act);color:var(--actink)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--soft)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:0.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{min-height:40px;border:1.5px solid var(--rule);background:var(--panel);padding:6px 10px;font-size:16px;border-radius:0}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--act);outline:none}
+textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--panel);border:1.5px solid var(--rule)}
+.msg{padding:8px 12px;font-size:14px;border-left:4px solid}
+.msg.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.msg.warn{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.msg.ok{border-color:var(--good);color:var(--good);background:transparent}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111111;color:#FFFFFF;padding:10px 18px;font-weight:700;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,0.3);max-width:90vw}
+.ovl{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto}
+.dlg{background:var(--panel);border:2px solid var(--ink);width:min(640px,100%);box-shadow:0 18px 50px rgba(0,0,0,0.35)}
+.dlg.wide{width:min(760px,100%)}
+.dlg>header{background:#111111;color:#FFFFFF;padding:12px 16px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em}
+.dlg>.body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.dlg>footer{padding:12px 16px;border-top:1.5px solid var(--rule);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.paper{background:#FFFFFF;padding:14px;border:1px solid var(--rule);overflow:hidden}
+.paperfit{transform-origin:0 0}
+
+/* shipyard */
+.ybar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.ybar .f{display:flex;flex-direction:column;gap:3px}
+.ybar .f input{width:220px}
+.ybar .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.state{font-size:13px;font-weight:700;padding:2px 8px;border:1.5px solid var(--rule)}
+.state.dirty{border-color:var(--warn);color:var(--warn)}
+.ygrid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:960px){.ygrid{grid-template-columns:minmax(0,1fr)}.ybar .f input{width:100%}.ybar .f{flex:1 1 200px}}
+.ed{display:flex;flex-direction:column;gap:14px}
+.blk{background:var(--panel);border:1.5px solid var(--rule)}
+.blk>h2{padding:9px 12px;border-bottom:1.5px solid var(--rule);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.blk>h2 .lab{text-transform:none;letter-spacing:0;font-weight:600;font-size:13px}
+.blk .in{padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.fld>label{font-weight:700;font-size:14px;line-height:1.25}
+.fld>label small{display:block;font-weight:500;color:var(--sub);font-size:12.5px}
+.step{display:flex;align-items:stretch}
+.step input{width:64px;text-align:center;-moz-appearance:textfield;border-left:none;border-right:none}
+.step input::-webkit-inner-spin-button{display:none}
+.step button{width:40px;min-height:40px;border:1.5px solid var(--rule);background:var(--soft);font-weight:800;font-size:18px;cursor:pointer;line-height:1}
+.step button:hover{background:var(--rule)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;cursor:pointer;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--act);flex:none}
+.chk small{font-weight:500;color:var(--sub);font-size:12.5px}
+.chk.dis{opacity:0.5}
+.secs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1.5px solid var(--rule)}
+.secs button{min-height:44px;border:none;border-right:1px solid var(--rule);background:var(--panel);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:0.05em;cursor:pointer}
+.secs button:last-child{border-right:none}
+.secs button[aria-pressed=true]{background:#111111;color:#FFFFFF}
+.wg{border:1.5px solid var(--rule);padding:10px;display:flex;flex-direction:column;gap:8px;background:light-dark(#FAFAF8,#191919)}
+.wg .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.wg select{width:100%}
+.arcs select{width:auto;flex:none}
+.arcs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.arc{min-width:44px;min-height:36px;border:1.5px solid var(--rule);background:var(--panel);font-weight:800;font-size:12px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em}
+.arc[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.arc:disabled{cursor:not-allowed;opacity:0.5}
+.wro{font-size:12.5px;color:var(--sub)}
+.glyph{width:30px;height:30px;background:#FFFFFF;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.add{align-self:flex-start}
+
+.out{display:flex;flex-direction:column;gap:14px;position:sticky;top:72px}
+@media (max-width:960px){.out{position:static}}
+.big{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);background:#111111;color:#FFFFFF}
+.big>div{padding:12px 16px}
+.big>div+div{border-left:1px solid #444444}
+.big .n{font-size:clamp(30px,4vw,44px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big .n small{font-size:16px;font-weight:700;color:#BDBDBD}
+.big .lab{color:#BDBDBD}
+.mbar{display:flex;height:12px;margin-top:10px;background:#333333}
+.mbar span{display:block;height:100%}
+.mbar .over{background:#FF6B5E}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:7px;font-size:11.5px;color:#CFCFCF}
+.key i{display:inline-block;width:9px;height:9px;margin-right:4px}
+.brk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:700px){.brk{grid-template-columns:minmax(0,1fr)}}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--sub);padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+table.t td{padding:5px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+table.t td.r,table.t th.r{text-align:right;white-space:nowrap}
+table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(--ink)}
+.sqp{display:flex;border:1.5px solid var(--rule)}
+.sqp div{flex:1;text-align:center;padding:6px 0;border-right:1px solid var(--rule)}
+.sqp div:last-child{border-right:none}
+.sqp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.sqp .on{background:var(--ink);color:var(--panel)}
+.sqp .on .lab{color:var(--panel)}
+
+/* library */
+.lbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:14px 0 18px}
+.lbar .grow{flex:1 1 220px}
+.lbar input[type=text]{width:100%}
+.pack{margin-bottom:22px}
+.packhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:4px solid var(--ink);padding:8px 0}
+.packhd h2{font-size:18px;letter-spacing:0.02em}
+.packhd .acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.lt{width:100%;border-collapse:collapse;background:var(--panel)}
+.lt th{text-align:left;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--sub);padding:7px 10px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.lt td{padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:middle;font-variant-numeric:tabular-nums}
+.lt td.r,.lt th.r{text-align:right}
+.lt .nm{font-weight:800;font-size:16px;background:none;border:none;padding:0;cursor:pointer;text-align:left;color:var(--ink)}
+.lt .nm:hover{color:var(--act);text-decoration:underline}
+.lt .wpn{font-size:12.5px;color:var(--sub);max-width:420px;line-height:1.35;margin-top:2px}
+.lt td.r{white-space:nowrap}
+.lt td.acts-c{width:330px}
+.lt .acts{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:1px 6px;border:1.5px solid currentColor;margin-left:6px;vertical-align:2px}
+.tag.bad{color:var(--bad)}
+.empty{padding:30px;text-align:center;border:1.5px dashed var(--rule);color:var(--sub)}
+@media(max-width:760px){.lt thead{display:none}.lt tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid var(--rule)}.lt td{border:none;padding:2px 10px}.lt td.hm{display:none}.lt td.acts-c{grid-column:1/-1}.lt .acts{justify-content:flex-start}}
+
+/* fleets */
+.fgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+.flist{display:flex;flex-direction:column;gap:6px}
+.fitem{display:block;width:100%;text-align:left;border:1.5px solid var(--rule);background:var(--panel);padding:10px 12px;cursor:pointer}
+.fitem b{display:block;font-size:15px}
+.fitem span{font-size:13px;color:var(--sub)}
+.fitem[aria-current=true]{border-color:var(--ink);box-shadow:inset 5px 0 0 var(--ink)}
+.fhd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:14px}
+.fields{display:flex;gap:12px;flex-wrap:wrap}
+.fields .f{display:flex;flex-direction:column;gap:3px}
+.ftot{background:#111111;color:#FFFFFF;padding:12px 16px;text-align:right;min-width:190px}
+.ftot .n{font-size:40px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.ftot .n small{font-size:16px;color:#BDBDBD}
+.ut td select{min-height:34px;font-size:14px;padding:2px 6px}
+.ut .pct{display:block;height:4px;background:var(--rule);margin-top:3px}
+.ut .pct span{display:block;height:100%;background:var(--ink)}
+.ut .pct.over span{background:var(--bad)}
+.addu{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.addu select{flex:1 1 260px}
+.popts{display:flex;gap:6px 18px;flex-wrap:wrap}
+
+/* print view */
+.pbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.pbar .note{font-size:13px;color:var(--sub);flex:1 1 260px}
+.pages{display:flex;flex-direction:column;align-items:center;gap:20px}
+.pgwrap{width:min(816px,100%);overflow:hidden}
+.pg{width:816px;height:1056px;background:#FFFFFF;color:#111111;position:relative;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,0.18);font-family:'Proxima Nova','Figtree',system-ui,sans-serif;transform-origin:0 0}
+.pg .flow{position:absolute;left:72px;top:56px;width:672px;display:flex;flex-direction:column;gap:18px}
+.pg .foot{position:absolute;left:72px;right:72px;bottom:40px;border-top:1px solid #111111;padding-top:8px;display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#4A4A4A}
+.pg .foot b{color:#111111}
+.measure{position:absolute;left:-9999px;top:0;width:672px;visibility:hidden}
+.ph1{font-size:30px;font-weight:900;text-transform:uppercase;line-height:1.05;border-bottom:8px solid #111111;padding-bottom:8px}
+.pmeta{display:flex;gap:14px;flex-wrap:wrap;margin-top:-6px}
+.pmeta .pf{flex:1 1 120px;border-bottom:1.5px solid #111111;height:38px;position:relative}
+.pmeta .pf span{position:absolute;left:0;top:0;font-size:9px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#4A4A4A}
+.pmeta .pf b{position:absolute;left:0;right:0;bottom:3px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt{width:100%;border-collapse:collapse;border:1.5px solid #111111;font-size:12px;font-variant-numeric:tabular-nums}
+.rt th{background:#111111;color:#FFFFFF;font-size:9.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:6px;text-align:left}
+.rt td{padding:5px 6px;border-bottom:1px solid #BBBBBB;vertical-align:middle}
+.rt td.r,.rt th.r{text-align:right}
+.rt td.c,.rt th.c{text-align:center}
+.rt tr.tot td{background:#E6E6E6;font-weight:800;border-top:1.5px solid #111111}
+.rt .w{font-size:10.5px;color:#4A4A4A}
+.vpb{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.vpb i{display:block;width:13px;height:13px;border:1.5px solid #111111}
+.vpv{display:block;font-size:10px;font-weight:700;color:#4A4A4A;margin-bottom:2px}
+.pnote{font-size:11.5px;color:#2A2A2A;line-height:1.45}
+.objbox{border:1.5px solid #111111;display:grid;grid-template-columns:1fr 1fr 1fr}
+.objbox div{padding:8px 10px;border-right:1px solid #BBBBBB;height:66px;position:relative}
+.objbox div:last-child{border-right:none;background:#F2F2F2}
+.objbox span{font-size:9px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#4A4A4A}
+.objl{border:1.5px solid #111111}
+.objl div{height:30px;border-bottom:1px solid #BBBBBB;display:grid;grid-template-columns:1fr 90px}
+.objl div:last-child{border-bottom:none}
+.objl div span{border-left:1px solid #BBBBBB}
+/* tracker (Appendix C style, rotated onto the portrait page) */
+.tk-rot{position:absolute;left:72px;top:0;width:896px;height:672px;transform-origin:0 0;transform:translateY(960px) rotate(-90deg);color:#111111}
+.tk-top{display:flex;justify-content:space-between;align-items:flex-end;height:52px;border-bottom:8px solid #111111;padding-bottom:6px}
+.tk-title{white-space:nowrap;font-size:22px;font-weight:900;text-transform:uppercase;line-height:1}
+.tk-f{height:30px;border-bottom:1.5px solid #111111;position:relative}
+.tk-f span{position:absolute;left:0;top:0;font-size:9px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:#4A4A4A}
+.tk-f b{position:absolute;left:0;right:0;bottom:2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-tbl{margin-top:6px;border:1.5px solid #111111}
+.tk-tr{display:flex;height:23px;border-bottom:1px solid #9A9A9A}
+.tk-tr:last-child{border-bottom:none}
+.tk-tr>div{border-right:1px solid #BBBBBB;flex:none;display:flex;align-items:center;padding:0 6px;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden}
+.tk-tr>div:last-child{border-right:none}
+.tk-hd{height:72px;background:#111111;border-bottom:1.5px solid #111111}
+.tk-hd>div{align-items:flex-end;padding-bottom:7px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:#FFFFFF}
+.tk-res{justify-content:center;padding:0 0 7px!important}
+.tk-res span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:0.04em}
+.tk-tr .tk-rc{background:#F2F2F2}
+.tk-tot{height:28px;background:#E6E6E6;border-top:1.5px solid #111111}
+.tk-tot>div{font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase}
+.tk-key{font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#2A2A2A}
+#printroot{display:none}
+@media print{
+  @page{size:letter;margin:0}
+  html,body{background:#FFFFFF!important}
+  body>*:not(#printroot){display:none!important}
+  #printroot{display:block!important}
+  #printroot .pg{box-shadow:none;margin:0;break-after:page;page-break-after:always;transform:none!important}
+  #printroot .pg:last-child{break-after:auto;page-break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+
+.sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
+.sd-card *{box-sizing:border-box}
+.sd-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111111;color:#FFFFFF;padding:0 14px;min-height:44px}
+.sd-hl{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;min-width:0}
+.sd-name{font-weight:800;font-size:24px;letter-spacing:0.04em;line-height:1.1}
+.sd-sub{font-size:11px;font-weight:700;letter-spacing:0.1em;color:#D9D9D9}
+.sd-right{display:flex;align-items:center;gap:12px;flex:none}
+.sd-fac{font-size:11px;font-weight:700;letter-spacing:0.1em;color:#D9D9D9;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.sd-pts{background:#FFFFFF;color:#111111;font-size:13px;font-weight:800;padding:3px 9px;white-space:nowrap}
+.sd-strip{margin:9px 12px 0;border:1.5px solid #111111;display:grid}
+.sd-cell{border-right:1px solid #BBBBBB;padding:5px 10px}
+.sd-cell:last-child{border-right:none}
+.sd-l{font-size:10px;font-weight:700;letter-spacing:0.09em;color:#4A4A4A;text-transform:uppercase;white-space:nowrap;flex:none}
+.sd-v{font-size:22px;font-weight:800;line-height:1.1;color:#111111;font-variant-numeric:tabular-nums}
+.sd-v small{font-size:12px;font-weight:600;color:#4A4A4A}
+.sd-row{margin:9px 12px 0;display:flex;align-items:center;gap:12px}
+.sd-row.sd-top{align-items:flex-start;gap:16px}
+.sd-boxes{display:flex;flex-wrap:wrap;gap:4px}
+.sd-legend{margin-left:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.sd-leg{display:flex;align-items:center;gap:6px}
+.sd-ships{display:grid;grid-template-columns:auto auto;gap:6px 28px}
+.sd-ships.one{grid-template-columns:auto}
+.sd-shiprow{display:flex;align-items:center;gap:8px}
+.sd-fp{margin:8px 12px 0;text-align:right}
+.sd-tbl{margin:4px 12px 0;display:grid;align-items:center}
+.sd-tbl + .sd-tbl{margin-top:10px;padding-top:4px;border-top:1.5px dashed #9A9A9A}
+.sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
+.sd-tbl > span.sd-wr{height:33px}
+.sd-af{justify-content:center;font-size:14px;font-weight:700}
+.sd-tight .sd-af{font-size:12.5px}
+.sd-colh{justify-content:center;font-size:11px;font-weight:700;color:#4A4A4A}
+.sd-wn{font-size:13.5px;font-weight:700;color:#111111;flex-direction:column;align-items:flex-start !important;justify-content:center;line-height:1.1}
+.sd-wsub{display:block;font-size:10.5px;font-weight:500;color:#4A4A4A;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sd-rng{font-size:13px;font-weight:600;white-space:nowrap}
+.sd-critrow{padding:7px 0 9px;margin-top:0;gap:16px}
+.sd-crit{display:flex;gap:10px;font-size:9.5px;font-weight:700;letter-spacing:0.05em;color:#111111;flex-wrap:wrap}
+.sd-crit span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.sd-cb{display:inline-block;width:12px;height:12px;border:1.5px solid #111111;background:#FFFFFF;flex:none}
+.sd-notes{display:flex;flex-direction:column;gap:2px}
+.sd-note{font-size:11.5px;font-weight:500;color:#2A2A2A;line-height:1.3}
+.sd-note b{font-weight:700;color:#111111}
+.sd-chips{display:flex;flex-wrap:wrap;gap:5px}
+.sd-bay{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#111111;border:1px solid #BBBBBB;padding:3px 7px}
+.sd-bay small{font-weight:500;color:#4A4A4A}
+.sd-craft{margin:6px 12px 0;border:1px solid #BBBBBB;font-size:11px}
+.sd-crh,.sd-crr{display:grid;grid-template-columns:150px 44px 34px 34px 46px 58px 60px minmax(0,1fr);align-items:center}
+.sd-crh{background:#EDEDED;font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4A4A4A}
+.sd-crh span,.sd-crr span{padding:3px 6px}
+.sd-crr{border-top:1px solid #DDDDDD;font-variant-numeric:tabular-nums}
+.sd-crn{font-size:10px;color:#4A4A4A;line-height:1.2}
+.sd-sec{margin:8px 12px 0;border:1.5px solid #111111}
+.sd-sechd{display:flex;justify-content:space-between;align-items:center;background:#E6E6E6;padding:3px 10px;border-bottom:1.5px solid #111111}
+.sd-sht{display:flex;align-items:center;gap:8px}
+.sd-st{font-size:13px;font-weight:800;letter-spacing:0.04em}
+.sd-ti .sd-v{font-size:17px}
+.sd-ti .sd-cell{padding:3px 10px}
+.sd-ti .sd-srow{margin:5px 10px 0}
+.sd-ti .sd-secbody .sd-tbl{margin:4px 10px 0}
+.sd-ti .sd-tbl > span{height:19px}
+.sd-ti .sd-tbl > span.sd-wr{height:21px}
+.sd-ti .sd-wsub{display:none}
+.sd-ti .sd-af{font-size:13px}
+.sd-ti .sd-wn{font-size:12.5px}
+.sd-ti .sd-critrow{padding:4px 0 5px}
+.sd-ti .sd-row{margin-left:10px;margin-right:10px}
+.sd-tileg{margin:6px 12px 0;display:flex;justify-content:flex-end}
+.sd-tileg .sd-legend{flex-direction:row;gap:14px}
+
+</style>
+</head>
+<body>
+<header class="bar"><div class="brand">Battlefleet Commander <small>Shipyard · Fleet Manual v1.0</small></div>
+<nav class="tabs" aria-label="Sections"><a href="#shipyard">Shipyard</a><a href="#library">Library</a><a href="#fleets">Fleets</a></nav></header>
+<main id="view"><p style="padding:40px 0">Loading the Shipyard...</p></main>
+<div id="printroot" aria-hidden="true"></div>
+<script>
+/* Battlefleet Commander rules engine: Fleet Manual playtest v1.0.
+   Every number here comes from the Ship construction, Points, Optional rules and Ordnance chapters. */
+const BFC = (() => {
+  const WEAPONS = {
+    beam:     { name: 'Beam',            mass: 0.5,  value: 1.0,  range: '36',    rule: '' },
+    kinetic:  { name: 'Kinetic battery', mass: 0.5,  value: 1.0,  range: '30',    rule: 'Shields -1' },
+    massdriver:{name: 'Mass driver',     mass: 0.75, value: 1.1,  range: '36',    rule: 'Ignores shields' },
+    lance:    { name: 'Lance',           mass: 0.5,  value: 1.1,  range: '30',    rule: 'Armour -1' },
+    plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.0,  range: '18',    rule: 'x6 at short range' },
+    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.05, range: '24',    rule: 'Shield breaker' },
+    siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
+    torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.25, range: '30',    rule: 'Reload, never combines' },
+    missile:  { name: 'Missile launcher',mass: 0.5,  value: 1.0,  range: '48',    rule: 'Salvo' },
+    smart:    { name: 'Smart missile',   mass: 0.75, value: 1.5,  range: '48',    rule: 'Homing salvo' },
+    nuclear:  { name: 'Nuclear missile', mass: 0.5,  value: 1.0,  range: '48',    rule: 'One shot, never combines' },
+    flak:     { name: 'Flak battery',    mass: 0.5,  value: 0.75, range: '6',     rule: 'Barrage, all round' },
+  };
+  const NO_CHARGE = ['missile', 'smart', 'nuclear', 'flak'];
+  const ARC_MASS = { 1: 1, 2: 1.25, 3: 1.5, 4: 1.75, spinal: 0.75, charged: 1 };
+  const ARC_VALUE = { 1: 1, 2: 1.15, 3: 1.25, 4: 1.35, spinal: 0.85, charged: 1 };
+  const SHIELD_VALUE = [0, 0.5, 1.5, 2.5];
+  const SIZE = [[2, 1.10], [3, 1.07], [4, 1.05], [5, 1.03], [7, 1.02], [9, 1.00], [12, 0.98], [15, 0.96], [20, 0.95], [27, 0.93], [36, 0.91], [50, 0.89], [Infinity, 0.87]];
+  const CLASSES = [[10, 'Frigate', 'Escort', 1], [16, 'Destroyer', 'Escort', 1], [26, 'Light cruiser', 'Cruiser', 2], [38, 'Heavy cruiser', 'Cruiser', 2],
+    [52, 'Battlecruiser', 'Capital', 3], [70, 'Battleship', 'Capital', 3], [92, 'Dreadnought', 'Capital', 3], [120, 'Superdreadnought', 'Capital', 3], [Infinity, 'Titan', 'Titan', 4]];
+  const HANDLING = { Escort: [4, 5], Cruiser: [3, 4], Capital: [2, 3], Titan: [1, 2] };
+  const TECH = { '-1': ['Primitive (-1)', 1.2], '0': ['Standard (0)', 1], '1': ['Advanced (+1)', 0.85], '2': ['Exotic (+2)', 0.7] };
+  const SYSTEMS = {
+    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 8, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
+    sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 2, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
+    stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.1, module: 'Electronic warfare', note: 'Starts the game running dark' },
+    sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 8, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
+    interdictor:{ name: 'Interdiction field',      pct: 0.10, pts: 3, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
+    tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 3, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
+  };
+  const ROLES = {
+    interceptor: { name: 'Interceptor',    strike: 2,  dog: 8, icpt: 4, op: 'Sustained', note: 'Dogfights within 6"' },
+    fighter:     { name: 'Fighter',        strike: 4,  dog: 6, icpt: 3, op: 'Sustained', note: '' },
+    fbomber:     { name: 'Fighter-bomber', strike: 6,  dog: 4, icpt: 2, op: 'Sustained', note: '' },
+    bomber:      { name: 'Bomber',         strike: 14, dog: 2, icpt: 0, op: 'Strike', note: 'Ignores shields' },
+    ew:          { name: 'EW flight',      strike: null, dog: 2, icpt: 2, op: 'Sustained', note: 'Defence +1; jamming, spotting' },
+    assault:     { name: 'Assault boat',   strike: null, dog: 2, icpt: 0, op: 'Strike', note: 'Delivers a marine team' },
+  };
+  const WEIGHTS = { light: { name: 'Light', move: 24, def: 4, hits: 1, mod: -2 }, medium: { name: 'Medium', move: 18, def: 3, hits: 1, mod: 0 }, heavy: { name: 'Heavy', move: 12, def: 2, hits: 2, mod: 0 } };
+  const GUNSHIPS = { light: { name: 'Light gunship (raider)', move: 20, strike: 8, dog: 6, icpt: 2, def: 5, hits: 2 },
+    medium: { name: 'Gunship', move: 16, strike: 8, dog: 6, icpt: 2, def: 4, hits: 3 }, heavy: { name: 'Heavy gunship', move: 12, strike: 10, dog: 4, icpt: 2, def: 3, hits: 4 } };
+  const QUALITY = { green: ['Green', 0.9, '4+'], regular: ['Regular', 1, '3+'], veteran: ['Veteran', 1.1, '2+'] };
+  const ARCS = ['fore', 'port', 'stbd', 'aft'];
+  const ARC_NAMES = { fore: 'fore', port: 'port', stbd: 'starboard', aft: 'aft' };
+
+  const up = x => Math.ceil(x * 2 - 1e-9) / 2;
+  const classOf = M => { for (const [top, name, group, fc] of CLASSES) if (M <= top) return { name, group, fc }; };
+  const sizeFactor = S => SIZE.find(([top]) => S <= top)[1];
+  const speedFactor = E => 0.9 + 0.05 * E;
+  const maxStructure = M => Math.floor(2 + M / 4);
+  const marineBoxes = S => { let n = 0; for (let i = 1; i <= S; i++) if ((S - i) % 4 === 2) n++; return n; };
+  const crewTeams = S => Math.ceil(S / 4);
+
+  function mountInfo(w) {
+    if (w.type === 'flak') return { key: 4, label: 'All round', glyph: { arcs: ARCS } , builtIn: true };
+    if (w.spinal === 'charged') return { key: 'charged', label: 'Charged spinal', glyph: { spinal: true, charged: true } };
+    if (w.spinal === 'spinal') return { key: 'spinal', label: 'Spinal', glyph: { spinal: true } };
+    const arcs = ARCS.filter(a => (w.arcs || []).includes(a));
+    const n = arcs.length;
+    let label;
+    if (n === 4) label = 'All round';
+    else if (n === 0) label = 'No arc';
+    else { const words = arcs.map(a => ARC_NAMES[a]); label = words.length === 1 ? words[0] : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1]; label = label[0].toUpperCase() + label.slice(1); }
+    return { key: Math.max(1, n), label, glyph: { arcs } };
+  }
+  function flightsBays(craft) { return (craft || []).reduce((s, c) => s + (c.kind === 'gunship' ? 2 : 1), 0); }
+  function craftStats(c) {
+    if (c.kind === 'gunship') { const g = GUNSHIPS[c.size]; return { label: g.name, ...g, op: 'Sustained', note: 'Fills two bays' + (c.marine ? '; carries a marine team' : '') }; }
+    const r = ROLES[c.role], w = WEIGHTS[c.weight];
+    const mod = v => v == null ? null : Math.max(0, v + w.mod);
+    return { label: `${w.name} ${c.role === 'ew' ? 'EW flight' : r.name.toLowerCase()}`, move: w.move, def: w.def + (c.role === 'ew' ? 1 : 0), hits: w.hits, strike: mod(r.strike), dog: mod(r.dog), icpt: r.icpt, op: r.op,
+      note: r.note + (c.role === 'assault' && c.marine ? (r.note ? '; ' : '') + 'team aboard' : '') };
+  }
+
+  /* One hull: a whole ship, or one titan section.
+     ctx: { M: mass for percentages, engineMass: mass for engine cost, group, baseFC, tech, section: 'fore'|... or null, titan } */
+  function hull(h, ctx) {
+    const tm = TECH[String(ctx.tech || 0)][1];
+    const M = ctx.M, items = [], errors = [], warnings = [];
+    const add = (key, label, mass, note) => items.push({ key, label, mass, note });
+    const S = h.S | 0;
+    add('structure', `Structure ${S} boxes`, up(Math.max(0, S - 2) * 1.5), S > 2 ? `2 frame + ${S - 2} bought` : 'frame only');
+    if (S > maxStructure(M)) errors.push(`Structure ${S} is over the limit of ${maxStructure(M)} for ${M} mass.`);
+    if (S < 1) errors.push('A hull needs at least 1 structure box.');
+    const A = h.A | 0;
+    add('armour', `Armour ${A}`, up(Math.max(0, A - 2) * 0.06 * M * tm), A > 2 ? `${A - 2} level${A - 2 > 1 ? 's' : ''} above 2` : '2 free');
+    if (A > 6) errors.push('Armour is limited to 6.');
+    if (h.prow) add('prow', 'Armoured prow', up(0.06 * M * tm), '+2 armour from the fore arc');
+    const Sh = h.Sh | 0;
+    if (Sh) add('shields', `Shields ${Sh}`, up(Sh * 0.04 * M * tm));
+    if (Sh > 3) errors.push('Shields are limited to 3.');
+    if (ctx.section == null || ctx.section === 'aft') {
+      const E = h.E | 0;
+      if (E) add('engines', `Engine ${E}`, up(E * 0.06 * ctx.engineMass * tm), ctx.section === 'aft' ? '6% of the whole titan per point' : '');
+      if (E > 6) errors.push('Engine rating is limited to 6.');
+    }
+    let O = 0, spinals = 0;
+    const groups = (h.weapons || []).map((w, i) => {
+      const W = WEAPONS[w.type], mt = mountInfo(w), af = Math.max(0, w.af | 0);
+      const gm = up(af * W.mass * (mt.builtIn ? 1 : ARC_MASS[mt.key]) * tm);
+      const val = af * W.value * (mt.builtIn ? 1 : ARC_VALUE[mt.key]);
+      O += val;
+      if (mt.key === 'spinal' || mt.key === 'charged') spinals++;
+      if (mt.key === 'charged' && NO_CHARGE.includes(w.type)) errors.push(`${W.name} cannot use a charged spinal mount.`);
+      if (!w.spinal && !(w.arcs || []).length && w.type !== 'flak') errors.push(`${W.name} group ${i + 1} has no arc.`);
+      if (ctx.section && w.type !== 'flak') {
+        const own = ctx.section;
+        const ok = (own === 'fore' && (w.spinal && w.spinal !== 'none')) || (!w.spinal || w.spinal === 'none') && (w.arcs || []).length === 1 && w.arcs[0] === own;
+        if (!ok) errors.push(`${W.name}: weapons in the ${ARC_NAMES[own]} section fire only into the ${ARC_NAMES[own]} arc${own === 'fore' ? ' (or a spinal mount)' : ''}.`);
+      }
+      if (af < 1) warnings.push(`${W.name} group ${i + 1} has no attack factor.`);
+      add('weapon', `${W.name} ${af} AF, ${mt.label.toLowerCase()}`, gm);
+      return { ...w, af, W, mount: mt, mass: gm, value: val };
+    });
+    if (groups.length > 5) errors.push('A hull may carry at most 5 weapon groups.');
+    if (spinals > 2) errors.push('At most 2 weapon groups may be spinal.');
+    const pd = Math.max(0, h.pd | 0);
+    if (pd) { add('pd', `Point defence ${pd} AF`, up(pd * 0.25 * tm)); O += pd * 0.5; }
+    const fcx = h.fcx | 0;
+    if (fcx) add('fc', `Extra fire control +${fcx}`, fcx * 1);
+    if (fcx > 2) errors.push('Fire control can be raised by at most 2 above the class base.');
+    const bays = flightsBays(h.craft);
+    if (bays) { add('bays', `Fighter bays ${bays}`, bays * 3); O += bays * 9; }
+    if (h.agile) add('agile', 'Agile thrusters', up(0.05 * M));
+    let extras = fcx, mult = 1;
+    const sys = h.sys || {};
+    for (const [k, s] of Object.entries(SYSTEMS)) {
+      if (!sys[k]) continue;
+      add('sys', s.name, up(s.pct * M));
+      if (s.pts) extras += s.pts;
+      if (s.mult) mult *= s.mult;
+      if (s.big && !(ctx.group === 'Cruiser' || ctx.group === 'Capital')) errors.push(`${s.name}: cruisers and capitals only.`);
+    }
+    const marines = h.marines | 0;
+    if (marines) { add('marines', `Marines ${marines} team${marines > 1 ? 's' : ''}`, marines * 0.5); extras += marines; }
+    if (marines > marineBoxes(S)) errors.push(`Only ${marineBoxes(S)} marine box${marineBoxes(S) === 1 ? '' : 'es'} on a ${S}-box track.`);
+    for (const c of h.craft || []) if (c.marine && (c.kind === 'gunship' || c.role === 'assault')) extras += 1;
+    const used = items.reduce((s, x) => s + x.mass, 0);
+    const shV = SHIELD_VALUE[Math.min(3, Sh)] || 0;
+    const dPer = A + shV + (ctx.group === 'Escort' ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan ? 1 : 0);
+    return { items, used, O, S, dPer, D: S * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines };
+  }
+
+  function priceCore(O, D, E, S) { return 0.5 * Math.sqrt(Math.max(0, O * D)) * speedFactor(E) * sizeFactor(S); }
+
+  /* Full design. n = squadron size for escorts (ignored otherwise). */
+  function analyse(d, n) {
+    const M = Math.max(1, d.mass | 0), c = classOf(M), titan = c.group === 'Titan';
+    const sectioned = titan && d.sectioned;
+    const tech = d.tech || 0;
+    const res = { M, cls: c, titan, sectioned, escort: c.group === 'Escort', tech, errors: [], warnings: [] };
+    if (!sectioned) {
+      const h = hull(d.hull, { M, engineMass: M, group: c.group, baseFC: c.fc, tech, section: null, titan });
+      const E = d.hull.E | 0;
+      const k = res.escort ? Math.max(1, n || d.squad || 2) : 1;
+      const O = h.O * k, S = h.S * k, D = S * h.dPer;
+      const core = priceCore(O, D, E, S) * h.mult;
+      const raw = core + h.extras * k;
+      Object.assign(res, { hulls: [h], E, used: h.used, capacity: M, n: k, O, D, S, speedF: speedFactor(E), sizeF: sizeFactor(S), core, extras: h.extras * k, raw, pts: Math.round(raw), FC: c.fc + h.fcx });
+      res.errors.push(...h.errors); res.warnings.push(...h.warnings);
+      if (h.used > M + 1e-9) res.errors.unshift(`Over mass by ${fmt(h.used - M)}.`);
+    } else {
+      const sm = M / 4, E = d.sections.aft.E | 0;
+      const secs = ARCS.map(a => ({ arc: a, ...hull(d.sections[a], { M: sm, engineMass: M, group: 'Titan', baseFC: 4, tech, section: a, titan: true }) }));
+      let fcx = 0, asp = 0;
+      for (const s of secs) {
+        s.core = priceCore(s.O, s.D, E, s.S) * s.mult; s.raw = s.core + s.extras; s.pts = Math.round(s.raw);
+        s.sizeF = sizeFactor(s.S); fcx += s.fcx;
+        if (s.used > sm + 1e-9) res.errors.push(`${cap(ARC_NAMES[s.arc])} section is over mass by ${fmt(s.used - sm)}.`);
+        res.errors.push(...s.errors.map(e => `${cap(ARC_NAMES[s.arc])} section: ${e}`)); res.warnings.push(...s.warnings.map(e => `${cap(ARC_NAMES[s.arc])}: ${e}`));
+      }
+      if (fcx > 2) res.errors.push('Extra fire control across all sections is limited to 2.');
+      Object.assign(res, { hulls: secs, sectionMass: sm, E, used: secs.reduce((s, x) => s + x.used, 0), capacity: M, n: 1, O: secs.reduce((s, x) => s + x.O, 0), D: secs.reduce((s, x) => s + x.D, 0),
+        S: secs.reduce((s, x) => s + x.S, 0), speedF: speedFactor(E), pts: secs.reduce((s, x) => s + x.pts, 0), FC: 4 + fcx });
+      res.raw = res.pts;
+    }
+    res.maxSpeed = 4 * res.E;
+    res.handling = HANDLING[c.group];
+    return res;
+  }
+  const fmt = x => (Math.round(x * 100) / 100).toString();
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+
+  function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0 }; }
+
+  return { WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, QUALITY, ARCS, ARC_NAMES,
+    up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, craftStats, hull, analyse, blankHull, fmt, cap };
+})();
+
+/* Sample designs from the Fleet Manual (Appendix E and Chapter 13). */
+const BFC_SAMPLES = (() => {
+  const H = (o) => Object.assign({ S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0 }, o);
+  const w = (type, af, mount) => mount === 'spinal' || mount === 'charged' ? { type, af, spinal: mount, arcs: [] } : { type, af, spinal: 'none', arcs: mount };
+  const PS = ['port', 'stbd'], F = ['fore'], ALL = ['fore', 'port', 'stbd', 'aft'];
+  const MER = 'Meridian Directorate', KES = 'Kestrel Free Systems';
+  const fl = (role, weight = 'medium') => ({ kind: 'flight', role, weight });
+  const list = [
+    { id: 'sample-sovereign', name: 'Sovereign', faction: MER, type: 'Battleship', mass: 64, hull: H({ S: 13, A: 5, Sh: 1, E: 2, pd: 6, weapons: [w('massdriver', 16, 'spinal'), w('beam', 16, PS), w('beam', 8, F)] }) },
+    { id: 'sample-bastion', name: 'Bastion', faction: MER, type: 'Heavy cruiser', mass: 36, hull: H({ S: 8, A: 5, Sh: 1, E: 3, pd: 4, weapons: [w('massdriver', 12, 'spinal'), w('beam', 7, PS)] }) },
+    { id: 'sample-warden', name: 'Warden', faction: MER, type: 'Light cruiser', mass: 24, hull: H({ S: 6, A: 5, Sh: 0, E: 3, pd: 3, weapons: [w('beam', 8, F), w('beam', 6, PS)] }) },
+    { id: 'sample-lancer', name: 'Lancer', faction: MER, type: 'Destroyer', mass: 16, squad: 3, hull: H({ S: 5, A: 4, Sh: 0, E: 4, pd: 2, weapons: [w('torpedo', 6, 'spinal'), w('beam', 4, PS)] }) },
+    { id: 'sample-picket', name: 'Picket', faction: MER, type: 'Frigate', mass: 8, squad: 4, hull: H({ S: 3, A: 4, Sh: 0, E: 5, pd: 2, weapons: [w('beam', 4, PS)] }) },
+    { id: 'sample-aerie', name: 'Aerie', faction: KES, type: 'Fleet carrier', mass: 56, hull: H({ S: 10, A: 3, Sh: 2, E: 3, pd: 8, weapons: [w('beam', 8, ALL)],
+      craft: [fl('fighter'), fl('fighter'), fl('bomber'), fl('bomber'), fl('ew')] }) },
+    { id: 'sample-talon', name: 'Talon', faction: KES, type: 'Heavy cruiser', mass: 38, hull: H({ S: 8, A: 3, Sh: 2, E: 4, pd: 4, weapons: [w('lance', 10, F), w('ion', 6, F), w('beam', 6, PS)] }) },
+    { id: 'sample-harrier', name: 'Harrier', faction: KES, type: 'Light cruiser', mass: 26, hull: H({ S: 5, A: 3, Sh: 2, E: 4, pd: 3, agile: true, weapons: [w('plasma', 10, F), w('beam', 4, PS)] }) },
+    { id: 'sample-corsair', name: 'Corsair', faction: KES, type: 'Destroyer', mass: 16, squad: 3, hull: H({ S: 4, A: 3, Sh: 1, E: 5, pd: 2, weapons: [w('missile', 5, PS), w('beam', 4, F)] }) },
+    { id: 'sample-swift', name: 'Swift', faction: KES, type: 'Frigate', mass: 8, squad: 4, hull: H({ S: 3, A: 3, Sh: 0, E: 6, pd: 1, weapons: [w('plasma', 5, F)] }) },
+    { id: 'sample-colossus', name: 'Colossus', faction: 'Fleet Manual examples', type: 'Titan', mass: 160, sectioned: true, hull: H({ S: 34, A: 5, Sh: 2, E: 1 }),
+      sections: {
+        fore: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('massdriver', 18, 'spinal'), w('beam', 10, F)] }),
+        port: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('beam', 24, ['port']), w('torpedo', 7, ['port'])] }),
+        stbd: H({ S: 10, A: 5, Sh: 2, pd: 6, weapons: [w('beam', 24, ['stbd']), w('torpedo', 7, ['stbd'])] }),
+        aft: H({ S: 8, A: 5, Sh: 2, E: 1, pd: 6, weapons: [w('beam', 16, ['aft'])] }),
+      } },
+  ];
+  for (const d of list) { d.sample = true; d.tech = 0; d.notes = ''; if (!d.sections) d.sectioned = false; }
+  const fleets = [
+    { id: 'sample-fleet-meridian', name: 'Meridian Directorate, 147 points', player: '', limit: 152, sample: true, units: [
+      { design: 'sample-sovereign', n: 1 }, { design: 'sample-bastion', n: 1 }, { design: 'sample-bastion', n: 1 }, { design: 'sample-warden', n: 1 }, { design: 'sample-warden', n: 1 },
+      { design: 'sample-lancer', n: 3 }, { design: 'sample-picket', n: 4 }, { design: 'sample-picket', n: 3 }] },
+    { id: 'sample-fleet-kestrel', name: 'Kestrel Free Systems, 152 points', player: '', limit: 152, sample: true, units: [
+      { design: 'sample-aerie', n: 1 }, { design: 'sample-talon', n: 1 }, { design: 'sample-talon', n: 1 }, { design: 'sample-harrier', n: 1 }, { design: 'sample-harrier', n: 1 },
+      { design: 'sample-corsair', n: 3 }, { design: 'sample-corsair', n: 3 }, { design: 'sample-swift', n: 4 }] },
+  ];
+  return { designs: list, fleets };
+})();
+
+/* Ship display (SSD) renderer in the Fleet Manual's Figure 2-1 style. Returns HTML strings for 672px-wide cards. */
+const SSD = (() => {
+  const B = BFC;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ARC_PATHS = {
+    fore: 'M14 14 L5.5 5.5 A12 12 0 0 1 22.5 5.5 Z', port: 'M14 14 L5.5 5.5 A12 12 0 0 0 5.5 22.5 Z',
+    stbd: 'M14 14 L22.5 5.5 A12 12 0 0 1 22.5 22.5 Z', aft: 'M14 14 L5.5 22.5 A12 12 0 0 0 22.5 22.5 Z',
+    spinal: 'M14 14 L9.4 2.9 A12 12 0 0 1 18.6 2.9 Z',
+  };
+  function glyph(g, size = 24) {
+    const ring = (fill) => `<circle cx="14" cy="14" r="12" fill="${fill}" stroke="#777777" stroke-width="1"></circle>`;
+    if (g.arcs && g.arcs.length === 4) return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-label="All arcs">${ring('#111111')}</svg>`;
+    const parts = g.spinal ? ['spinal'] : (g.arcs || []);
+    const paths = parts.map(p => `<path d="${ARC_PATHS[p]}" fill="#111111"></path>`).join('');
+    const dot = g.charged ? '<circle cx="14" cy="14" r="3.2" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"></circle>' : '';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" aria-label="${parts.join(' ') || 'no'} arc">${ring('none')}${paths}${dot}</svg>`;
+  }
+  function icon(kind, s) {
+    if (kind === 'crew') return `<circle cx="${s / 2}" cy="${s * 0.34}" r="${s * 0.13}" fill="#111111"></circle><path d="M${s * 0.24} ${s * 0.8} Q${s * 0.24} ${s * 0.5} ${s / 2} ${s * 0.5} Q${s * 0.76} ${s * 0.5} ${s * 0.76} ${s * 0.8} Z" fill="#111111"></path>`;
+    if (kind === 'marine') return `<path d="M${s / 2} ${s * 0.18} L${s * 0.76} ${s * 0.28} L${s * 0.76} ${s * 0.5} Q${s * 0.76} ${s * 0.74} ${s / 2} ${s * 0.84} Q${s * 0.24} ${s * 0.74} ${s * 0.24} ${s * 0.5} L${s * 0.24} ${s * 0.28} Z" fill="#111111"></path>`;
+    return '';
+  }
+  const iconSvg = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block">${icon(k, s)}</svg>`;
+  const box = (s, ic) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"></rect>${ic ? icon(ic, s) : ''}</svg>`;
+  const track = (S, AF) => { const o = []; for (let b = S; b >= 1; b--) o.push(Math.floor(AF * b / S)); return o; };
+  const crits = () => '<div class="sd-crit">' + ['COMMAND', 'TARGETING', 'POWER', 'DRIVES', 'SHIELDS', 'FIRE'].map(c => `<span><span class="sd-cb"></span>${c}</span>`).join('') + '</div>';
+
+  function structBoxes(S, marines, size) {
+    let marinesLeft = marines, out = '';
+    const icons = [];
+    for (let i = S; i >= 1; i--) {
+      let ic = (S - i) % 4 === 0 ? 'crew' : null;
+      if (!ic && (S - i) % 4 === 2 && marinesLeft > 0) { ic = 'marine'; marinesLeft--; }
+      icons[i] = ic;
+    }
+    for (let i = 1; i <= S; i++) out += box(size, icons[i]);
+    return `<div class="sd-boxes">${out}</div>`;
+  }
+  function legend(marines, size = 20) {
+    const item = (k, t) => `<span class="sd-leg">${iconSvg(k, size)}<span class="sd-l">${t}</span></span>`;
+    return `<div class="sd-legend">${item('crew', 'Crew team')}${marines ? item('marine', 'Marine team') : ''}</div>`;
+  }
+  const strip = cells => `<div class="sd-strip" style="grid-template-columns:${cells.map(([a]) => a.length > 16 ? '1.45fr' : '1fr').join(' ')}">${cells.map(([a, b]) => `<div class="sd-cell"><div class="sd-l">${a}</div><div class="sd-v">${b}</div></div>`).join('')}</div>`;
+
+  function weaponRows(h, mult) {
+    const rows = h.groups.map(g => {
+      let sub = g.mount.label;
+      if (g.mount.key === 'charged') sub += ' · x2 AF, alternate turns';
+      if (g.type === 'torpedo') sub += ' · reload';
+      if (g.type === 'nuclear') sub += ' · one shot';
+      if (g.type === 'smart') sub += ' · homing';
+      if (g.type === 'missile') sub += ' · salvo';
+      if (g.type === 'flak') sub = 'All round · barrage';
+      return { name: g.W.name, sub, glyph: g.mount.glyph, range: g.W.range, af: g.af * mult, oneShot: g.type === 'nuclear' };
+    });
+    if (h.pd) rows.push({ name: 'Point defence', sub: 'Intercepts ordnance', glyph: { arcs: B.ARCS }, range: '6', af: h.pd * mult });
+    return rows;
+  }
+  /* The weapons track; split into bands when there are too many columns for the page. */
+  function wgrid(S, rows, labelW, compact) {
+    const bands = S <= 20 ? 1 : Math.ceil(S / 16);
+    const per = Math.ceil(S / bands);
+    const bs = S <= 12 ? 20 : S <= 16 ? 18 : 16;
+    let out = '';
+    for (let b = 0; b < bands; b++) {
+      const cols = []; for (let i = b * per; i < Math.min(S, (b + 1) * per); i++) cols.push(i);
+      const tmpl = `${labelW}px 40px 50px repeat(${per},minmax(0,1fr))`;
+      const pad = per - cols.length;
+      const fill = n => '<span></span>'.repeat(n);
+      out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
+      out += `<span class="sd-l">Weapon</span><span class="sd-l">Arc</span><span class="sd-l">Range</span>` + cols.map(i => `<span class="sd-colh">${S - i}</span>`).join('') + fill(pad);
+      out += `<span class="sd-l" style="grid-column:span 3">Damage track</span>` + cols.map(() => `<span class="sd-af">${box(bs)}</span>`).join('') + fill(pad);
+      for (const r of rows) {
+        const t = track(S, r.af);
+        out += `<span class="sd-wn sd-wr"><span>${esc(r.name)}${r.oneShot ? ' <span class="sd-cb" style="vertical-align:-1px;margin-left:4px"></span>' : ''}</span><span class="sd-wsub">${esc(r.sub)}</span></span>` +
+          `<span class="sd-wr">${glyph(r.glyph, compact ? 18 : 24)}</span><span class="sd-wr sd-rng">${esc(r.range)}"</span>` +
+          cols.map(i => `<span class="sd-af sd-wr">${t[i]}</span>`).join('') + fill(pad).replace(/<span><\/span>/g, '<span class="sd-wr"></span>');
+      }
+      out += '</div>';
+    }
+    return out;
+  }
+
+  function extrasRows(h, d, labelMin) {
+    let out = '';
+    const notes = [];
+    if (h.prow || (h.items || []).some(x => x.key === 'prow')) notes.push('<b>Armoured prow:</b> armour +2 against attacks from the fore arc');
+    const raw = h.src || {};
+    if (raw.agile) notes.push('<b>Agile thrusters:</b> +1 defence while an engine point is left unspent');
+    for (const [k, s] of Object.entries(B.SYSTEMS)) if ((raw.sys || {})[k]) notes.push(`<b>${s.name}:</b> ${s.note}`);
+    if (raw.marines) notes.push(`<b>Marines:</b> ${raw.marines} team${raw.marines > 1 ? 's' : ''} for boarding`);
+    if (notes.length) out += `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Systems</span><div class="sd-notes">${notes.map(n => `<span class="sd-note">${n}</span>`).join('')}</div></div>`;
+    const craft = raw.craft || [];
+    if (craft.length) {
+      const chips = craft.map(c => `<span class="sd-bay"><span class="sd-cb"></span>${esc(B.craftStats(c).label)}${c.kind === 'gunship' ? ' <small>(2 bays)</small>' : ''}</span>`).join('');
+      out += `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Bays (${B.flightsBays(craft)})</span><div class="sd-chips">${chips}</div></div>`;
+      const seen = new Map();
+      for (const c of craft) { const st = B.craftStats(c); if (!seen.has(st.label)) seen.set(st.label, st); }
+      const v = x => x == null ? '-' : x;
+      out += `<div class="sd-craft"><div class="sd-crh"><span>Craft</span><span>Move</span><span>Def</span><span>Hits</span><span>Strike</span><span>Dogfight</span><span>Intercept</span><span>Notes</span></div>` +
+        [...seen.values()].map(s => `<div class="sd-crr"><span><b>${esc(s.label[0].toUpperCase() + s.label.slice(1))}</b></span><span>${s.move}"</span><span>${s.def}</span><span>${s.hits}</span><span>${v(s.strike)}</span><span>${v(s.dog)}</span><span>${s.icpt}</span><span class="sd-crn">${esc([s.op === 'Strike' ? 'Strikes once, then rearms' : 'Sustained', s.note].filter(Boolean).join('. '))}</span></div>`).join('') + '</div>';
+    }
+    return out;
+  }
+
+  function head(name, sub, fac, pts) {
+    return `<div class="sd-hd"><span class="sd-hl"><span class="sd-name">${esc(name.toUpperCase())}</span><span class="sd-sub">${esc(sub.toUpperCase())}</span></span><span class="sd-right">${fac ? `<span class="sd-fac">${esc(fac.toUpperCase())}</span>` : ''}<span class="sd-pts">${pts} PTS</span></span></div>`;
+  }
+  const typeLabel = (d, r) => (d.type && d.type.trim()) || r.cls.name;
+  const plural = s => /s$/i.test(s) ? s : /y$/i.test(s) ? s.slice(0, -1) + 'ies' : s + 's';
+  const DF = (A, Sh) => `${A + Sh} <small>(${A}+${Sh})</small>`;
+
+  /* opts: { n, copy: 'Ship 1 of 2', pts } */
+  function card(d, opts = {}) {
+    const r = B.analyse(d, opts.n);
+    const pts = opts.pts ?? r.pts;
+    if (r.sectioned) return titanCard(d, r, pts);
+    const h = { ...r.hulls[0], src: d.hull };
+    const S1 = d.hull.S | 0;
+    const tl = typeLabel(d, r);
+    if (r.escort) {
+      const n = r.n, S = S1 * n;
+      const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Defence', DF(h.A, h.Sh)], ['Fire control', `${n * (1 + h.fcx)} <small>(${1 + h.fcx} per ship)</small>`]];
+      const size = S1 <= 6 ? 20 : 16;
+      const rows = Array.from({ length: n }, (_, k) => `<div class="sd-shiprow"><span class="sd-l" style="min-width:46px">Ship ${k + 1}</span>${structBoxes(S1, h.marines, size)}</div>`).join('');
+      return `<div class="sd-card">${head(d.name || 'Unnamed', `Squadron of ${n} ${plural(tl)} · mass ${r.M}${opts.copy ? ' · ' + opts.copy : ''}`, d.faction, pts)}
+  ${strip(cells)}
+  <div class="sd-row sd-top"><span class="sd-l" style="min-width:126px;padding-top:4px">Structure,<br>one row per ship</span><div class="sd-ships${S1 > 8 ? ' one' : ''}">${rows}</div>${legend(h.marines)}</div>
+  ${extrasRows(h, d, 126)}
+  <div class="sd-l sd-fp">Shared firepower by boxes left</div>
+  ${wgrid(S, weaponRows(h, n), 160)}
+  <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:126px">Critical hits</span>${crits()}</div></div>`;
+    }
+    const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Defence', DF(h.A, h.Sh)], ['Fire control', r.FC]];
+    if (r.titan) cells.push(['Handling', '1 <small>(2 slow)</small>'], ['Titan defence modifier', '-1']);
+    const S = S1, size = S <= 16 ? 20 : S <= 24 ? 18 : 16;
+    return `<div class="sd-card">${head(d.name || 'Unnamed', `${tl} · mass ${r.M}${opts.copy ? ' · ' + opts.copy : ''}`, d.faction, pts)}
+  ${strip(cells)}
+  <div class="sd-row"><span class="sd-l" style="min-width:100px">Structure</span>${structBoxes(S, h.marines, size)}${legend(h.marines)}</div>
+  ${extrasRows(h, d, 100)}
+  <div class="sd-l sd-fp">Firepower by boxes left</div>
+  ${wgrid(S, weaponRows(h, 1), 170)}
+  <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:100px">Critical hits</span>${crits()}</div></div>`;
+  }
+
+  function titanCard(d, r, pts) {
+    const cells = [['Engine', r.E], ['Max speed', `${r.maxSpeed}"`], ['Fire control', r.FC], ['Handling', '1 <small>(2 slow)</small>'], ['Titan defence modifier', '-1']];
+    const secs = r.hulls.map(s => {
+      const src = d.sections[s.arc];
+      const h = { ...s, src };
+      const S = s.S;
+      return `<div class="sd-sec"><div class="sd-sechd"><span class="sd-sht">${glyph({ arcs: [s.arc] }, 18)}<span class="sd-st">${B.ARC_NAMES[s.arc].toUpperCase()} SECTION</span><span class="sd-l">Mass ${B.fmt(r.sectionMass)} · ${s.pts} pts${s.arc === 'aft' ? ' · carries the engines' : ''}</span></span>
+      <span class="sd-l" style="color:#111111">Defence ${s.A + s.Sh} <span style="color:#4A4A4A">(${s.A}+${s.Sh})</span></span></div>
+      <div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Structure</span>${structBoxes(S, s.marines, 16)}</div>
+      ${extrasRows(h, d, 92)}
+      <div class="sd-secbody">${wgrid(S, weaponRows(h, 1), 140, true)}</div>
+      <div class="sd-row sd-srow sd-critrow"><span class="sd-l" style="min-width:92px">Critical hits</span>${crits()}</div></div>`;
+    }).join('');
+    const anyMar = r.hulls.some(s => s.marines);
+    return `<div class="sd-card sd-ti">${head(d.name || 'Unnamed', `${typeLabel(d, r)} · mass ${r.M} · 4 sections`, d.faction, pts)}
+  ${strip(cells)}<div class="sd-tileg">${legend(anyMar, 16)}</div>${secs}<div style="height:10px"></div></div>`;
+  }
+
+  const CSS = `
+.sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
+.sd-card *{box-sizing:border-box}
+.sd-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111111;color:#FFFFFF;padding:0 14px;min-height:44px}
+.sd-hl{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;min-width:0}
+.sd-name{font-weight:800;font-size:24px;letter-spacing:0.04em;line-height:1.1}
+.sd-sub{font-size:11px;font-weight:700;letter-spacing:0.1em;color:#D9D9D9}
+.sd-right{display:flex;align-items:center;gap:12px;flex:none}
+.sd-fac{font-size:11px;font-weight:700;letter-spacing:0.1em;color:#D9D9D9;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.sd-pts{background:#FFFFFF;color:#111111;font-size:13px;font-weight:800;padding:3px 9px;white-space:nowrap}
+.sd-strip{margin:9px 12px 0;border:1.5px solid #111111;display:grid}
+.sd-cell{border-right:1px solid #BBBBBB;padding:5px 10px}
+.sd-cell:last-child{border-right:none}
+.sd-l{font-size:10px;font-weight:700;letter-spacing:0.09em;color:#4A4A4A;text-transform:uppercase;white-space:nowrap;flex:none}
+.sd-v{font-size:22px;font-weight:800;line-height:1.1;color:#111111;font-variant-numeric:tabular-nums}
+.sd-v small{font-size:12px;font-weight:600;color:#4A4A4A}
+.sd-row{margin:9px 12px 0;display:flex;align-items:center;gap:12px}
+.sd-row.sd-top{align-items:flex-start;gap:16px}
+.sd-boxes{display:flex;flex-wrap:wrap;gap:4px}
+.sd-legend{margin-left:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.sd-leg{display:flex;align-items:center;gap:6px}
+.sd-ships{display:grid;grid-template-columns:auto auto;gap:6px 28px}
+.sd-ships.one{grid-template-columns:auto}
+.sd-shiprow{display:flex;align-items:center;gap:8px}
+.sd-fp{margin:8px 12px 0;text-align:right}
+.sd-tbl{margin:4px 12px 0;display:grid;align-items:center}
+.sd-tbl + .sd-tbl{margin-top:10px;padding-top:4px;border-top:1.5px dashed #9A9A9A}
+.sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
+.sd-tbl > span.sd-wr{height:33px}
+.sd-af{justify-content:center;font-size:14px;font-weight:700}
+.sd-tight .sd-af{font-size:12.5px}
+.sd-colh{justify-content:center;font-size:11px;font-weight:700;color:#4A4A4A}
+.sd-wn{font-size:13.5px;font-weight:700;color:#111111;flex-direction:column;align-items:flex-start !important;justify-content:center;line-height:1.1}
+.sd-wsub{display:block;font-size:10.5px;font-weight:500;color:#4A4A4A;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sd-rng{font-size:13px;font-weight:600;white-space:nowrap}
+.sd-critrow{padding:7px 0 9px;margin-top:0;gap:16px}
+.sd-crit{display:flex;gap:10px;font-size:9.5px;font-weight:700;letter-spacing:0.05em;color:#111111;flex-wrap:wrap}
+.sd-crit span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.sd-cb{display:inline-block;width:12px;height:12px;border:1.5px solid #111111;background:#FFFFFF;flex:none}
+.sd-notes{display:flex;flex-direction:column;gap:2px}
+.sd-note{font-size:11.5px;font-weight:500;color:#2A2A2A;line-height:1.3}
+.sd-note b{font-weight:700;color:#111111}
+.sd-chips{display:flex;flex-wrap:wrap;gap:5px}
+.sd-bay{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#111111;border:1px solid #BBBBBB;padding:3px 7px}
+.sd-bay small{font-weight:500;color:#4A4A4A}
+.sd-craft{margin:6px 12px 0;border:1px solid #BBBBBB;font-size:11px}
+.sd-crh,.sd-crr{display:grid;grid-template-columns:150px 44px 34px 34px 46px 58px 60px minmax(0,1fr);align-items:center}
+.sd-crh{background:#EDEDED;font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#4A4A4A}
+.sd-crh span,.sd-crr span{padding:3px 6px}
+.sd-crr{border-top:1px solid #DDDDDD;font-variant-numeric:tabular-nums}
+.sd-crn{font-size:10px;color:#4A4A4A;line-height:1.2}
+.sd-sec{margin:8px 12px 0;border:1.5px solid #111111}
+.sd-sechd{display:flex;justify-content:space-between;align-items:center;background:#E6E6E6;padding:3px 10px;border-bottom:1.5px solid #111111}
+.sd-sht{display:flex;align-items:center;gap:8px}
+.sd-st{font-size:13px;font-weight:800;letter-spacing:0.04em}
+.sd-ti .sd-v{font-size:17px}
+.sd-ti .sd-cell{padding:3px 10px}
+.sd-ti .sd-srow{margin:5px 10px 0}
+.sd-ti .sd-secbody .sd-tbl{margin:4px 10px 0}
+.sd-ti .sd-tbl > span{height:19px}
+.sd-ti .sd-tbl > span.sd-wr{height:21px}
+.sd-ti .sd-wsub{display:none}
+.sd-ti .sd-af{font-size:13px}
+.sd-ti .sd-wn{font-size:12.5px}
+.sd-ti .sd-critrow{padding:4px 0 5px}
+.sd-ti .sd-row{margin-left:10px;margin-right:10px}
+.sd-tileg{margin:6px 12px 0;display:flex;justify-content:flex-end}
+.sd-tileg .sd-legend{flex-direction:row;gap:14px}
+`;
+  return { card, glyph, CSS, esc, track };
+})();
+
+</script>
+<script>
+{
+const B = BFC, esc = SSD.esc;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clone = o => JSON.parse(JSON.stringify(o));
+const uid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const KEY = 'bfc-shipyard-v1', DRAFT = 'bfc-shipyard-draft-v1';
+const view = $('#view');
+
+/* ---------------------------------------------------------------- storage */
+let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: null, print: null, back: 'library',
+  popts: { roster: true, ssd: true, tracker: true, vp: true } };
+function normHull(h) { return Object.assign(B.blankHull(), h || {}, { sys: Object.assign({}, (h || {}).sys), weapons: ((h || {}).weapons || []).map(w => ({ type: w.type in B.WEAPONS ? w.type : 'beam', af: w.af | 0, spinal: w.spinal || 'none', arcs: (w.arcs || []).filter(a => B.ARCS.includes(a)) })), craft: ((h || {}).craft || []).slice() }); }
+function normDesign(d) {
+  const o = { id: d.id || uid(), name: String(d.name || 'Unnamed'), faction: String(d.faction || ''), type: String(d.type || ''), notes: String(d.notes || ''), mass: Math.max(6, d.mass | 0 || 8), tech: d.tech | 0, squad: d.squad || 3, sectioned: !!d.sectioned, sample: !!d.sample, hull: normHull(d.hull) };
+  if (d.sections) o.sections = Object.fromEntries(B.ARCS.map(a => [a, normHull(d.sections[a])]));
+  if (o.sectioned && !o.sections) o.sections = makeSections(o);
+  return o;
+}
+function makeSections(d) {
+  const sm = d.mass / 4, sec = a => normHull({ S: Math.min(B.maxStructure(sm), 8), A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E || 1) : 0, pd: 4,
+    weapons: a === 'fore' ? [{ type: 'beam', af: 8, spinal: 'none', arcs: ['fore'] }] : [{ type: 'beam', af: 12, spinal: 'none', arcs: [a] }] });
+  return Object.fromEntries(B.ARCS.map(a => [a, sec(a)]));
+}
+function fresh() { return { v: 1, designs: BFC_SAMPLES.designs.map(d => normDesign(clone(d))), fleets: clone(BFC_SAMPLES.fleets) }; }
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) store = { v: 1, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; } } catch (e) { }
+  if (!store) store = fresh();
+  try { const raw = localStorage.getItem(DRAFT); if (raw) { const w = JSON.parse(raw); work = { d: normDesign(w.d), src: w.src, dirty: !!w.dirty, n: w.n || 3 }; } } catch (e) { }
+  if (!work) openDesign(store.designs.find(d => d.id === 'sample-bastion') || templ('cruiser'), false);
+}
+let saveFail = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); saveFail = false; } catch (e) { if (!saveFail) toast('This browser would not save. Export your library to keep it.'); saveFail = true; }
+}
+function persistDraft() { try { localStorage.setItem(DRAFT, JSON.stringify(work)); } catch (e) { } }
+const byId = id => store.designs.find(d => d.id === id);
+
+/* ---------------------------------------------------------------- templates */
+function templ(kind) {
+  const w = (type, af, arcs, spinal = 'none') => ({ type, af, arcs, spinal });
+  const base = { id: null, name: 'New design', faction: ui.libFac || '', type: '', tech: 0, notes: '' };
+  if (kind === 'escort') return normDesign({ ...base, mass: 8, squad: 3, hull: { S: 3, A: 3, E: 5, pd: 1, weapons: [w('beam', 4, ['port', 'stbd'])] } });
+  if (kind === 'capital') return normDesign({ ...base, mass: 60, hull: { S: 12, A: 4, Sh: 1, E: 2, pd: 5, weapons: [w('beam', 14, ['port', 'stbd']), w('beam', 8, ['fore'])] } });
+  if (kind === 'titan') { const d = normDesign({ ...base, mass: 160, sectioned: true, hull: { S: 20, A: 4, Sh: 1, E: 1 } }); d.sections = makeSections(d); return d; }
+  return normDesign({ ...base, mass: 30, hull: { S: 6, A: 4, Sh: 1, E: 3, pd: 3, weapons: [w('beam', 8, ['fore']), w('beam', 6, ['port', 'stbd'])] } });
+}
+function openDesign(d, go = true) {
+  work = { d: normDesign(clone(d)), src: d.id && byId(d.id) ? d.id : null, dirty: false, n: d.squad || 3 };
+  if (!work.src) work.d.id = null;
+  ui.sec = 'fore'; persistDraft();
+  if (go) nav('shipyard');
+}
+
+/* ---------------------------------------------------------------- helpers */
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+function modal(title, body, buttons, wide) {
+  const o = document.createElement('div'); o.className = 'ovl';
+  o.innerHTML = `<div class="dlg${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header>${esc(title)}</header><div class="body">${body}</div><footer></footer></div>`;
+  const close = () => { o.remove(); document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  o.addEventListener('mousedown', e => { if (e.target === o) close(); });
+  const f = $('footer', o);
+  for (const b of buttons) { const el = document.createElement('button'); el.className = 'btn ' + (b.cls || ''); el.textContent = b.label; el.onclick = () => { if (b.fn && b.fn(o) === false) return; close(); }; f.appendChild(el); }
+  document.body.appendChild(o);
+  const first = $('input,select,textarea', o) || $('footer .btn', o); first && first.focus();
+  return o;
+}
+function confirmBox(title, text, label, fn, danger = true) { modal(title, `<p style="margin:0">${text}</p>`, [{ label: 'Cancel' }, { label, cls: danger ? 'danger' : 'pri', fn }]); }
+function askText(title, label, val, fn) {
+  modal(title, `<label class="lab" for="askt">${esc(label)}</label><input id="askt" type="text" value="${esc(val)}" style="width:100%">`,
+    [{ label: 'Cancel' }, { label: 'Save', cls: 'pri', fn: o => { const v = $('#askt', o).value.trim(); if (!v) return false; fn(v); } }]);
+  const i = $('#askt'); i.select(); i.addEventListener('keydown', e => { if (e.key === 'Enter') $('.dlg footer .pri').click(); });
+}
+const factions = () => [...new Set(store.designs.map(d => d.faction).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const getP = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
+function setP(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+function weaponSummary(d) {
+  const hs = d.sectioned && d.sections ? B.ARCS.map(a => d.sections[a]) : [d.hull];
+  const parts = [];
+  for (const h of hs) { for (const w of h.weapons) parts.push(`${B.WEAPONS[w.type].name} ${w.af} ${B.mountInfo(w).label.toLowerCase()}`); }
+  const pd = hs.reduce((s, h) => s + (h.pd | 0), 0), bays = hs.reduce((s, h) => s + B.flightsBays(h.craft), 0);
+  if (pd) parts.push(`PD ${pd}`); if (bays) parts.push(`${bays} bays`);
+  return parts.join('; ');
+}
+function unitPts(u) {
+  const d = byId(u.design); if (!d) return 0;
+  const q = (B.QUALITY[u.q || 'regular'] || B.QUALITY.regular)[1];
+  const r = B.analyse(d, u.n);
+  if (r.escort) return Math.round(r.pts * q);
+  return Math.round(r.pts * q) * (u.n || 1);
+}
+function download(name, text) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) { }
+}
+function exportBox(title, name, obj) {
+  const text = JSON.stringify(obj, null, 1);
+  modal(title, `<p style="margin:0">Save this file to keep or share it. Anyone can load it with <b>Import</b> in their own Shipyard. If the download does not start, copy the text below into a file named <b>${esc(name)}</b>.</p><textarea rows="9" readonly id="extext">${esc(text)}</textarea>`,
+    [{ label: 'Copy text', fn: o => { const t = $('#extext', o); t.select(); try { navigator.clipboard.writeText(text).then(() => toast('Copied'), () => document.execCommand('copy')); } catch (e) { document.execCommand('copy'); } return false; } },
+     { label: 'Download file', cls: 'pri', fn: () => { download(name, text); return false; } }, { label: 'Close' }], true);
+}
+const slug = s => (s || 'shipyard').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'shipyard';
+const packFile = (kind, name, designs, fleets = []) => ({ format: 'battlefleet-commander-shipyard', version: 1, kind, name, exported: new Date().toLocaleDateString('en-GB'),
+  designs: designs.map(d => { const o = clone(d); delete o.sample; return o; }), fleets: clone(fleets) });
+
+/* ---------------------------------------------------------------- routing */
+function nav(r) { if (location.hash !== '#' + r) location.hash = r; else render(); }
+window.addEventListener('hashchange', render);
+function route() { const h = location.hash.slice(1); return ['shipyard', 'library', 'fleets', 'print'].includes(h) ? h : 'shipyard'; }
+function render() {
+  const r = route();
+  for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
+  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', print: 'Print' }[r] + ' · Battlefleet Commander';
+  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else renderPrint();
+}
+
+/* ================================================================ SHIPYARD */
+function stepper(k, val, min, max, label, hint, id) {
+  return `<div class="fld"><label for="${id}">${label}${hint ? `<small>${hint}</small>` : ''}</label><div class="step"><button type="button" data-st="${k}" data-d="-1" aria-label="Lower ${esc(label)}">&minus;</button><input id="${id}" type="number" inputmode="numeric" data-k="${k}" value="${val}" min="${min}" max="${max}"><button type="button" data-st="${k}" data-d="1" aria-label="Raise ${esc(label)}">+</button></div></div>`;
+}
+const chk = (k, on, label, hint, dis) => `<label class="chk${dis ? ' dis' : ''}"><input type="checkbox" data-k="${k}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${label}${hint ? ` <small>${hint}</small>` : ''}</span></label>`;
+
+function hullEditor(h, p, ctx) {
+  const M = ctx.M, sec = ctx.section, big = ctx.group === 'Cruiser' || ctx.group === 'Capital';
+  const tm = B.TECH[String(work.d.tech)][1];
+  const pct = (x, t) => `${B.fmt(B.up(x * M * (t ? tm : 1)))} mass`;
+  let o = `<div class="blk"><h2>Hull<span class="lab">${sec ? `Section mass ${B.fmt(M)}` : ''}</span></h2><div class="in">`;
+  o += stepper(p + '.S', h.S, 1, B.maxStructure(M), 'Structure', `2 boxes free, 1.5 mass each after. Limit ${B.maxStructure(M)}. Crew teams ${B.crewTeams(h.S)}`, 'f-s');
+  o += stepper(p + '.A', h.A, 0, 6, 'Armour', `2 free, then ${pct(0.06, 1)} per level`, 'f-a');
+  o += stepper(p + '.Sh', h.Sh, 0, 3, 'Shields', `${pct(0.04, 1)} per level`, 'f-sh');
+  if (!sec || sec === 'aft') o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
+  o += stepper(p + '.pd', h.pd, 0, 99, 'Point defence AF', `0.25 mass per AF, all round`, 'f-pd');
+  o += stepper(p + '.fcx', h.fcx, 0, 2, 'Extra fire control', `1 mass and 1 point each. Base ${sec ? 4 : ctx.baseFC}`, 'f-fc');
+  o += chk(p + '.prow', h.prow, 'Armoured prow', `${pct(0.06, 1)}, +2 armour from the fore arc`);
+  o += chk(p + '.agile', h.agile, 'Agile thrusters', `${pct(0.05)}, +1 defence with an engine point unspent`);
+  o += '</div></div>';
+
+  // weapons
+  const nW = h.weapons.length;
+  o += `<div class="blk"><h2>Weapon groups<span class="lab">${nW} of 5${sec ? ` · fire into the ${B.ARC_NAMES[sec]} arc only` : ''}</span></h2><div class="in">`;
+  h.weapons.forEach((w, i) => {
+    const wp = `${p}.weapons.${i}`, W = B.WEAPONS[w.type], mt = B.mountInfo(w);
+    const gm = B.up(w.af * W.mass * (mt.builtIn ? 1 : B.ARC_MASS[mt.key]) * tm), gv = w.af * W.value * (mt.builtIn ? 1 : B.ARC_VALUE[mt.key]);
+    const mode = w.type === 'flak' ? 'flak' : w.spinal && w.spinal !== 'none' ? w.spinal : 'arcs';
+    const canSpinal = !sec || sec === 'fore';
+    o += `<div class="wg"><div class="top"><select data-k="${wp}.type" aria-label="Weapon type, group ${i + 1}">${Object.entries(B.WEAPONS).map(([k, x]) => `<option value="${k}"${k === w.type ? ' selected' : ''}>${x.name} · ${x.range}"</option>`).join('')}</select>
+      <div class="step"><button type="button" data-st="${wp}.af" data-d="-1" aria-label="Lower AF">&minus;</button><input type="number" data-k="${wp}.af" value="${w.af}" min="0" max="200" aria-label="Attack factor, group ${i + 1}"><button type="button" data-st="${wp}.af" data-d="1" aria-label="Raise AF">+</button></div>
+      <button type="button" class="btn ghost sm" data-act="delw" data-i="${i}" aria-label="Remove group ${i + 1}">&times;</button></div>
+      <div class="arcs"><span class="glyph">${SSD.glyph(mt.glyph, 26)}</span>`;
+    if (mode === 'flak') o += `<span class="wro">Always all round; the mass and value include it</span>`;
+    else {
+      o += `<select data-k="${wp}.spinal" aria-label="Mount, group ${i + 1}" style="min-height:36px;font-size:14px"><option value="none"${mode === 'arcs' ? ' selected' : ''}>Arcs</option>${canSpinal ? `<option value="spinal"${mode === 'spinal' ? ' selected' : ''}>Spinal</option>${B.NO_CHARGE.includes(w.type) ? '' : `<option value="charged"${mode === 'charged' ? ' selected' : ''}>Charged spinal</option>`}` : ''}</select>`;
+      if (mode === 'arcs') o += B.ARCS.map(a => `<button type="button" class="arc" data-arc="${a}" data-i="${i}" aria-pressed="${w.arcs.includes(a)}"${sec ? ' disabled' : ''}>${{ fore: 'Fore', port: 'Port', stbd: 'Stbd', aft: 'Aft' }[a]}</button>`).join('');
+    }
+    o += `</div><div class="wro">${esc(mt.label)}${mode === 'charged' ? ' (double AF every other turn)' : ''} · ${B.fmt(gm)} mass · offence ${B.fmt(gv)} · ${esc(W.rule || 'No special rule')}</div></div>`;
+  });
+  o += nW < 5 ? `<button type="button" class="btn sm add" data-act="addw">Add weapon group</button>` : '';
+  o += '</div></div>';
+
+  // small craft
+  const bays = B.flightsBays(h.craft);
+  o += `<div class="blk"><h2>Fighter bays<span class="lab">${bays} bay${bays === 1 ? '' : 's'} · ${bays * 3} mass · offence ${bays * 9}</span></h2><div class="in">`;
+  h.craft.forEach((c, i) => {
+    const cp = `${p}.craft.${i}`;
+    o += `<div class="wg"><div class="top" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><select data-k="${cp}.kind" aria-label="Craft kind ${i + 1}"><option value="flight"${c.kind !== 'gunship' ? ' selected' : ''}>Flight (1 bay)</option><option value="gunship"${c.kind === 'gunship' ? ' selected' : ''}>Gunship (2 bays)</option></select>`;
+    if (c.kind === 'gunship') o += `<select data-k="${cp}.size" aria-label="Gunship size">${Object.entries(B.GUNSHIPS).map(([k, g]) => `<option value="${k}"${c.size === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
+    else o += `<select data-k="${cp}.weight" aria-label="Weight">${Object.entries(B.WEIGHTS).map(([k, g]) => `<option value="${k}"${c.weight === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
+    o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
+    if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}</option>`).join('')}</select>`;
+    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard', '1 point, optional boarding rules');
+    const st = B.craftStats(c);
+    o += `<div class="wro">Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}</div></div>`;
+  });
+  o += `<div class="row"><button type="button" class="btn sm" data-act="addc">Add flight</button><button type="button" class="btn sm" data-act="addg">Add gunship</button></div></div></div>`;
+
+  // systems
+  o += `<div class="blk"><h2>Systems<span class="lab">Optional-rule systems need agreement before the game</span></h2><div class="in">`;
+  for (const [k, s] of Object.entries(B.SYSTEMS)) {
+    const dis = s.big && !big;
+    o += chk(`${p}.sys.${k}`, h.sys[k], s.name, `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}${s.big ? ', cruisers and capitals only' : ''}${s.module !== 'Core' ? ' · ' + s.module : ''}`, dis && !h.sys[k]);
+  }
+  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `0.5 mass and 1 point each, up to ${B.marineBoxes(h.S)} on this track · Boarding`, 'f-mar');
+  o += '</div></div>';
+  return o;
+}
+
+function renderYard() {
+  const d = work.d, c = B.classOf(d.mass), titan = c.group === 'Titan';
+  const facs = factions();
+  let o = `<div class="ybar">
+    <div class="f"><label class="lab" for="y-name">Design name</label><input id="y-name" type="text" data-k="name" value="${esc(d.name)}"></div>
+    <div class="f"><label class="lab" for="y-fac">Faction pack</label><input id="y-fac" type="text" data-k="faction" list="facl" value="${esc(d.faction)}" placeholder="e.g. Meridian Directorate"><datalist id="facl">${facs.map(f => `<option value="${esc(f)}">`).join('')}</datalist></div>
+    <div class="f"><label class="lab" for="y-type">Type shown on the display</label><input id="y-type" type="text" data-k="type" value="${esc(d.type)}" placeholder="${esc(c.name)}"></div>
+    <span class="state${work.dirty ? ' dirty' : ''}">${work.src ? (work.dirty ? 'Unsaved changes' : 'Saved in library') : 'Not in library yet'}</span>
+    <div class="acts"><button class="btn" data-act="new">New</button><button class="btn" data-act="print1">Print display</button>${work.src ? '<button class="btn" data-act="saveas">Save as copy</button>' : ''}<button class="btn pri" data-act="save">Save to library</button></div></div>
+  <div class="ygrid"><form class="ed" onsubmit="return false" autocomplete="off">
+    <div class="blk"><h2>Hull mass<span class="lab" id="clsinfo">${esc(c.name)} · ${c.group} · base fire control ${c.fc}</span></h2><div class="in">
+      ${stepper('mass', d.mass, 6, 400, 'Mass', 'Frigate 6 to 10, destroyer to 16, light cruiser to 26, heavy cruiser to 38, battlecruiser to 52, battleship to 70, dreadnought to 92, superdreadnought to 120, titan 121 and up', 'f-m')}
+      <div class="fld"><label for="f-tech">Tech level<small>Changes the mass of weapons, armour, shields and engines, never their points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]} x${t[1]}</option>`).join('')}</select></div>
+      ${c.group === 'Escort' ? stepper('wn', work.n, 2, 6, 'Squadron size for pricing and the display', 'Escorts serve in squadrons of 2 to 6', 'f-n') : ''}
+      ${titan ? chk('sectioned', d.sectioned, 'Build in four sections', 'Fore, port, starboard and aft, each a quarter of the mass with its own display block') : ''}
+      <div class="fld" style="grid-template-columns:1fr"><label for="f-notes">Notes<small>For your own reference; not printed</small></label><textarea id="f-notes" data-k="notes" rows="2" style="font-family:inherit;font-size:15px">${esc(d.notes)}</textarea></div>
+    </div></div>`;
+  if (titan && d.sectioned) {
+    if (!d.sections) d.sections = makeSections(d);
+    o += `<div class="blk" style="border-bottom:none"><div class="secs" role="group" aria-label="Section">${B.ARCS.map(a => `<button type="button" data-sec="${a}" aria-pressed="${ui.sec === a}">${B.ARC_NAMES[a]}</button>`).join('')}</div></div>`;
+    o += hullEditor(d.sections[ui.sec], 'sections.' + ui.sec, { M: d.mass / 4, engineMass: d.mass, group: 'Titan', baseFC: 4, section: ui.sec });
+  } else o += hullEditor(d.hull, 'hull', { M: d.mass, engineMass: d.mass, group: c.group, baseFC: c.fc, section: null });
+  o += `</form><div class="out" id="out"></div></div>`;
+  view.innerHTML = o;
+  renderOut();
+}
+
+const CATS = [['Structure', ['structure'], '#8C8C8C'], ['Protection', ['armour', 'prow', 'shields'], '#BDBDBD'], ['Engines', ['engines', 'agile'], '#6E8BD8'], ['Weapons', ['weapon', 'pd'], '#FFFFFF'], ['Bays and systems', ['bays', 'fc', 'sys', 'marines'], '#E0B24A']];
+function renderOut() {
+  const d = work.d, r = B.analyse(d, work.n), out = $('#out'); if (!out) return;
+  const items = r.hulls.flatMap(h => h.items);
+  const tot = Math.max(r.capacity, r.used);
+  const seg = CATS.map(([name, keys, col]) => { const m = items.filter(x => keys.includes(x.key)).reduce((s, x) => s + x.mass, 0); return { name, m, col }; });
+  const free = r.capacity - r.used;
+  let o = `<div class="big"><div><div class="lab">Mass used</div><div class="n">${B.fmt(r.used)} <small>of ${r.capacity}${free > 0 ? ` · ${B.fmt(free)} spare` : ''}</small></div>
+    <div class="mbar" role="img" aria-label="Mass by category">${seg.map(s => s.m ? `<span style="width:${s.m / tot * 100}%;background:${s.col}"></span>` : '').join('')}${r.used > r.capacity ? '' : ''}</div>
+    <div class="key">${seg.filter(s => s.m).map(s => `<span><i style="background:${s.col}"></i>${s.name} ${B.fmt(s.m)}</span>`).join('')}</div></div>
+    <div><div class="lab">Points${r.escort ? ` · squadron of ${r.n}` : ''}</div><div class="n">${r.pts} <small>pts</small></div>
+    <div class="key" style="margin-top:10px">${r.cls.name} · DF ${r.sectioned ? 'by section' : (r.hulls[0].A + r.hulls[0].Sh)} · ${r.maxSpeed}" · FC ${r.escort ? r.n + ' (1 per ship)' : r.FC} · handling ${r.handling[0]}</div></div></div>`;
+  const msgs = [...r.errors.map(e => `<div class="msg bad">${esc(e)}</div>`), ...r.warnings.map(e => `<div class="msg warn">${esc(e)}</div>`)];
+  if (!msgs.length) msgs.push(`<div class="msg ok">Legal design: within mass and every construction limit.</div>`);
+  o += msgs.join('');
+  if (r.escort) {
+    const pr = [2, 3, 4, 5, 6].map(n => [n, B.analyse(d, n).pts]);
+    o += `<div><div class="lab" style="margin-bottom:4px">Squadron prices</div><div class="sqp">${pr.map(([n, p]) => `<div class="${n === r.n ? 'on' : ''}"><span class="lab">${n} ships</span><b>${p}</b></div>`).join('')}</div></div>`;
+  }
+  // mass and points tables
+  let mt = `<table class="t"><thead><tr><th>Item</th><th class="r">Mass</th></tr></thead><tbody>`;
+  if (r.sectioned) for (const h of r.hulls) mt += `<tr><td>${B.cap(B.ARC_NAMES[h.arc])} section</td><td class="r">${B.fmt(h.used)} / ${B.fmt(r.sectionMass)}</td></tr>`;
+  else for (const x of items) mt += `<tr><td>${esc(x.label)}${x.note ? ` <span class="muted">(${esc(x.note)})</span>` : ''}</td><td class="r">${B.fmt(x.mass)}</td></tr>`;
+  mt += `<tr class="tot"><td>Total</td><td class="r">${B.fmt(r.used)} of ${r.capacity}</td></tr></tbody></table>`;
+  let pt = `<table class="t"><thead><tr><th>Points</th><th class="r">Value</th></tr></thead><tbody>`;
+  if (r.sectioned) {
+    for (const h of r.hulls) pt += `<tr><td>${B.cap(B.ARC_NAMES[h.arc])}: offence ${B.fmt(h.O)}, defence ${B.fmt(h.D)}, size x${h.sizeF.toFixed(2)}${h.extras ? `, +${h.extras}` : ''}</td><td class="r">${h.pts}</td></tr>`;
+    pt += `<tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>`;
+  } else {
+    pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.S} structure x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
+      <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
+      <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Stealth</td><td class="r">x${r.hulls[0].mult}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
+  }
+  pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections)' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
+  o += `<div class="brk"><div class="panel">${mt}</div><div class="panel">${pt}</div></div>`;
+  o += `<div><div class="lab" style="margin-bottom:4px">Ship display preview</div><div class="paper" id="prev"><div class="paperfit">${SSD.card(d, { n: work.n })}</div></div></div>`;
+  out.innerHTML = o;
+  fitPaper();
+}
+function fitPaper() {
+  for (const p of $$('.paper')) { const f = $('.paperfit', p); if (!f) continue; const w = p.clientWidth - 28; const s = Math.min(1, w / 672); f.style.transform = `scale(${s})`; f.style.height = (f.scrollHeight * s) + 'px'; f.style.width = '672px'; p.style.height = (f.firstElementChild.offsetHeight * s + 28) + 'px'; }
+  for (const w of $$('.pgwrap')) { const pg = $('.pg', w); const s = Math.min(1, w.clientWidth / 816); pg.style.transform = `scale(${s})`; w.style.height = 1056 * s + 'px'; }
+}
+const ro = new ResizeObserver(() => fitPaper()); ro.observe(document.body);
+
+function markDirty(full) { work.dirty = true; persistDraft(); if (full) renderYard(); else { renderOut(); const st = $('.state'); if (st) { st.className = 'state dirty'; st.textContent = work.src ? 'Unsaved changes' : 'Not in library yet'; } } }
+function hullPath() { const d = work.d; return d.sectioned && B.classOf(d.mass).group === 'Titan' ? 'sections.' + ui.sec : 'hull'; }
+function applyValue(k, el) {
+  const d = work.d;
+  if (k === 'wn') { work.n = Math.min(6, Math.max(2, +el.value || 2)); d.squad = work.n; return; }
+  let v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(+el.min || 0, Math.min(+el.max || 9999, Math.round(+el.value || 0))) : el.value;
+  if (k === 'tech') v = +v;
+  setP(d, k, v);
+  if (/\.type$/.test(k) && v === 'flak') { const w = getP(d, k.replace(/\.type$/, '')); w.spinal = 'none'; w.arcs = B.ARCS.slice(); }
+  if (/\.type$/.test(k) && B.NO_CHARGE.includes(v)) { const w = getP(d, k.replace(/\.type$/, '')); if (w.spinal === 'charged') w.spinal = 'spinal'; }
+  if (/\.spinal$/.test(k) && v === 'none') { const w = getP(d, k.replace(/\.spinal$/, '')); if (!w.arcs.length) w.arcs = [ui.sec && hullPath() !== 'hull' ? ui.sec : 'fore']; }
+  if (/\.kind$/.test(k)) { const c = getP(d, k.replace(/\.kind$/, '')); if (v === 'gunship') { c.size = c.size || 'medium'; } else { c.role = c.role || 'fighter'; c.weight = c.weight || 'medium'; } }
+  if (k === 'sectioned' && v && !d.sections) d.sections = makeSections(d);
+  if (k === 'mass' && B.classOf(v).group === 'Titan' && d.sectioned && !d.sections) d.sections = makeSections(d);
+}
+function yardInput(e) {
+  const el = e.target, k = el.dataset.k; if (!k || route() !== 'shipyard') return;
+  const typed = el.type === 'number' || el.type === 'text' || el.tagName === 'TEXTAREA';
+  if (e.type === 'input' && typed) {
+    if (el.type === 'number' && el.value === '') return;
+    applyValue(k, el); markDirty(false);
+  } else if (e.type === 'change') {
+    if (el.type === 'text' || el.tagName === 'TEXTAREA') return;
+    applyValue(k, el); work.dirty = true; persistDraft();
+    setTimeout(() => {
+      const ae = document.activeElement, key = ae && ae !== document.body ? (ae.dataset.k || ae.id) : (el.type === 'number' ? null : k);
+      const sel = ae && ae.selectionStart != null && ae.type === 'text' ? ae.selectionStart : null;
+      renderYard();
+      if (key) { const f = $(`[data-k="${CSS.escape(key)}"]`) || document.getElementById(key); if (f) { f.focus(); if (sel != null) try { f.setSelectionRange(sel, sel); } catch (x) { } } }
+    }, 0);
+  }
+}
+view.addEventListener('input', yardInput);
+view.addEventListener('change', yardInput);
+view.addEventListener('click', e => {
+  if (route() !== 'shipyard') return;
+  const t = e.target.closest('button'); if (!t) return;
+  const d = work.d, hp = hullPath(), h = getP(d, hp);
+  if (t.dataset.st) {
+    const k = t.dataset.st, inp = $(`input[data-k="${CSS.escape(k)}"]`);
+    inp.value = Math.max(+inp.min || 0, Math.min(+inp.max || 9999, (+inp.value || 0) + +t.dataset.d));
+    applyValue(k, inp); markDirty(true); const again = $(`button[data-st="${CSS.escape(k)}"][data-d="${t.dataset.d}"]`); again && again.focus(); return;
+  }
+  if (t.dataset.sec) { ui.sec = t.dataset.sec; renderYard(); $(`[data-sec="${ui.sec}"]`).focus(); return; }
+  if (t.dataset.arc) { const w = h.weapons[+t.dataset.i], a = t.dataset.arc; w.arcs = w.arcs.includes(a) ? w.arcs.filter(x => x !== a) : [...w.arcs, a]; markDirty(true); $(`[data-arc="${a}"][data-i="${t.dataset.i}"]`).focus(); return; }
+  const act = t.dataset.act;
+  if (act === 'addw') { const sec = hp !== 'hull' ? ui.sec : null; h.weapons.push({ type: 'beam', af: 6, spinal: 'none', arcs: [sec || 'fore'] }); markDirty(true); }
+  else if (act === 'delw') { h.weapons.splice(+t.dataset.i, 1); markDirty(true); }
+  else if (act === 'addc') { h.craft.push({ kind: 'flight', role: 'fighter', weight: 'medium' }); markDirty(true); }
+  else if (act === 'addg') { h.craft.push({ kind: 'gunship', size: 'medium' }); markDirty(true); }
+  else if (act === 'delc') { h.craft.splice(+t.dataset.i, 1); markDirty(true); }
+  else if (act === 'save') saveWork(false);
+  else if (act === 'saveas') saveWork(true);
+  else if (act === 'new') newDesignDialog();
+  else if (act === 'print1') printDesigns([{ d: work.d, n: work.n }], work.d.name || 'Ship display');
+});
+function saveWork(asCopy) {
+  const d = clone(work.d);
+  if (!d.name.trim()) { toast('Give the design a name first'); return; }
+  if (asCopy || !work.src) {
+    d.id = uid(); d.sample = false;
+    if (asCopy && store.designs.some(x => x.name === d.name && x.faction === d.faction)) d.name += ' (copy)';
+    store.designs.push(d); work.src = d.id; work.d.id = d.id; work.d.name = d.name;
+  } else { d.id = work.src; const i = store.designs.findIndex(x => x.id === work.src); if (i >= 0) store.designs[i] = d; else store.designs.push(d); }
+  work.dirty = false; persist(); persistDraft(); renderYard(); toast(`${d.name} saved to the library`);
+}
+function newDesignDialog() {
+  const go = k => { const fn = () => { openDesign(templ(k)); }; if (work.dirty) confirmBox('Discard changes?', `${esc(work.d.name)} has unsaved changes.`, 'Discard and start new', fn); else fn(); };
+  const o = modal('New design', `<p style="margin:0">Pick a starting hull. Every value can be changed.</p><div class="row">${[['escort', 'Escort squadron'], ['cruiser', 'Cruiser'], ['capital', 'Capital ship'], ['titan', 'Titan in sections']].map(([k, l]) => `<button class="btn" data-nk="${k}">${l}</button>`).join('')}</div>`, [{ label: 'Cancel' }]);
+  o.addEventListener('click', e => { const b = e.target.closest('[data-nk]'); if (b) { o.remove(); go(b.dataset.nk); } });
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && route() === 'shipyard') { e.preventDefault(); saveWork(false); } });
+
+/* ================================================================ LIBRARY */
+function renderLib() {
+  const q = ui.libQ.toLowerCase(), facs = factions();
+  const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || B.classOf(d.mass).group === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
+  const missingSamples = BFC_SAMPLES.designs.some(s => !byId(s.id));
+  let o = `<div class="row" style="justify-content:space-between"><h1>Library</h1><div class="row"><button class="btn" data-l="import">Import</button><button class="btn" data-l="exportall">Export library</button>${missingSamples ? '<button class="btn" data-l="restore">Restore sample designs</button>' : ''}<button class="btn pri" data-l="new">New design</button></div></div>
+  <div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
+   <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
+   <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
+  const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
+  const groups = new Map();
+  for (const d of filtered.slice().sort((a, b) => a.mass - b.mass)) { const f = d.faction || ''; if (!groups.has(f)) groups.set(f, []); groups.get(f).push(d); }
+  if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'The library is empty. Start a new design, import a faction pack or restore the sample designs.'}</div>`;
+  for (const [f, ds] of [...groups.entries()].sort((a, b) => (a[0] || '~').localeCompare(b[0] || '~'))) {
+    o += `<section class="pack"><div class="packhd"><h2>${esc(f || 'No faction')}</h2><span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}</span><div class="acts">${f ? `<button class="btn sm" data-l="renpack" data-f="${esc(f)}">Rename pack</button><button class="btn sm" data-l="exppack" data-f="${esc(f)}">Export pack</button>` : ''}</div></div>
+    <table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
+    for (const d of ds) {
+      const r = B.analyse(d, d.squad), h = r.hulls[0];
+      const pts = r.escort ? `${r.pts} <span class="muted">for ${r.n}</span>` : r.pts;
+      o += `<tr><td><button class="nm" data-l="edit" data-id="${d.id}">${esc(d.name)}</button>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12.5px">${esc(d.type || r.cls.name)}</div><div class="wpn">${esc(weaponSummary(d))}</div></td>
+        <td>${r.cls.name}${r.sectioned ? ', 4 sections' : ''}</td><td class="r">${d.mass}</td><td class="r"><b>${pts}</b></td><td class="r hm">${r.sectioned ? r.S : h.S}${r.escort ? ' each' : ''}</td><td class="r hm">${r.sectioned ? '-' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="r hm">${r.E}</td>
+        <td class="acts-c"><div class="acts"><button class="btn sm" data-l="edit" data-id="${d.id}">Edit</button><button class="btn sm" data-l="view" data-id="${d.id}">Display</button><button class="btn sm" data-l="clone" data-id="${d.id}">Clone</button><button class="btn sm" data-l="tofleet" data-id="${d.id}">Add to fleet</button><button class="btn sm ghost" data-l="ren" data-id="${d.id}">Rename</button><button class="btn sm ghost danger" data-l="del" data-id="${d.id}">Delete</button></div></td></tr>`;
+    }
+    o += '</tbody></table></section>';
+  }
+  view.innerHTML = o;
+  $('#lq').addEventListener('input', e => { ui.libQ = e.target.value; const pos = e.target.selectionStart; renderLib(); const i = $('#lq'); i.focus(); i.setSelectionRange(pos, pos); });
+  $('#lf').addEventListener('change', e => { ui.libFac = e.target.value; renderLib(); });
+  $('#lg').addEventListener('change', e => { ui.libGroup = e.target.value; renderLib(); });
+}
+view.addEventListener('click', e => {
+  if (route() !== 'library') return;
+  const t = e.target.closest('[data-l]'); if (!t) return;
+  const a = t.dataset.l, d = t.dataset.id ? byId(t.dataset.id) : null;
+  if (a === 'edit') { const go = () => openDesign(d); if (work.dirty && work.src !== d.id) confirmBox('Discard changes?', `${esc(work.d.name)} in the Shipyard has unsaved changes.`, 'Discard and open', go); else if (work.src === d.id) nav('shipyard'); else go(); }
+  else if (a === 'clone') { const c = clone(d); c.id = uid(); c.sample = false; c.name = d.name + ' (copy)'; store.designs.push(c); persist(); toast(`Cloned as ${c.name}`); openDesign(c); }
+  else if (a === 'ren') askText('Rename design', 'New name', d.name, v => { d.name = v; persist(); if (work.src === d.id) { work.d.name = v; persistDraft(); } renderLib(); });
+  else if (a === 'del') {
+    const used = store.fleets.filter(f => f.units.some(u => u.design === d.id));
+    confirmBox('Delete design?', `Delete <b>${esc(d.name)}</b> from the library? This cannot be undone.${used.length ? ` It is used in ${used.length} fleet${used.length > 1 ? 's' : ''} (${used.map(f => esc(f.name)).join(', ')}); those units will be removed.` : ''}`, 'Delete', () => {
+      store.designs = store.designs.filter(x => x !== d); for (const f of used) f.units = f.units.filter(u => u.design !== d.id);
+      if (work.src === d.id) { work.src = null; work.d.id = null; persistDraft(); } persist(); renderLib(); toast(`${d.name} deleted`); });
+  }
+  else if (a === 'view') {
+    const r = B.analyse(d, d.squad);
+    const o = modal(d.name, `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`, [{ label: 'Close' }, { label: 'Print', cls: 'pri', fn: () => printDesigns([{ d, n: d.squad }], d.name) }], true);
+    fitPaper();
+  }
+  else if (a === 'tofleet') addToFleetDialog(d);
+  else if (a === 'new') { if (work.dirty) confirmBox('Discard changes?', `${esc(work.d.name)} has unsaved changes.`, 'Discard', () => { work.dirty = false; nav('shipyard'); newDesignDialog(); }); else { nav('shipyard'); setTimeout(newDesignDialog, 30); } }
+  else if (a === 'exportall') exportBox('Export library', 'shipyard-library.json', packFile('library', 'Library', store.designs, store.fleets));
+  else if (a === 'exppack') { const f = t.dataset.f; exportBox(`Export ${f}`, slug(f) + '.json', packFile('pack', f, store.designs.filter(x => x.faction === f))); }
+  else if (a === 'renpack') { const f = t.dataset.f; askText('Rename faction pack', 'New pack name', f, v => { for (const x of store.designs) if (x.faction === f) x.faction = v; if (work.d.faction === f) work.d.faction = v; if (ui.libFac === f) ui.libFac = v; persist(); persistDraft(); renderLib(); }); }
+  else if (a === 'restore') { for (const s of BFC_SAMPLES.designs) if (!byId(s.id)) store.designs.push(normDesign(clone(s))); persist(); renderLib(); toast('Sample designs restored'); }
+  else if (a === 'import') importDialog();
+});
+function importDialog() {
+  const o = modal('Import designs', `<p style="margin:0">Load a faction pack, library or fleet file exported from any Shipyard.</p>
+    <input type="file" id="impf" accept=".json,application/json"><label class="lab" for="impt">Or paste the file's text</label><textarea id="impt" rows="6"></textarea>
+    ${chk('x', true, 'Replace designs with the same name and faction', 'Otherwise they are added as extra copies').replace('data-k="x"', 'id="imprep"')}<div id="impmsg"></div>`,
+    [{ label: 'Cancel' }, { label: 'Import', cls: 'pri', fn: o => { doImport($('#impt', o).value, $('#imprep', o).checked, o); return false; } }], true);
+  $('#impf', o).addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('#impt', o).value = t; }); });
+}
+function doImport(text, replace, o) {
+  let data; try { data = JSON.parse(text); } catch (e) { $('#impmsg', o).innerHTML = '<div class="msg bad">That is not a valid Shipyard file.</div>'; return; }
+  const designs = Array.isArray(data) ? data : data.designs;
+  if (!Array.isArray(designs)) { $('#impmsg', o).innerHTML = '<div class="msg bad">No designs found in that file.</div>'; return; }
+  const map = {}; let added = 0, replaced = 0;
+  for (const raw of designs) {
+    const d = normDesign(raw); d.sample = false; const old = raw.id;
+    const hit = replace && store.designs.find(x => x.name === d.name && x.faction === d.faction);
+    if (hit) { d.id = hit.id; store.designs[store.designs.indexOf(hit)] = d; replaced++; } else { d.id = uid(); store.designs.push(d); added++; }
+    if (old) map[old] = d.id;
+  }
+  let fl = 0;
+  for (const f of (data.fleets || [])) { const nf = clone(f); nf.id = uid(); nf.sample = false; nf.units = (nf.units || []).map(u => ({ ...u, design: map[u.design] || u.design })).filter(u => byId(u.design)); store.fleets.push(nf); fl++; }
+  persist(); o.remove(); render(); toast(`Imported: ${added} new, ${replaced} replaced${fl ? `, ${fl} fleet${fl > 1 ? 's' : ''}` : ''}`);
+}
+function addToFleetDialog(d) {
+  const r = B.analyse(d);
+  const o = modal(`Add ${d.name} to a fleet`, `<label class="lab" for="atf">Fleet</label><select id="atf">${store.fleets.map(f => `<option value="${f.id}"${f.id === ui.fleet ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}<option value="__new">New fleet</option></select>`,
+    [{ label: 'Cancel' }, { label: 'Add', cls: 'pri', fn: o => { let id = $('#atf', o).value; if (id === '__new') { id = newFleet(d.faction ? d.faction + ' fleet' : 'New fleet').id; }
+      const f = store.fleets.find(x => x.id === id); f.units.push({ design: d.id, n: r.escort ? (d.squad || 3) : 1, q: 'regular' }); ui.fleet = id; persist(); toast(`${d.name} added to ${f.name}`); } }]);
+}
+function newFleet(name) { const f = { id: uid(), name, player: '', limit: 150, morale: false, units: [] }; store.fleets.push(f); persist(); return f; }
+
+/* ================================================================ FLEETS */
+function renderFleets() {
+  if (!store.fleets.find(f => f.id === ui.fleet)) ui.fleet = store.fleets[0] ? store.fleets[0].id : null;
+  const f = store.fleets.find(x => x.id === ui.fleet);
+  let o = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1>Fleets</h1><div class="row"><button class="btn pri" data-f="newf">New fleet</button></div></div><div class="fgrid"><div class="flist">`;
+  for (const x of store.fleets) { const tot = x.units.reduce((s, u) => s + unitPts(u), 0); o += `<button class="fitem" data-f="pick" data-id="${x.id}" aria-current="${x.id === ui.fleet}"><b>${esc(x.name)}</b><span>${tot} of ${x.limit} pts · ${x.units.length} unit${x.units.length === 1 ? '' : 's'}</span></button>`; }
+  if (!store.fleets.length) o += `<div class="empty">No fleets yet.</div>`;
+  o += `</div><div>`;
+  if (f) {
+    const tot = f.units.reduce((s, u) => s + unitPts(u), 0), cap40 = f.limit * 0.4;
+    o += `<div class="fhd"><div class="fields"><div class="f" style="flex:1 1 260px"><label class="lab" for="fn">Fleet name</label><input id="fn" type="text" data-fk="name" value="${esc(f.name)}"></div>
+      <div class="f"><label class="lab" for="fp">Player</label><input id="fp" type="text" data-fk="player" value="${esc(f.player || '')}"></div>
+      <div class="f"><label class="lab" for="fl">Game size</label><input id="fl" type="number" data-fk="limit" value="${f.limit}" min="10" max="2000" style="width:110px"></div>
+      <div class="f" style="justify-content:flex-end">${chk('m', f.morale, 'Morale rules', 'crew quality').replace('data-k="m"', 'data-fk="morale"')}</div></div>
+      <div class="ftot"><div class="lab" style="color:#BDBDBD">Fleet points</div><div class="n">${tot} <small>/ ${f.limit}</small></div></div></div>`;
+    const msgs = [];
+    if (tot > f.limit) msgs.push(`<div class="msg bad">Over the game size by ${tot - f.limit} points.</div>`);
+    for (const u of f.units) { const d = byId(u.design); if (!d) continue; const p = unitPts(u); if (p > cap40) msgs.push(`<div class="msg bad">${esc(d.name)} costs ${p} points, more than 40% of a ${f.limit}-point game (${Math.floor(cap40)}).</div>`); if (B.analyse(d, u.n).errors.length) msgs.push(`<div class="msg warn">${esc(d.name)} is not a legal design. Open it in the Shipyard to fix it.</div>`); }
+    o += `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${msgs.join('')}</div>`;
+    o += `<div class="panel" style="overflow-x:auto"><table class="t ut"><thead><tr><th>Unit</th><th>Ships</th>${f.morale ? '<th>Crew</th>' : ''}<th class="r">Points</th><th class="r">Order</th></tr></thead><tbody>`;
+    f.units.forEach((u, i) => {
+      const d = byId(u.design); if (!d) return;
+      const r = B.analyse(d, u.n), p = unitPts(u);
+      const opts = r.escort ? [2, 3, 4, 5, 6] : r.titan ? [1] : [1, 2, 3, 4];
+      o += `<tr><td><b>${esc(d.name)}</b> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}${d.faction && d.faction !== f.faction ? '' : ''}</span><span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
+        <td><select data-u="${i}" data-uk="n" aria-label="Ships in unit ${i + 1}">${opts.map(n => `<option value="${n}"${(u.n || 1) === n ? ' selected' : ''}>${r.escort ? `Squadron of ${n}` : n === 1 ? 'Single ship' : `Squadron of ${n}`}</option>`).join('')}</select></td>
+        ${f.morale ? `<td><select data-u="${i}" data-uk="q" aria-label="Crew quality">${Object.entries(B.QUALITY).map(([k, q]) => `<option value="${k}"${(u.q || 'regular') === k ? ' selected' : ''}>${q[0]} (${q[2]}, x${q[1]})</option>`).join('')}</select></td>` : ''}
+        <td class="r"><b>${p}</b></td><td class="r" style="white-space:nowrap"><button class="btn sm ghost" data-f="up" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>&uarr;</button><button class="btn sm ghost" data-f="down" data-i="${i}" aria-label="Move down"${i < f.units.length - 1 ? '' : ' disabled'}>&darr;</button><button class="btn sm ghost danger" data-f="rm" data-i="${i}" aria-label="Remove unit">&times;</button></td></tr>`;
+    });
+    if (!f.units.length) o += `<tr><td colspan="5" class="muted" style="padding:16px 8px">No units yet. Add ships from the library below.</td></tr>`;
+    o += `<tr class="tot"><td colspan="${f.morale ? 3 : 2}">Total</td><td class="r">${tot}</td><td></td></tr></tbody></table></div>`;
+    const facs = factions();
+    o += `<div class="addu"><select id="adds" aria-label="Design to add">${facs.concat(store.designs.some(d => !d.faction) ? [''] : []).map(fc => `<optgroup label="${esc(fc || 'No faction')}">${store.designs.filter(d => d.faction === fc).sort((a, b) => a.mass - b.mass).map(d => { const r = B.analyse(d, d.squad); return `<option value="${d.id}">${esc(d.name)}, ${esc(d.type || r.cls.name)}, ${r.escort ? `${r.pts} pts for ${r.n}` : r.pts + ' pts'}</option>`; }).join('')}</optgroup>`).join('')}</select><button class="btn" data-f="add">Add unit</button></div>`;
+    o += `<div class="panel" style="margin-top:18px;padding:12px 14px"><h2 style="margin-bottom:8px">Print this fleet</h2><div class="popts">${[['roster', 'Fleet roster'], ['ssd', 'Ship displays'], ['tracker', 'Movement orders tracker'], ['vp', 'Victory points tracker']].map(([k, l]) => chk('p' + k, ui.popts[k], l).replace(`data-k="p${k}"`, `data-po="${k}"`)).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-f="print">Print fleet</button><button class="btn" data-f="export">Export fleet</button><button class="btn" data-f="dup">Duplicate</button><button class="btn ghost danger" data-f="delf">Delete fleet</button></div></div>`;
+  } else o += `<div class="empty">Create a fleet, then add ships from your library.</div>`;
+  o += '</div></div>';
+  view.innerHTML = o;
+}
+view.addEventListener('change', e => {
+  if (route() !== 'fleets') return;
+  const f = store.fleets.find(x => x.id === ui.fleet), t = e.target;
+  if (t.dataset.po) { ui.popts[t.dataset.po] = t.checked; return; }
+  if (!f) return;
+  if (t.dataset.fk) { const k = t.dataset.fk; f[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(10, +t.value || 150) : t.value; persist(); renderFleets(); }
+  if (t.dataset.uk) { const u = f.units[+t.dataset.u]; u[t.dataset.uk] = t.dataset.uk === 'n' ? +t.value : t.value; persist(); renderFleets(); }
+});
+view.addEventListener('click', e => {
+  if (route() !== 'fleets') return;
+  const t = e.target.closest('[data-f]'); if (!t) return;
+  const a = t.dataset.f, f = store.fleets.find(x => x.id === ui.fleet), i = +t.dataset.i;
+  if (a === 'pick') { ui.fleet = t.dataset.id; renderFleets(); }
+  else if (a === 'newf') askText('New fleet', 'Fleet name', 'New fleet', v => { ui.fleet = newFleet(v).id; renderFleets(); });
+  else if (a === 'add') { const d = byId($('#adds').value); if (!d) return; const r = B.analyse(d); f.units.push({ design: d.id, n: r.escort ? (d.squad || 3) : 1, q: 'regular' }); persist(); renderFleets(); }
+  else if (a === 'rm') { f.units.splice(i, 1); persist(); renderFleets(); }
+  else if (a === 'up' || a === 'down') { const j = a === 'up' ? i - 1 : i + 1; [f.units[i], f.units[j]] = [f.units[j], f.units[i]]; persist(); renderFleets(); }
+  else if (a === 'dup') { const c = clone(f); c.id = uid(); c.sample = false; c.name += ' (copy)'; store.fleets.push(c); ui.fleet = c.id; persist(); renderFleets(); }
+  else if (a === 'delf') confirmBox('Delete fleet?', `Delete <b>${esc(f.name)}</b>? The ship designs stay in your library.`, 'Delete', () => { store.fleets = store.fleets.filter(x => x !== f); persist(); renderFleets(); });
+  else if (a === 'export') { const ids = new Set(f.units.map(u => u.design)); exportBox('Export fleet', slug(f.name) + '.json', packFile('fleet', f.name, store.designs.filter(d => ids.has(d.id)), [f])); }
+  else if (a === 'print') printFleet(f);
+});
+
+/* ================================================================ PRINTING */
+function footer(left, mid, n, total) { return `<div class="foot"><span><b>Battlefleet Commander</b> · Shipyard</span><span>${esc(mid)}</span><span>${n} / ${total}</span></div>`; }
+function packCards(cards) {
+  const m = document.createElement('div'); m.className = 'measure'; document.body.appendChild(m);
+  const pages = []; let cur = [], h = 0; const MAX = 920, GAP = 18;
+  for (const c of cards) {
+    m.innerHTML = c; const ch = m.firstElementChild.offsetHeight;
+    if (cur.length && h + GAP + ch > MAX) { pages.push(cur); cur = []; h = 0; }
+    cur.push(c); h += (cur.length > 1 ? GAP : 0) + ch;
+  }
+  if (cur.length) pages.push(cur);
+  m.remove();
+  return pages.map(p => `<div class="flow">${p.join('')}</div>`);
+}
+function printDesigns(list, title) {
+  const cards = []; for (const { d, n } of list) cards.push(SSD.card(d, { n }));
+  ui.print = { title, pages: packCards(cards) }; ui.back = route() === 'print' ? ui.back : route(); nav('print');
+}
+function printFleet(f) {
+  const units = f.units.map(u => ({ u, d: byId(u.design) })).filter(x => x.d);
+  if (!units.length) { toast('Add some units first'); return; }
+  const tot = units.reduce((s, x) => s + unitPts(x.u), 0);
+  const pages = [];
+  const meta = (fields) => `<div class="pmeta">${fields.map(([l, v]) => `<div class="pf"><span>${l}</span><b>${esc(v ?? '')}</b></div>`).join('')}</div>`;
+  if (ui.popts.roster) {
+    let rows = '';
+    for (const { u, d } of units) {
+      const r = B.analyse(d, u.n), h = r.hulls[0], q = B.QUALITY[u.q || 'regular'];
+      const nm = r.escort || (u.n || 1) > 1 ? `${d.name} x${u.n}` : d.name;
+      rows += `<tr><td><b>${esc(nm)}</b><div class="w">${esc(d.type || r.cls.name)}${f.morale ? ` · ${q[0]}` : ''}</div></td><td class="r">${d.mass}</td><td class="c">${r.sectioned ? 'sections' : `${h.A + h.Sh} (${h.A}+${h.Sh})`}</td><td class="c">${r.E} (${r.maxSpeed}")</td><td class="c">${r.escort ? r.n : r.FC}</td><td class="w">${esc(weaponSummary(d))}</td><td class="r"><b>${unitPts(u)}</b></td></tr>`;
+    }
+    const opt = new Set(); for (const { d } of units) { const hs = d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]; for (const h of hs) { for (const [k, s] of Object.entries(B.SYSTEMS)) if (h.sys[k] && s.module !== 'Core') opt.add(s.module); if (h.marines || h.craft.some(c => c.marine)) opt.add('Boarding'); } if (d.tech) opt.add('Tech levels'); }
+    if (f.morale) opt.add('Morale and withdrawal');
+    pages.push(`<div class="flow"><div class="ph1">Fleet roster</div>${meta([['Fleet', f.name], ['Player', f.player], ['Game size', f.limit + ' pts'], ['Fleet total', tot + ' pts']])}
+      <table class="rt"><thead><tr><th>Unit</th><th class="r">Mass</th><th class="c">Defence</th><th class="c">Engine</th><th class="c">FC</th><th>Weapons</th><th class="r">Pts</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="6">Total, ${units.length} units</td><td class="r">${tot}</td></tr></tbody></table>
+      <p class="pnote">No single unit may cost more than 40% of the game size (${Math.floor(f.limit * 0.4)} points here). Escorts serve in squadrons of 2 to 6, which share one display. Cruiser and capital squadrons keep a display per ship and share one movement plot.${opt.size ? `<br><b>Optional rules this fleet uses:</b> ${[...opt].join(', ')}.` : ''}</p></div>`);
+  }
+  if (ui.popts.ssd) {
+    const cards = [];
+    for (const { u, d } of units) {
+      const r = B.analyse(d, u.n), q = (B.QUALITY[u.q || 'regular'])[1];
+      if (r.escort) cards.push(SSD.card(d, { n: u.n, pts: unitPts(u) }));
+      else for (let k = 1; k <= (u.n || 1); k++) cards.push(SSD.card(d, { pts: Math.round(r.pts * q), copy: (u.n || 1) > 1 ? `ship ${k} of ${u.n}` : '' }));
+    }
+    pages.push(...packCards(cards));
+  }
+  if (ui.popts.tracker) {
+    const per = 22;
+    for (let s = 0; s < units.length; s += per) {
+      const slice = units.slice(s, s + per);
+      const W = 896, nameW = 150, ptsW = 40, resW = 30, turnW = (W - nameW - ptsW - 4 * resW - 3) / 10;
+      const head = Array.from({ length: 10 }, (_, t) => `<div style="width:${turnW}px">Turn ${t + 1}</div>`).join('');
+      const res = ['Destroyed', 'Captured', 'Crippled', 'Withdrawn'].map(x => `<div class="tk-res" style="width:${resW}px"><span>${x}</span></div>`).join('');
+      const row = x => `<div class="tk-tr"><div style="width:${nameW}px">${x ? esc((x.d.name) + (B.classOf(x.d.mass).group === 'Escort' || (x.u.n || 1) > 1 ? ` x${x.u.n}` : '')) : ''}</div><div style="width:${ptsW}px;background:#F7F7F7;justify-content:flex-end">${x ? unitPts(x.u) : ''}</div>${('<div style="width:' + turnW + 'px"></div>').repeat(10)}${('<div class="tk-rc" style="width:' + resW + 'px"></div>').repeat(4)}</div>`;
+      let body = ''; for (let k = 0; k < per; k++) body += row(slice[k]);
+      const fld = (l, v, w) => `<div class="tk-f" style="width:${w}px"><span>${l}</span><b>${esc(v || '')}</b></div>`;
+      pages.push(`<div class="tk-rot"><div class="tk-top"><div class="tk-title">Movement orders tracker</div><div style="display:flex;gap:10px">${fld('Player', f.player, 140)}${fld('Fleet', f.name, 160)}${fld('Scenario', '', 120)}${fld('Game size', f.limit + ' pts', 70)}</div></div>
+        <div class="tk-tbl"><div class="tk-tr tk-hd"><div style="width:${nameW}px">Ship or squadron</div><div style="width:${ptsW}px">Pts</div>${head}${res}</div>${body}
+        <div class="tk-tr tk-tot"><div style="width:${W - 4 * resW - 3}px;justify-content:space-between;padding:0 10px"><span class="tk-key">Orders: speed change, then the move, e.g. <b>+1, 4 R 3</b>. Results: tick, or write the number of ships lost.</span><span>VP given away</span></div><div style="width:${4 * resW}px;background:#FFFFFF"></div></div></div></div>`);
+    }
+  }
+  if (ui.popts.vp) {
+    const fmtv = x => (Math.round(x * 100) / 100).toString();
+    const per = 20;
+    for (let s = 0; s < units.length; s += per) {
+      let rows = '';
+      for (const { u, d } of units.slice(s, s + per)) {
+        const p = unitPts(u), n = u.n || 1, r = B.analyse(d, u.n);
+        const each = p / n, boxes = '<i></i>'.repeat(n);
+        const cell = v => `<td class="c"><span class="vpv">${fmtv(v)}${n > 1 ? ' each' : ''}</span><div class="vpb">${boxes}</div></td>`;
+        rows += `<tr><td><b>${esc(d.name)}</b><div class="w">${esc(d.type || r.cls.name)}${n > 1 ? `, ${n} ships` : ''}</div></td><td class="r">${p}</td>${cell(each)}${cell(each / 2)}${cell(each / 2)}<td></td></tr>`;
+      }
+      const last = s + per >= units.length;
+      pages.push(`<div class="flow"><div class="ph1">Victory points tracker</div>${meta([['Fleet', f.name], ['Player', f.player], ['Opponent', ''], ['Scenario', ''], ['Game size', f.limit + ' pts']])}
+        <table class="rt"><thead><tr><th>Unit</th><th class="r">Pts</th><th class="c">Destroyed or captured<br>(full)</th><th class="c">Crippled<br>(half)</th><th class="c">Withdrawn<br>(half)</th><th class="r" style="width:84px">VP given away</th></tr></thead><tbody>${rows}${last ? `<tr class="tot"><td colspan="5">Total VP given away to the enemy</td><td></td></tr>` : ''}</tbody></table>
+        ${last ? `<p class="pnote">Tick a box for each ship lost. Crippled means at least half its structure lost but still on the table. Withdrawn means it left the table or failed a morale test. Escort squadrons score ship by ship.</p>
+        <div class="lab" style="color:#111111">Scenario objectives scored</div><div class="objl">${'<div><span style="border:none"></span><span></span></div>'.repeat(4)}</div>
+        <div class="objbox"><div><span>Your objectives VP</span></div><div><span>VP from enemy losses (their sheet)</span></div><div><span>Your total VP</span></div></div>
+        <p class="pnote">The higher total wins. A difference of less than ${fmtv(f.limit * 0.1)} VP (10% of the game size) is a draw.</p>` : ''}</div>`);
+    }
+  }
+  ui.print = { title: f.name, pages }; ui.back = 'fleets'; nav('print');
+}
+function renderPrint() {
+  if (!ui.print) { nav(ui.back || 'library'); return; }
+  const { title, pages } = ui.print, n = pages.length;
+  const html = pages.map((p, i) => `<div class="pg">${p}${footer('', title, i + 1, n)}</div>`).join('');
+  view.innerHTML = `<div class="pbar"><button class="btn" data-p="back">Back</button><button class="btn pri" data-p="print">Print or save as PDF</button><span class="note">${n} page${n === 1 ? '' : 's'}, US Letter. Print at 100% with margins set to none and background graphics on. Choose "Save as PDF" as the printer to keep a file.</span></div>
+    <div class="pages">${pages.map((p, i) => `<div class="pgwrap"><div class="pg">${p}${footer('', title, i + 1, n)}</div></div>`).join('')}</div>`;
+  $('#printroot').innerHTML = html;
+  fitPaper();
+}
+view.addEventListener('click', e => {
+  if (route() !== 'print') return;
+  const t = e.target.closest('[data-p]'); if (!t) return;
+  if (t.dataset.p === 'back') nav(ui.back || 'library');
+  else { try { window.print(); } catch (err) { } if (window.self !== window.top) toast('If no print dialog opened, open the Shipyard on its own site to print.'); }
+});
+
+/* ---------------------------------------------------------------- start */
+load();
+if (!location.hash) history.replaceState(null, '', '#shipyard');
+render();
+}
+
+</script>
+</body>
+</html>
