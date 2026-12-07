@@ -8,7 +8,7 @@
  "changelog": "",
  "order": 3,
  "name": "Defence platforms",
- "rules_version": "1.4",
+ "rules_version": "1.5",
  "description": "Four fixed defence platforms for scenarios, from a 5-point picket buoy to a 44-point orbital fortress. Any fleet may field them where a scenario allows platforms. They are the sample platforms in Appendix F of the Fleet Manual.",
  "designs": [
   {

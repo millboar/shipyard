@@ -4,11 +4,11 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 1,
- "changelog": "New official Faction Pack: the Thalassan Communion, 34 classes and a 150-point sample fleet.",
+ "pack_version": 2,
+ "changelog": "Rules v1.5 weapon values: ion cannons now 1.25 per AF, so 23 designs cost more (Thalvoren 30, Calameth 17). Sample fleet still 150 points: a second Seluun squadron (2 frigates) replaces one Calameth.",
  "order": 11,
  "name": "Thalassan Communion",
- "rules_version": "1.4",
+ "rules_version": "1.5",
  "description": "All life flows from a common sea. The Thalassans are an aquatic people who grow their ships as much as build them. Their fleets outlast the enemy: membrane shields that hold under strain, regrowing outer tissue, finned hulls, ink-cloud decoys, menders and tenders, and living swarms from their carrier reefs. Ion discharge organs strip enemy shields while seeker spores and spore mines do the rest. The full Communion roster of 34 classes, from the Ilsi corvette to the Ommuthal titan, with a 150-point sample fleet. Expansion faction: the stealth, electronic warfare, interdiction and assault classes use optional rules, and the Damage control drill and Escort screen doctrines suit them.",
  "fleets": [
   {
@@ -20,11 +20,6 @@
    "units": [
     {
      "design": "official-thalvoren",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-calameth",
      "n": 1,
      "q": "regular"
     },
@@ -56,6 +51,11 @@
     {
      "design": "official-seluun",
      "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-seluun",
+     "n": 2,
      "q": "regular"
     },
     {

@@ -4,11 +4,11 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 2,
- "changelog": "Sample fleet now exactly 150 points: a squadron of 5 Tavrek and a squadron of 2 Zhaal.",
+ "pack_version": 3,
+ "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo) change 13 designs, including Khassur 30. Sample fleet still 150 points: a squadron of 3 Ssith corvettes replaces the 2 Zhaal.",
  "order": 10,
  "name": "Veyr Ascendancy",
- "rules_version": "1.4",
+ "rules_version": "1.5",
  "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding. The full Ascendancy roster of 34 classes, from the Ssith corvette to the Vethuun titan, with a 150-point sample fleet. Expansion faction: many designs use the optional Boarding rules, and the Duelling code doctrine suits them.",
  "fleets": [
   {
@@ -54,8 +54,8 @@
      "q": "regular"
     },
     {
-     "design": "official-zhaal",
-     "n": 2,
+     "design": "official-ssith",
+     "n": 3,
      "q": "regular"
     }
    ]

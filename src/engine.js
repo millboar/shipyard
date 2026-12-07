@@ -5,15 +5,15 @@ const BFC = (() => {
     beam:     { name: 'Beam',            mass: 0.5,  value: 1.0,  range: '36',    rule: '' },
     kinetic:  { name: 'Kinetic battery', mass: 0.5,  value: 1.0,  range: '30',    rule: 'Shields -1' },
     massdriver:{name: 'Mass driver',     mass: 0.75, value: 1.1,  range: '36',    rule: 'Ignores shields' },
-    lance:    { name: 'Lance',           mass: 0.5,  value: 1.1,  range: '30',    rule: 'Armour -1' },
-    plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.0,  range: '18',    rule: 'x6 at short range' },
-    scatter:  { name: 'Scatter cannon',  mass: 0.5,  value: 1.0,  range: '12',    rule: 'Ignores escort and fast bonuses' },
-    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.05, range: '24',    rule: 'Ionising' },
-    disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 1.0,  range: '24',    rule: 'Hull die hits weapons instead' },
+    lance:    { name: 'Lance',           mass: 0.5,  value: 1.5,  range: '30',    rule: 'Armour -1' },
+    plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.5,  range: '18',    rule: 'x6 at short range' },
+    scatter:  { name: 'Scatter cannon',  mass: 0.5,  value: 0.75, range: '12',    rule: 'Ignores escort and fast bonuses' },
+    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.25, range: '24',    rule: 'Ionising' },
+    disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 0.75, range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
     thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.15, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
     siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
-    torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.25, range: '30',    rule: 'Reload, never combines' },
+    torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.15, range: '30',    rule: 'Reload, never combines' },
     swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 1.1,  range: '18',    rule: 'x3 at any range; PD at half; reload' },
     missile:  { name: 'Missile launcher',mass: 0.5,  value: 1.0,  range: '48',    rule: 'Salvo' },
     smart:    { name: 'Smart missile',   mass: 0.75, value: 1.5,  range: '48',    rule: 'Homing salvo' },
@@ -102,7 +102,7 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.4';
+  const RULES_VERSION = '1.5';
   /* Optional rules modules that a design or fleet can use (the Fleet Manual's Optional rules chapter).
      short: the label on tags in the Library and Fleets. Play-only modules (ramming, terrain, precision strikes) have nothing to build. */
   const OPTIONAL = {

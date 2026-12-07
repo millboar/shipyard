@@ -4,11 +4,11 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 4,
- "changelog": "Sample fleet now exactly 150 points: one squadron of 3 Lancers, one of 2 Lancers and one of 4 Pickets.",
+ "pack_version": 5,
+ "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo); Lancer squadrons 1 point cheaper. Sample fleet still 150 points: the four Pickets now fly as two squadrons of 2.",
  "order": 1,
  "name": "Meridian Directorate",
- "rules_version": "1.4",
+ "rules_version": "1.5",
  "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. The full Directorate roster of 34 classes, from corvettes to the Colossus titan, with the 150-point sample fleet from the Fleet Manual.",
  "designs": [
   {
@@ -1777,7 +1777,12 @@
     },
     {
      "design": "official-picket",
-     "n": 4,
+     "n": 2,
+     "q": "regular"
+    },
+    {
+     "design": "official-picket",
+     "n": 2,
      "q": "regular"
     }
    ]
