@@ -1,0 +1,598 @@
+/* Battlefleet Commander battle simulator (rules 1.4).
+   Plays two fleets of Shipyard designs against each other on a 72 x 48 inch table, Pitched battle style,
+   with plotted movement, arcs, defence modifiers, ordered ship fire, ordnance and small craft.
+   Built for balancing: it answers "is this design, weapon or system worth its points?" by playing
+   thousands of games. It is a model, not the game: see README.md for what it leaves out. */
+'use strict';
+const B = require('../../src/engine.js');
+
+// ---------- random numbers (seedable, so runs can be repeated) ----------
+let seed = 1;
+function rng() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const setSeed = s => { seed = s >>> 0 || 1; };
+const d6 = () => 1 + Math.floor(rng() * 6);
+const d3 = () => 1 + Math.floor(rng() * 3);
+
+// ---------- damage chart (Appendix B, columns 1 to 24) ----------
+const CHART = [[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2],[0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2],
+  [0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,3,3,3,3,3,3,4,4,4],[0,0,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4],
+  [0,1,1,1,1,1,2,2,2,2,2,3,3,4,4,4,4,4,5,5,5,5,5,6],[1,1,1,1,2,2,2,2,2,2,3,3,4,4,4,4,5,5,5,5,5,5,6,6]];
+const chart = (c, die) => CHART[die - 1][Math.min(24, c) - 1];
+
+// ---------- geometry ----------
+const W = 72, H = 48;
+const rad = a => a * Math.PI / 180;
+const norm = a => { a %= 360; if (a > 180) a -= 360; if (a <= -180) a += 360; return a; };
+const snap = v => Math.round(v * 1e6) / 1e6;   // keeps both sides' rounding identical at arc and range edges
+const dist = (a, b) => snap(Math.hypot(a.x - b.x, a.y - b.y));
+const bearing = (from, to) => Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+function arcOf(ship, other) {           // which of ship's arcs other is in
+  const r = snap(norm(bearing(ship, other) - ship.hd));
+  if (Math.abs(r) <= 45) return 'fore';
+  if (Math.abs(r) >= 135) return 'aft';
+  return r > 0 ? 'port' : 'stbd';
+}
+const inSpinal = (ship, other) => Math.abs(snap(norm(bearing(ship, other) - ship.hd))) <= 22.5;
+
+// ---------- weapons ----------
+const LAUNCHERS = ['missile', 'smart', 'nuclear'];
+function bandFor(type, r) {             // multiplier for this weapon at range r, or 0 if it cannot fire
+  const W_ = B.WEAPONS[type];
+  if (type === 'siege') return r > 18 && r <= 60 ? 2 : 0;
+  if (type === 'torpedo') return r <= 30 ? 3 : 0;
+  if (type === 'swarm') return r <= 18 ? 3 : 0;
+  if (type === 'plasma') return r <= 12 ? 6 : r <= 18 ? 2 : 0;
+  const R = parseInt(W_.range, 10);
+  if (r > R) return 0;
+  return r <= 12 ? 3 : r <= 24 ? 2 : 1;
+}
+const MAXR = t => t === 'siege' ? 60 : LAUNCHERS.includes(t) ? 48 : t === 'plasma' ? 18 : parseInt(B.WEAPONS[t].range, 10) || 0;
+
+// ---------- building units from Shipyard designs ----------
+let UID = 0;
+function makeSection(h, sectionArc) {
+  return {
+    arc: sectionArc, S: h.S, abl: h.abl || 0, ablMax: h.abl || 0, A: h.A, Sh: h.Sh, prow: !!h.prow, pd: h.pd || 0,
+    groups: h.groups.filter(g => g.type !== 'mine').map(g => ({ type: g.type, af: g.af, arcs: g.arcs, spinal: g.spinal, cd: 0, shots: 0 })),
+    sys: h.sys || {}, dmg: 0, wh: 0, crits: {}, dead: false, pdUsed: false,
+  };
+}
+function makeUnit(design, n, side) {
+  const r = B.analyse(design, n), id = ++UID;
+  const esc = !!r.escort, k = esc ? r.n : 1;
+  const sections = r.hulls.map(h => {
+    const hd = r.sectioned ? design.sections[h.arc] : design.hull;
+    const s = makeSection({ ...h, prow: !!hd.prow, sys: hd.sys || {} }, r.sectioned ? h.arc : null);
+    if (esc) { s.S *= k; s.abl *= k; s.ablMax *= k; s.pd *= k; s.groups.forEach(g => { g.af *= k; }); }
+    return s;
+  });
+  const hull = r.sectioned ? design.sections.aft : design.hull;
+  const craft = [];
+  for (const s of (r.sectioned ? ['fore', 'port', 'stbd', 'aft'].map(a => design.sections[a]) : [design.hull]))
+    for (const c of (s.craft || [])) for (let j = 0; j < k; j++) craft.push({ ...B.craftStats(c), role: c.kind === 'gunship' ? 'gunship' : c.role, kind: c.kind });
+  const per = Math.floor(r.pts / k), extra = r.pts - per * k;
+  return {
+    id, side, name: design.name, design, pts: r.pts, n: k, escort: esc, titan: !!r.titan || r.cls && r.cls.group === 'Titan', platform: !!design.platform,
+    sectioned: !!r.sectioned, sections, shipS: esc ? r.hulls[0].S : null, E: r.E | 0, agileThr: !!hull.agile, FC: r.FC || 1,
+    handling: r.handling || [2, 3], group: r.cls ? r.cls.group : 'Cruiser',
+    shipVals: Array.from({ length: k }, (_, j) => per + (j < extra ? 1 : 0)),
+    sys: Object.assign({}, ...sections.map(s => s.sys)),
+    hangar: craft.map(c => ({ ...c, state: 'aboard', ready: true })), maxBays: craft.reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0),
+    x: 0, y: 0, hd: 90, v: 0, moved: 0, spare: 0, fast: false, slow: false, stat: false,
+    dead: false, withdrawn: false, fired: false, attacks: 0, stun: 0, overUsed: false,
+  };
+}
+
+// ---------- unit state helpers ----------
+const S = u => u.sections.reduce((a, s) => a + s.S, 0);
+const sLeft = s => s.S - s.dmg;
+const crossed = s => Math.min(s.S, Math.floor(s.wh / 2));
+const shipsLeft = u => u.escort ? Math.max(0, Math.ceil(sLeft(u.sections[0]) / u.shipS)) : 1;
+const alive = u => !u.dead && !u.withdrawn;
+function boxesLeft(u, s) {
+  let left = s.S - crossed(s);
+  if (u.stun && left > 0) left = Math.max(1, left - u.stun);
+  return left;
+}
+function sectionFacing(u, attacker) {   // titans: the section facing the attacker; otherwise the only section
+  if (!u.sectioned) return u.sections[0];
+  const arc = arcOf(u, attacker);
+  let s = u.sections.find(x => x.arc === arc);
+  if (!s || s.dead) s = u.sections.filter(x => !x.dead).sort((a, b) => sLeft(b) - sLeft(a))[0];
+  return s;
+}
+function shieldsOf(u, s, game) {
+  if (s.crits.shields) return 0;
+  let sh = s.Sh;
+  // area shield projectors within 6 inches (not its own ship), max 4, bonuses don't add
+  if (game.asp.some(p => p !== u && p.side === u.side && alive(p) && !p.sections.some(x => x.crits.shields && x.sys.asp) && dist(p, u) <= 6)) sh = Math.min(4, Math.max(1, sh + 1));
+  if (!s.sys.hardened && u.attacks >= 2) sh -= 1;
+  return Math.max(0, sh);
+}
+function defence(u, s, kind, attacker, game, extra = {}) {
+  let A = s.A, Sh = shieldsOf(u, s, game);
+  const fromArc = attacker ? arcOf(u, attacker) : 'fore';
+  if (s.prow && fromArc === 'fore') A += 2;
+  if (fromArc === 'aft') A -= 1;
+  if (['massdriver', 'salvo', 'smart', 'bomber', 'nuke'].includes(kind)) Sh = 0;
+  if (kind === 'kinetic' || kind === 'ion') Sh = Math.max(0, Sh - 1);
+  if (kind === 'lance') A = Math.max(1, A - 1);
+  let d = A + Sh;
+  const dbl = kind === 'massdriver' ? 2 : 1;
+  if (u.escort && kind !== 'scatter') d += 1;
+  if (u.agileNow) d += dbl;
+  if (u.fast && kind !== 'scatter') d += dbl;
+  if (u.slow) d -= 1;
+  if (u.stat) d -= 2;
+  if (u.titan) d -= 1;
+  if (u.platform) d -= 1;
+  if (extra.jam) d += 1;
+  return Math.max(1, d);
+}
+
+// ---------- damage ----------
+function crit(u, s, game) {
+  const k = ['command', 'targeting', 'surge', 'drives', 'shields', 'fire'][d6() - 1];
+  if (k === 'surge') return hullHit(u, s, d3(), game);
+  if (s.crits[k]) return hullHit(u, s, 1, game);
+  s.crits[k] = 1;
+}
+function hullHit(u, s, n, game) {
+  const ab = Math.min(s.abl, n); s.abl -= ab; n -= ab;
+  s.dmg = Math.min(s.S, s.dmg + n);
+  if (u.escort) {                       // a lost ship takes its guns with it
+    const lost = u.n - shipsLeft(u);
+    if (crossed(s) < lost * u.shipS) s.wh = Math.max(s.wh, lost * u.shipS * 2);
+  }
+  if (s.dmg >= s.S) {
+    s.dead = true;
+    if (!u.sectioned || u.sections.every(x => x.dead)) u.dead = true;
+    if (u.sectioned && s.arc === 'aft') u.E = 0;
+  }
+}
+// one attack: returns hull boxes rolled
+function attack(u, attacker, fp, kind, game, opts = {}) {
+  if (!alive(u)) return 0;
+  const s = sectionFacing(u, attacker || { x: u.x + Math.cos(rad(u.hd)), y: u.y + Math.sin(rad(u.hd)) });
+  if (!s) return 0;
+  let col = Math.floor(fp / defence(u, s, kind, attacker, game, opts)) + (opts.colBonus || 0);
+  u.attacks++;
+  game.stats.attacks++;
+  if (col < 1) return 0;
+  let hullTot = 0;
+  while (col > 0 && !s.dead) {
+    const c = Math.min(24, col); col -= c;
+    let a = d6(), b = d6();
+    if (kind === 'lance' && b > a) [a, b] = [b, a];
+    let hb = chart(c, a), wb = chart(c, b);
+    if (kind === 'disruptor') { wb += hb; hb = 0; }
+    if (hb + wb > 0 && a === b) crit(u, s, game);
+    if (kind === 'thermal' && hb + wb > 0 && a >= 5) s.crits.fire = 1;
+    if (hb) hullHit(u, s, hb, game);
+    s.wh += wb;
+    hullTot += hb;
+    if (opts.salvoAF) break;
+  }
+  if (kind === 'ion' && hullTot) u.stun += hullTot;
+  return hullTot;
+}
+
+// ---------- firepower ----------
+function groupFP(u, s, g, r, turn) {
+  if (s.dead || g.cd > 0) return 0;
+  if (g.type === 'nuclear' && g.shots) return 0;
+  const m = LAUNCHERS.includes(g.type) ? 1 : bandFor(g.type, r);
+  if (!m) return 0;
+  let af = Math.floor(g.af * boxesLeft(u, s) / s.S) * (g.spinal === 'charged' ? 2 : 1);
+  let fp = af * m;
+  if (u.sections.some(x => x.crits.targeting) || s.crits.targeting) fp = Math.floor(fp / 2);
+  return fp;
+}
+function bears(u, s, g, t) {
+  if (g.spinal && g.spinal !== 'none') return inSpinal(u, t);
+  const a = arcOf(u, t);
+  return g.arcs.includes(a);
+}
+const valuePerBox = t => t.pts / Math.max(1, S(t) + t.sections.reduce((a, s) => a + s.ablMax, 0));
+function remaining(t) { return t.sections.reduce((a, s) => a + (s.dead ? 0 : sLeft(s) + s.abl), 0); }
+// expected boxes of damage (both dice) from firepower fp against defence d
+const expBoxes = (fp, d) => { const c = Math.floor(fp / d); return c >= 1 ? c / 3 : 0; };
+
+// ---------- movement ----------
+function moveState(dist_) { return dist_ === 0 ? 'stat' : dist_ <= 4 ? 'slow' : dist_ < 12 ? 'cruise' : 'fast'; }
+const turnCost = st => st === 'stat' || st === 'slow' ? 0.5 : st === 'cruise' ? 1 : 2;
+function plans(u) {
+  const out = [], E = u.E, max = 4 * E;
+  const dvs = new Set([0]);
+  for (const f of [1, 0.5]) { dvs.add(Math.round(E * f)); dvs.add(-Math.round(E * f)); }
+  if (u.platform) return [{ dv: 0, k: 0, dir: 0, rot: 0 }, { dv: 0, k: 0, dir: 0, rot: 45 }, { dv: 0, k: 0, dir: 0, rot: -45 }];
+  for (const dv of dvs) {
+    const v = u.v + dv; if (v < 0 || v > max) continue;
+    if (u.v > max && dv >= 0) continue;
+    const st = moveState(v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
+    for (let k = 0; k <= lim; k++) {
+      const cost = Math.abs(dv) + k * turnCost(st);
+      if (cost > E + 1e-9) break;
+      for (const dir of k ? [1, -1] : [0]) out.push({ dv, k, dir, v, spare: Math.floor(E - cost + 1e-9) });
+    }
+  }
+  return out;
+}
+function simulateMove(u, p) {
+  if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
+  let x = u.x, y = u.y, hd = u.hd; const legs = p.k + 1, L = p.v / legs, path = [[x, y]];
+  for (let i = 0; i < legs; i++) {
+    x += L * Math.cos(rad(hd)); y += L * Math.sin(rad(hd)); path.push([x, y]);
+    if (i < p.k) hd += 45 * p.dir;
+  }
+  return { x: snap(x), y: snap(y), hd: norm(hd), v: p.v, path };
+}
+const offTable = pt => pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H;
+// predicted position of an enemy next turn: straight on at current speed
+const predict = e => ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.sin(rad(e.hd)), hd: e.hd });
+function poseThreat(me, pose, st, enemies, game) {
+  // what I can deal, and what can be dealt to me, if I end at pose
+  let off = 0, def = 0;
+  const fake = { ...me, x: pose.x, y: pose.y, hd: pose.hd, fast: st === 'fast', slow: st === 'slow', stat: st === 'stat', agileNow: me.agileThr && pose.spare >= 1 };
+  for (const e of enemies) {
+    const ep = { ...e, ...predict(e) };
+    const r = dist(pose, ep);
+    // my offence against e
+    let best = 0;
+    for (const s of me.sections) for (const g of s.groups) {
+      if (!bears(fake, s, g, ep)) continue;
+      const fp = groupFP(me, s, g, r);
+      if (!fp) continue;
+      const k = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 2 : 3) * 0.8 : 1;
+      best += expBoxes(fp * k, defence(e, sectionFacing(e, fake), g.type, fake, game));
+    }
+    off = Math.max(off, best * valuePerBox(e));
+    // e's offence against me (direct fire only)
+    let inc = 0;
+    for (const s of e.sections) for (const g of s.groups) {
+      if (LAUNCHERS.includes(g.type) || !bears(ep, s, g, fake)) continue;
+      const fp = groupFP(e, s, g, r);
+      if (fp) inc += expBoxes(fp, defence(fake, sectionFacing(fake, ep), g.type, ep, game));
+    }
+    def += inc * valuePerBox(me);
+  }
+  return { off, def };
+}
+function wantRange(u) {
+  let w = 0, tot = 0;
+  for (const s of u.sections) for (const g of s.groups) { const m = Math.min(MAXR(g.type), LAUNCHERS.includes(g.type) ? 40 : 99); w += g.af * m; tot += g.af; }
+  if (!tot) return u.hangar.length ? 30 : 24;
+  return Math.max(6, 0.75 * w / tot);
+}
+function chooseMove(u, enemies, game) {
+  const center = { x: W / 2, y: H / 2 }, want = wantRange(u), late = game.turn >= game.turns - 2;
+  let best = null, bs = -Infinity;
+  for (const p of plans(u)) {
+    const pose = simulateMove(u, p); pose.spare = p.spare;
+    if (pose.path.some(offTable)) continue;
+    const st = p.rot != null ? 'stat' : moveState(p.v);
+    const { off, def } = poseThreat(u, pose, st, enemies, game);
+    let sc = off - game.ai.caution * def;
+    const near = enemies.reduce((m, e) => Math.min(m, dist(pose, predict(e))), 99);
+    sc -= game.ai.approach * Math.abs(near - want) * valuePerBox(u) * 0.1;
+    const edge = Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
+    if (edge < 4) sc -= (4 - edge) * 0.2 * valuePerBox(u);
+    if (late) sc -= game.ai.field * Math.max(0, dist(pose, center) - 15) * 0.05 * valuePerBox(u);
+    // keep speed up a little: fast ships are harder to hit and can still turn later
+    sc += (st === 'fast' ? 0.05 : 0) * valuePerBox(u);
+    if (sc > bs) { bs = sc; best = { p, pose, st }; }
+  }
+  return best;
+}
+function applyMove(u, m) {
+  if (!m) { m = { p: { v: u.v, k: 0, dir: 0, spare: 0 }, pose: simulateMove(u, { v: u.v, k: 0, dir: 0 }) }; m.st = moveState(u.v); }
+  const end = m.pose;
+  u.x = end.x; u.y = end.y; u.hd = end.hd; u.v = m.p.v != null ? m.p.v : 0;
+  const st = m.st || moveState(u.v);
+  u.fast = st === 'fast'; u.slow = st === 'slow'; u.stat = st === 'stat';
+  u.agileNow = u.agileThr && m.p.spare >= 1;
+  if (offTable(u)) u.withdrawn = true;
+}
+
+// ---------- small craft ----------
+function launchCraft(game, u) {
+  if (!alive(u) || !u.hangar.length) return;
+  let allowance = Math.ceil(u.hangar.filter(c => c.state === 'aboard').reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0) / 2) + (u.sys.catapults ? 1 : 0);
+  for (const c of u.hangar) {
+    if (allowance <= 0) break;
+    if (c.state !== 'aboard' || !c.ready) continue;
+    if (['assault', 'layer', 'sweeper'].includes(c.role)) continue;   // not modelled
+    const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
+    allowance -= w;
+    c.state = 'out'; c.x = u.x; c.y = u.y; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
+    game.craft.push(c);
+  }
+}
+function craftMove(game, c) {
+  const foes = game.units.filter(e => e.side !== c.side && alive(e));
+  const friends = game.units.filter(e => e.side === c.side && alive(e));
+  let goal = null;
+  if (c.spent || (c.role !== 'swarm' && !c.home) ) {
+    const carriers = friends.filter(f => f.maxBays > 0);
+    goal = c.home && alive(c.home) ? c.home : carriers.sort((a, b) => dist(a, c) - dist(b, c))[0];
+  } else if (['interceptor', 'decoy', 'repair', 'ew'].includes(c.role)) {
+    // stay with the most valuable friendly ship; interceptors go for enemy craft that come close
+    const eCraft = game.craft.filter(k => k.side !== c.side && k.state === 'out');
+    const close = c.role === 'interceptor' && eCraft.filter(k => friends.some(f => dist(f, k) < 14)).sort((a, b) => dist(a, c) - dist(b, c))[0];
+    goal = close || (c.role === 'repair' ? friends.filter(f => f.sections.some(s => Object.keys(s.crits).length)).sort((a, b) => b.pts - a.pts)[0] : null) || friends.sort((a, b) => b.pts - a.pts)[0];
+  } else if (c.role === 'recon') {
+    goal = foes.sort((a, b) => dist(a, c) - dist(b, c))[0];
+    if (goal) { const d = dist(goal, c); if (d < 10) goal = null; }
+  } else if (c.strike) {
+    goal = foes.sort((a, b) => (dist(a, c) / 18 - a.pts / 20) - (dist(b, c) / 18 - b.pts / 20))[0];
+  }
+  if (!goal) return;
+  const d = dist(c, goal), step = Math.min(c.move, Math.max(0, d - (goal.state ? 0 : 1)));
+  if (d > 0) { c.x += (goal.x - c.x) / d * step; c.y += (goal.y - c.y) / d * step; }
+  c.target = goal.state ? null : goal;
+}
+function pdPool(game, defender, attackerKinds) {
+  // point defence that may fire for defender: its own and friends within 6 inches, not yet used this turn
+  return game.units.filter(f => f.side === defender.side && alive(f) && dist(f, defender) <= 6);
+}
+function pdFire(f, k) {   // firepower of f's point defence at the Int row (x3), k = 0.5 for half
+  let tot = 0;
+  for (const s of f.sections) if (!s.dead && !s.pdUsed && s.pd) { tot += Math.floor(s.pd * boxesLeft(f, s) / s.S) * 3; s.pdUsed = true; }
+  return Math.floor(tot * k);
+}
+function interceptSalvo(game, sv) {
+  const t = sv.t; let af = sv.af;
+  if (!sv.smart) {
+    // PD of the target and friends within 6 inches, pooled
+    let fp = 0;
+    for (const f of pdPool(game, t)) fp += pdFire(f, 1);
+    if (fp >= 2) af -= 3 * chart(Math.floor(fp / 2), d6());
+    // flak batteries within 6 inches of the target
+    for (const f of game.units) if (f.side === t.side && alive(f) && dist(f, t) <= 6)
+      for (const s of f.sections) for (const g of s.groups) if (g.type === 'flak' && !s.dead) { const ffp = Math.floor(g.af * boxesLeft(f, s) / s.S) * 3; if (ffp >= 2) af -= 3 * chart(Math.floor(ffp / 2), d6()); }
+    // escorting craft give up their attack to intercept
+    for (const c of game.craft) if (c.side === t.side && c.state === 'out' && c.icpt && !c.acted && dist(c, t) <= 6 && af > 0 && c.role !== 'decoy') { af -= c.icpt; c.acted = true; }
+  }
+  // decoy drones within 2 inches, and decoy launchers (once a turn, half PD) work on smart missiles too
+  for (const c of game.craft) if (c.side === t.side && c.state === 'out' && c.role === 'decoy' && !c.acted && dist(c, t) <= 2 && af > 0) { af -= 6; c.acted = true; }
+  if (sv.smart && t.sys.decoy && !t.decoyUsed) { t.decoyUsed = true; const fp = pdFire(t, 0.5); if (fp >= 2) af -= 3 * chart(Math.floor(fp / 2), d6()); }
+  return af;
+}
+function ordnance(game) {
+  // dogfights
+  const out = () => game.craft.filter(c => c.state === 'out');
+  for (const c of out()) c.acted = false;
+  for (const side of [0, 1]) {
+    for (const c of out().filter(k => k.side === side && k.dog && !k.acted)) {
+      const r = c.role === 'interceptor' ? 6 : 2;
+      const foe = out().find(k => k.side !== side && dist(k, c) <= r);
+      if (!foe || (c.role !== 'interceptor' && c.strike && c.target)) continue;
+      const fp = c.dog * 3, col = Math.floor(fp / foe.def);
+      if (col >= 1) foe.loss = (foe.loss || 0) + chart(col, d6());   // both sides roll before losses come off
+      c.acted = true;
+    }
+  }
+  for (const c of out()) if (c.loss) { c.hp -= c.loss; c.loss = 0; if (c.hp <= 0) c.state = 'lost'; }
+  // point defence against craft about to strike
+  for (const c of out().filter(k => k.strike && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
+    const t = c.target; let fp = 0;
+    for (const f of pdPool(game, t)) { if (fp) break; fp += pdFire(f, 1); }
+    const col = Math.floor(fp / c.def) + (c.role === 'torpedo' ? 1 : 0);
+    if (col >= 1) { c.hp -= chart(col, d6()); if (c.hp <= 0) c.state = 'lost'; }
+  }
+  // salvos and swarms that struck this turn
+  for (const sv of game.salvos) {
+    if (!alive(sv.t)) continue;
+    const af = interceptSalvo(game, sv);
+    if (af <= 0) continue;
+    const jam = game.craft.some(c => c.side === sv.t.side && c.state === 'out' && c.role === 'ew' && dist(c, sv.t) <= 6);
+    const recon = sv.smart && game.craft.some(c => c.side !== sv.t.side && c.state === 'out' && c.role === 'recon' && dist(c, sv.t) <= 12);
+    attack(sv.t, null, af * (sv.smart ? 2 : sv.nuke ? 3 : 3), sv.smart ? 'smart' : 'salvo', game, { jam, colBonus: recon ? 1 : 0 });
+    if (sv.nuke) for (const o of game.units) if (o !== sv.t && alive(o) && dist(o, sv.t) <= 2) attack(o, null, Math.floor(af / 2) * 3, 'salvo', game);
+  }
+  game.salvos = [];
+  // craft attacks: pool per target, at most one craft per structure box left
+  const pools = new Map();
+  for (const c of out().filter(k => k.strike && !k.spent && !k.acted && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
+    if (!pools.has(c.target)) pools.set(c.target, []);
+    pools.get(c.target).push(c);
+  }
+  for (const [t, cs] of pools) {
+    let room = remaining(t), af = 0, bombers = true;
+    for (const c of cs) { const w = c.kind === 'gunship' ? 2 : 1; if (room < w) break; room -= w; af += c.strike; if (c.role !== 'bomber') bombers = false; if (c.op === 'Strike') c.spent = true; }
+    for (const d of out()) if (d.side === t.side && d.role === 'decoy' && !d.acted && dist(d, t) <= 2) { af -= 6; d.acted = true; break; }
+    if (af <= 0) continue;
+    const jam = game.craft.some(c => c.side === t.side && c.state === 'out' && c.role === 'ew' && dist(c, t) <= 6);
+    attack(t, null, af * 3, bombers ? 'bomber' : 'craft', game, { jam });
+  }
+}
+
+// ---------- ship fire ----------
+function fireUnit(u, game) {
+  const foes = game.units.filter(e => e.side !== u.side && alive(e));
+  u.fired = true;
+  if (!foes.length) return;
+  const targets = new Set(); const plan = new Map();   // target -> {type -> fp}
+  const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
+  const groups = [];
+  for (const s of u.sections) for (const g of s.groups) groups.push([s, g]);
+  // overcharge: once a turn, the biggest group fires at 1.5x
+  let over = u.sys.overcharge ? groups.filter(([s, g]) => !LAUNCHERS.includes(g.type)).sort((a, b) => b[1].af - a[1].af)[0] : null;
+  groups.sort((a, b) => b[1].af - a[1].af);
+  const fcMax = Math.max(1, u.escort ? shipsLeft(u) : u.FC);
+  for (const [s, g] of groups) {
+    if (['flak', 'mine'].includes(g.type)) continue;
+    let best = null, bv = 0;
+    for (const t of foes) {
+      if (!targets.has(t) && targets.size >= fcMax) continue;
+      if (!bears(u, s, g, t)) continue;
+      let r = dist(u, t);
+      if (ew.some(c => dist(c, t) <= 12) && r > 24 && r <= 36 && !LAUNCHERS.includes(g.type)) r = 24;
+      let fp = groupFP(u, s, g, r);
+      if (!fp) continue;
+      if (over && over[1] === g) fp = Math.floor(fp * 1.5);
+      const ts = sectionFacing(t, u);
+      const kind = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 'smart' : 'salvo') : g.type;
+      const mult = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 2 : 3) * 0.75 : 1;
+      let e = expBoxes(fp * mult, defence(t, ts, kind, LAUNCHERS.includes(g.type) ? null : u, game));
+      const left = remaining(t);
+      let v = Math.min(e, left) * valuePerBox(t) * (t.fired ? 1 : 1.3) * (e >= left ? 1.4 : 1);
+      if (v > bv) { bv = v; best = { t, fp, r }; }
+    }
+    if (!best) continue;
+    targets.add(best.t);
+    if (!plan.has(best.t)) plan.set(best.t, []);
+    plan.get(best.t).push({ s, g, fp: best.fp, r: best.r });
+  }
+  if (over && plan.size) { if (d6() === 1) hullHit(u, over[0], d3(), game); }
+  for (const [t, list] of plan) {
+    const byType = {};
+    for (const it of list) {
+      const g = it.g;
+      if (LAUNCHERS.includes(g.type)) {
+        const af = Math.floor(g.af * boxesLeft(u, it.s) / it.s.S) * (g.type === 'nuclear' ? 2 : 1);
+        if (af > 0) game.next.push({ t, af, smart: g.type === 'smart', nuke: g.type === 'nuclear' });
+        g.shots++;
+        continue;
+      }
+      if (g.spinal === 'charged' || g.type === 'torpedo' || g.type === 'swarm') g.cd = 2;
+      g.shots++;
+      // same type combines; siege, torpedo and nuclear never combine
+      const key = ['siege', 'torpedo'].includes(g.type) ? g.type + Math.random() : g.type;
+      byType[key] = byType[key] || { type: g.type, fp: 0 };
+      byType[key].fp += it.fp;
+    }
+    for (const a of Object.values(byType)) {
+      if (!alive(t)) break;
+      if (a.type === 'swarm') {
+        let fp = a.fp, pd = 0; for (const f of pdPool(game, t)) pd += pdFire(f, 0.5);
+        if (pd >= 2) fp -= 9 * chart(Math.floor(pd / 2), d6());
+        if (fp > 0) attack(t, u, fp, 'swarm', game);
+        continue;
+      }
+      const lrs = a.type === 'siege' && u.sys.lrs && dist(u, t) <= 36 ? 1 : 0;
+      const recon = a.type === 'siege' && game.craft.some(c => c.side === u.side && c.state === 'out' && c.role === 'recon' && dist(c, t) <= 12) ? 1 : 0;
+      attack(t, u, a.fp, a.type, game, { colBonus: lrs + recon });
+      if (a.type === 'siege') for (const o of game.units) if (o !== t && alive(o) && dist(o, t) <= 2) attack(o, u, Math.floor(a.fp / 2), 'siege', game);
+    }
+  }
+  // point defence against ships within 6 inches, if it has not fired this turn
+  for (const s of u.sections) {
+    if (s.dead || s.pdUsed || !s.pd) continue;
+    const t = foes.filter(e => alive(e) && dist(u, e) <= 6).sort((a, b) => b.pts - a.pts)[0];
+    if (!t) continue;
+    const fp = Math.floor(s.pd * boxesLeft(u, s) / s.S); s.pdUsed = true;
+    if (fp) attack(t, u, fp, 'pd', game);
+  }
+  u.fired = true;
+}
+
+// ---------- End phase ----------
+function endPhase(game) {
+  for (const u of game.units) {
+    if (!alive(u)) continue;
+    for (const s of u.sections) {
+      if (s.dead) continue;
+      if (s.crits.fire) hullHit(u, s, 1, game);
+      let teams = Math.ceil(sLeft(s) / 4);
+      if (game.craft.some(c => c.side === u.side && c.state === 'out' && c.role === 'repair' && dist(c, u) <= 2)) teams++;
+      for (const k of Object.keys(s.crits)) if (d6() + teams >= 6) delete s.crits[k];
+      for (const g of s.groups) if (g.cd > 0) g.cd--;
+      s.pdUsed = false;
+    }
+    u.attacks = 0; u.stun = 0; u.fired = false; u.decoyUsed = false;
+  }
+  for (const u of game.units) if (alive(u) && u.sys.tender) {
+    const w = game.units.filter(f => f !== u && f.side === u.side && alive(f) && dist(f, u) <= 3).map(f => [f, f.sections.find(s => !s.dead && s.dmg > 0)]).filter(x => x[1]).sort((a, b) => b[1].dmg - a[1].dmg)[0];
+    if (w) w[1].dmg--;
+  }
+  // craft: swarms expire, spent craft land and rearm
+  for (const c of game.craft) {
+    if (c.state !== 'out') continue;
+    c.turnsOut++;
+    if (c.role === 'swarm' && c.turnsOut >= 3) { c.state = 'lost'; continue; }
+    if (c.spent && c.home && alive(c.home) && dist(c, c.home) <= 2) { c.state = 'aboard'; c.spent = false; c.ready = !!c.home.sys.rearm; c.rearmAt = game.turn + 1; }
+  }
+  for (const u of game.units) for (const c of u.hangar) if (c.state === 'aboard' && !c.ready && game.turn >= c.rearmAt) c.ready = true;
+  game.craft = game.craft.filter(c => c.state === 'out');
+}
+
+// ---------- victory points ----------
+function crippled(u) {
+  if (u.sectioned) return u.sections.reduce((a, s) => a + s.dmg, 0) * 2 >= S(u) || u.sections.every(s => s.dead || crossed(s) >= s.S);
+  const s = u.sections[0];
+  return s.dmg * 2 >= s.S || crossed(s) >= s.S;
+}
+function vpOf(u) {
+  const half = x => Math.ceil(x / 2);
+  if (!u.escort) {
+    if (u.dead) return u.sys.pods ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
+    if (u.withdrawn) return half(u.pts);
+    return crippled(u) ? half(u.pts) : 0;
+  }
+  const s = u.sections[0], lost = u.n - shipsLeft(u); let v = 0;
+  for (let k = 0; k < u.n; k++) {
+    if (k < lost) v += u.shipVals[k];
+    else if (u.withdrawn) v += half(u.shipVals[k]);
+    else if (k === lost && !u.dead) { const d = s.dmg - lost * u.shipS; if (d * 2 >= u.shipS || crossed(s) >= s.S) v += half(u.shipVals[k]); }
+  }
+  return v;
+}
+
+// ---------- a game ----------
+const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1 };
+function play(fleetA, fleetB, opts = {}) {
+  const game = { turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0 }, limit: opts.limit || 150 };
+  [fleetA, fleetB].forEach((fl, side) => {
+    const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
+    us.forEach((u, i) => {
+      const fx = 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1));
+      u.x = side === 0 ? fx : W - fx;   // 180-degree symmetry between the two sides
+      u.y = side === 0 ? 2 : H - 2; u.hd = side === 0 ? 90 : -90;
+      u.v = Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E)));
+      if (u.platform) { u.v = 0; u.y = side === 0 ? 10 : H - 10; }
+    });
+    game.units.push(...us);
+  });
+  game.asp = game.units.filter(u => u.sys.asp);
+  for (game.turn = 1; game.turn <= game.turns; game.turn++) {
+    const first = d6() > 3 ? 0 : 1;
+    // Move phase: launch, plot simultaneously, move
+    for (const u of game.units) launchCraft(game, u);
+    const plansNow = new Map();
+    for (const u of game.units) if (alive(u)) plansNow.set(u, chooseMove(u, game.units.filter(e => e.side !== u.side && alive(e)), game));
+    for (const [u, m] of plansNow) applyMove(u, m);
+    for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
+    // Fire phase
+    game.salvos = game.next; game.next = [];
+    ordnance(game);
+    let s = first;
+    for (;;) {
+      const ready = x => game.units.filter(u => u.side === x && alive(u) && !u.fired);
+      if (!ready(0).length && !ready(1).length) break;
+      if (!ready(s).length) s = 1 - s;
+      // fire the unit with the most expected damage first
+      const pick = ready(s).map(u => [u, u.pts * (u.stun ? 0.5 : 1)]).sort((a, b) => b[1] - a[1])[0][0];
+      fireUnit(pick, game);
+      s = 1 - s;
+    }
+    endPhase(game);
+    if ([0, 1].some(x => !game.units.some(u => u.side === x && alive(u)))) break;
+  }
+  const vp = [0, 0];
+  for (const u of game.units) vp[1 - u.side] += vpOf(u);
+  // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
+  const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));
+  const share = Math.floor(game.limit * 0.1 + 0.5);
+  if (held[0] > held[1]) vp[0] += share; else if (held[1] > held[0]) vp[1] += share;
+  const margin = Math.floor(game.limit * 0.1 + 0.5);
+  return { vp, result: vp[0] - vp[1] >= margin ? 0 : vp[1] - vp[0] >= margin ? 1 : -1, turns: game.turn - 1, attacks: game.stats.attacks };
+}
+
+// ---------- loading fleets ----------
+function packFleet(pack, fleetIndex = 0) {
+  return pack.fleets[fleetIndex].units.map(u => ({ design: pack.designs.find(d => d.id === u.design), n: u.n }));
+}
+const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
+
+module.exports = { play, setSeed, packFleet, fleetPoints, makeUnit, B, W, H };

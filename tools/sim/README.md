@@ -1,0 +1,71 @@
+# Battle simulator
+
+A Monte Carlo model of Battlefleet Commander (rules 1.4) for checking points costs. It plays any Shipyard
+designs against each other thousands of times and turns the results into points.
+
+It runs on Node with no packages, and reads the rules engine in `src/engine.js`, so new weapons, systems
+and designs are priced by the same code the Shipyard uses.
+
+## Running it
+
+```
+node tools/sim/price.js fleets 300       # the official sample fleets against each other
+node tools/sim/price.js weapons 150      # value per AF each weapon type earns, beams = 1.0
+node tools/sim/price.js systems 150      # points each system earns against what it costs
+node tools/sim/price.js craft 150        # points each flight role earns against fighters
+node tools/sim/price.js weapons 150 ion,kinetic   # only some weapon types
+```
+
+The number is games per opponent. 150 gives results steady to about 0.05 value per AF; a full weapons run
+takes about 10 minutes on two cores.
+
+From your own code:
+
+```js
+const sim = require('./tools/sim/sim.js');
+sim.setSeed(1);
+const r = sim.play(fleetA, fleetB);   // fleets are [{ design, n }], designs as in a Faction Pack
+// r.vp = [VP of A, VP of B], r.result = 0 (A wins), 1 (B wins) or -1 (draw)
+```
+
+## How it prices things
+
+- **The gauntlet.** Every test fleet plays all four official 150-point sample fleets, with the same dice
+  for every version of the fleet (common random numbers), so differences come from the change, not luck.
+- **The exchange rate.** Each baseline fleet is also played with all its guns scaled from 70% to 130% AF.
+  That curve says how many VP a point of firepower buys for that fleet, so any change in VP can be turned
+  back into points. (Taking whole units out was tried first and gave too low a rate: a unit that would
+  have died anyway also stops giving the enemy VP.)
+- **Weapons.** Each sample fleet has every direct-fire group turned into beams at the same mass, then into
+  the weapon under test. The VP gained over the beam fleet, at the exchange rate, gives the points it
+  should cost; the value per AF that makes the Shipyard charge exactly that is the suggested value.
+- **Systems.** The system is added to every ship that may carry it, paying for its mass with AF from the
+  biggest gun. Points earned are compared with points paid.
+- **Craft.** Every flight on the sample carriers is swapped to one role and compared with fighters.
+
+## What it models
+
+72 by 48 inch table, Pitched battle, 8 turns, entering from opposite long edges. Plotted movement with
+engine points, speed changes, 45-degree turns, handling limits and movement states; agile thrusters; table
+edges. Arcs, spinal cones, range bands, armoured prows, aft hits, escort, fast, slow, stationary, titan and
+platform defence. Ordered ship fire with damage at once (1.4), fire control, same-type combined fire,
+strain, ion stun, every direct-fire weapon rule except graviton pushes, charged spinals and reloads, siege
+blast, point defence at ships. Salvos, smart and nuclear missiles, swarm rockets, interception by point
+defence, flak, escorting craft and decoys. Small craft: launch limits, catapults, moving, dogfights,
+point defence against craft, pooled strikes, spent strike craft landing and rearming, drone swarms,
+decoys, repair shuttles, recon and EW flights. Weapons boxes taking two hits, criticals, fires, damage
+control, repair tenders, area shield projectors, hardened shields, ablative plating, decoy launchers,
+reactor overcharge, escape pods, titan sections. VP with crippled and withdrawn units and hold the field.
+
+## What it leaves out
+
+- **The players.** Each ship picks its move by looking one turn ahead (what it can hit, what can hit it,
+  how far it is from the range it wants). Real players coordinate, screen and bait. Treat results as
+  "worth it in a straightforward fight", and expect weapons that reward clever play to be undervalued.
+- Graviton pushes and turns, mines and mine layers, boarding and marines, assault boats, minelayer and
+  minesweeper flights, the fire-direction centre, command bridges, admirals, doctrines, crew quality,
+  combat thrusters, terrain and every optional module (EW, FTL, tractor beams, morale).
+- Other scenarios. Everything is a pitched battle.
+
+Results are evidence for playtesting, not answers on their own. A suggested value far from the current
+one is a reason to look, especially when all four sample fleets agree.
