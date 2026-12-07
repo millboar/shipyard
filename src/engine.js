@@ -8,7 +8,7 @@ const BFC = (() => {
     lance:    { name: 'Lance',           mass: 0.5,  value: 1.1,  range: '30',    rule: 'Armour -1' },
     plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.0,  range: '18',    rule: 'x6 at short range' },
     scatter:  { name: 'Scatter cannon',  mass: 0.5,  value: 1.0,  range: '12',    rule: 'Ignores escort and fast bonuses' },
-    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.05, range: '24',    rule: 'Shield breaker' },
+    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.05, range: '24',    rule: 'Ionising' },
     disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 1.0,  range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
     thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.15, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
@@ -102,7 +102,7 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.3';
+  const RULES_VERSION = '1.4';
   /* Optional rules modules that a design or fleet can use (the Fleet Manual's Optional rules chapter).
      short: the label on tags in the Library and Fleets. Play-only modules (ramming, terrain, precision strikes) have nothing to build. */
   const OPTIONAL = {
@@ -160,7 +160,7 @@ const BFC = (() => {
     screen:   { name: 'Escort screen', pct: 0.05, units: 'cruisers, capitals and titans', covers: r => bigShip(r),
                 benefit: 'Attacks on one of these ships count its defence 1 higher while a friendly escort is within 3" of it and closer to the attacker.', drawback: 'Your escorts never gain the fast bonus to defence.' },
     shield:   { name: 'Shield discipline', pct: 0.05, units: 'ships with shields', covers: r => r.hulls.some(h => h.Sh > 0),
-                benefit: 'Ion markers have no effect on them, and they repair Shields critical hits on a d6 + teams of 4 or more.', drawback: 'Their shields count 1 lower against attacks from their aft arc.' },
+                benefit: 'Ion cannons do not lower their shields, and they repair Shields critical hits on a d6 + teams of 4 or more.', drawback: 'Their shields count 1 lower against attacks from their aft arc.' },
     damage:   { name: 'Damage control drill', pct: 0.05, units: 'all units', covers: () => true,
                 benefit: 'Damage control repairs a critical hit on a d6 + teams of 5 or more, instead of 6.', drawback: 'A Power surge critical hit costs D3 + 1 structure boxes.' },
     siege:    { name: 'Siege doctrine', pct: 0.05, units: 'ships with siege cannons', covers: (r, d) => hasType(d, ['siege']),
