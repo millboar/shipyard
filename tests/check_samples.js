@@ -14,6 +14,9 @@ Object.assign(sq, { Shrike:[8,11,15,18,21], Merlin:[7,10,13,16,19], Nightjar:[9,
 /* Veyr Ascendancy roster (official pack version 1). */
 Object.assign(book, {Orruneth:13,Vethaar:12,Vrennis:15,Vasshen:20,Sarrakh:16,Ishvaren:12,Ommeth:19,Thessakar:27,Zhorrak:14,Ashkarr:17,Vrennath:21,Khaventh:19,Skareth:21,Vrenkesh:30,Vrenhathra:34,Iskarrath:30,Ishmorrath:29,Khassur:31,Varrakhai:43,Thaalvex:53,Vrenossu:56,Vethuun:75});
 Object.assign(sq, {Ssith:[6,9,12,15,18],Zhaal:[7,10,13,16,18],Ishkai:[10,14,19,23,27],Tavrek:[11,16,21,26,31],Orrun:[17,25,33,41,49],Kharsa:[11,16,21,26,31],Venthi:[11,16,21,26,31],Ishrasa:[13,19,24,30,35],Vrakkath:[16,24,32,39,46],Kaurath:[17,25,33,41,48],Ruusk:[16,24,31,38,45],Seshari:[24,35,46,57,67]});
+/* Thalassan Communion roster (official pack version 1). */
+Object.assign(book, {Ommuthal:67,Oruthassa:52,Thalassine:47,Ommarel:36,Thalvoren:28,Nylthassa:25,Ommelune:30,Oruthal:32,Orumaren:26,Esqualis:20,Calameth:16,Oruvel:19,Phareth:19,Quellis:22,Thuvalle:16,Maelith:19,Maressa:11,Nylvane:10,Oruen:13,Sylphae:20,Velumae:16,Lissameth:13});
+Object.assign(sq, {Iselle:[24,35,46,57,67],Korral:[16,23,31,38,44],Pharu:[16,23,31,38,45],Saelun:[15,23,30,37,43],Nylmaren:[12,18,23,28,33],Lissa:[17,25,32,40,47],Ormae:[10,15,20,25,29],Vaela:[12,18,24,29,35],Nylsa:[9,13,17,21,25],Seluun:[9,14,18,22,26],Ilsi:[7,10,13,16,19],Kesso:[7,11,14,17,20]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {
