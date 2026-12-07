@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shipyard · Battlefleet Commander</title>
-<meta name="description" content="Design ships, print ship displays and build fleets for Battlefleet Commander.">
+<title>Shipyard · Battlefleet Commander: The Reclamation Age</title>
+<meta name="description" content="Design ships, print ship displays and build fleets for Battlefleet Commander: The Reclamation Age.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -414,7 +414,7 @@ button.sqc:hover i{color:var(--actink)}
 </style>
 </head>
 <body>
-<header class="bar"><div class="brand">Battlefleet Commander <small>Shipyard · Fleet Manual v1.3</small></div>
+<header class="bar"><div class="brand">Battlefleet Commander <small>The Reclamation Age · Shipyard · Fleet Manual v1.3</small></div>
 <nav class="tabs" aria-label="Sections"><a href="#shipyard">Shipyard</a><a href="#library">Library</a><a href="#fleets">Fleets</a><a href="#browse">Browse</a></nav><div id="acct" class="acct"></div></header>
 <main id="view"><p style="padding:40px 0">Loading the Shipyard...</p></main>
 <div id="printroot" aria-hidden="true"></div>
@@ -1252,7 +1252,7 @@ function route() { const h = location.hash.slice(1); return ['shipyard', 'librar
 function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
-  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
+  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander: The Reclamation Age';
   if (r === 'library' && linkState.checked && Date.now() - linkState.checked > 600000) checkLinkedUpdates();
   if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
   renderAcct();
@@ -1746,7 +1746,7 @@ view.addEventListener('click', e => {
 });
 
 /* ================================================================ PRINTING */
-function footer(left, mid, n, total) { return `<div class="foot"><span><b>Battlefleet Commander</b> · Shipyard</span><span>${esc(mid)}</span><span>${n} / ${total}</span></div>`; }
+function footer(left, mid, n, total) { return `<div class="foot"><span><b>Battlefleet Commander</b> · The Reclamation Age · Shipyard</span><span>${esc(mid)}</span><span>${n} / ${total}</span></div>`; }
 function packCards(cards) {
   const m = document.createElement('div'); m.className = 'measure'; document.body.appendChild(m);
   const pages = []; let cur = [], h = 0; const MAX = 920, GAP = 18;

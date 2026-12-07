@@ -179,7 +179,7 @@ function route() { const h = location.hash.slice(1); return ['shipyard', 'librar
 function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
-  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander';
+  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander: The Reclamation Age';
   if (r === 'library' && linkState.checked && Date.now() - linkState.checked > 600000) checkLinkedUpdates();
   if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
   renderAcct();
@@ -673,7 +673,7 @@ view.addEventListener('click', e => {
 });
 
 /* ================================================================ PRINTING */
-function footer(left, mid, n, total) { return `<div class="foot"><span><b>Battlefleet Commander</b> · Shipyard</span><span>${esc(mid)}</span><span>${n} / ${total}</span></div>`; }
+function footer(left, mid, n, total) { return `<div class="foot"><span><b>Battlefleet Commander</b> · The Reclamation Age · Shipyard</span><span>${esc(mid)}</span><span>${n} / ${total}</span></div>`; }
 function packCards(cards) {
   const m = document.createElement('div'); m.className = 'measure'; document.body.appendChild(m);
   const pages = []; let cur = [], h = 0; const MAX = 920, GAP = 18;
