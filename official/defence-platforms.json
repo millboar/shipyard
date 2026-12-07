@@ -9,7 +9,7 @@
  "order": 3,
  "name": "Defence platforms",
  "rules_version": "1.5",
- "description": "Four fixed defence platforms for scenarios, from a 5-point picket buoy to a 44-point orbital fortress. Any fleet may field them where a scenario allows platforms. They are the sample platforms in Appendix F of the Fleet Manual.",
+ "description": "Fixed platforms hold the approaches to worlds, stations and anchorages. With no engines, they put the whole hull into armour and guns, and they never break or run. Picket buoys watch the lanes, gun and missile platforms cover the approaches, and orbital fortresses stand against a whole battle line.",
  "designs": [
   {
    "id": "official-sentinel",

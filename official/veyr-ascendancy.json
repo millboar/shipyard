@@ -9,7 +9,7 @@
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.5",
- "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding. The full Ascendancy roster of 34 classes, from the Ssith corvette to the Vethuun titan, with a 150-point sample fleet. Expansion faction: many designs use the optional Boarding rules, and the Duelling code doctrine suits them.",
+ "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding.",
  "fleets": [
   {
    "id": "official-fleet-veyr",

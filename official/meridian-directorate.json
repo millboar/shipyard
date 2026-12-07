@@ -9,7 +9,7 @@
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.5",
- "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks. The full Directorate roster of 34 classes, from corvettes to the Colossus titan, with the 150-point sample fleet from the Fleet Manual.",
+ "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks.",
  "designs": [
   {
    "id": "official-colossus",

@@ -9,7 +9,7 @@
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.5",
- "description": "All life flows from a common sea. The Thalassans are an aquatic people who grow their ships as much as build them. Their fleets outlast the enemy: membrane shields (the great ships grow membranes that hold under strain), regrowing outer tissue, finned hulls, ink-cloud decoys, menders and tenders, and living swarms from their carrier reefs. Ion discharge organs strip enemy shields and stun their guns while seeker spores and spore mines do the rest. The full Communion roster of 34 classes, from the Ilsi corvette to the Ommuthal titan, with a 150-point sample fleet. Expansion faction: the stealth, electronic warfare, interdiction and assault classes use optional rules, and the Damage control drill and Escort screen doctrines suit them.",
+ "description": "All life flows from a common sea. The Thalassans are an aquatic people who grow their ships as much as build them, and their fleets win by outlasting the enemy. The great ships grow membrane shields that hold under strain, outer tissue regrows, and finned hulls, ink-cloud decoys, menders and tenders keep the line together while carrier reefs release living swarms. Ion discharge organs strip enemy shields and stun their guns, and seeker spores and spore mines finish the work.",
  "fleets": [
   {
    "id": "official-fleet-thalassan",

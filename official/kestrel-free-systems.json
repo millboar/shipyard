@@ -9,7 +9,7 @@
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.5",
- "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. The full Free Systems roster of 33 classes, from torpedo boats to the Roc super carrier, with the 150-point sample fleet from the Fleet Manual.",
+ "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles.",
  "designs": [
   {
    "id": "official-roc",
