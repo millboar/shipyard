@@ -588,7 +588,7 @@ const BFC = (() => {
     siege:    { name: 'Siege doctrine', pct: 0.05, units: 'ships with siege cannons', covers: (r, d) => hasType(d, ['siege']),
                 benefit: 'Their siege cannons fire from 12" instead of 18", and their blast never hits friendly ships.', drawback: 'They cannot fire siege cannons in a turn they moved fast.' },
     torpedo:  { name: 'Torpedo doctrine', pct: 0.10, units: 'ships with torpedoes', covers: (r, d) => hasType(d, ['torpedo']),
-                benefit: 'Their torpedoes may also fire on the turn after firing, at half AF (rounded down).', drawback: 'A ship that fires torpedoes at half AF counts defence 1 lower until the End phase.' },
+                benefit: 'Their torpedoes may also fire on the turn after firing, at half firepower (rounded down).', drawback: 'A ship that fires torpedoes at half firepower counts defence 1 lower until the End phase.' },
     stealth:  { name: 'Stealth doctrine', pct: 0.05, module: 'Electronic warfare', units: 'all units', covers: () => true,
                 benefit: 'Scans against your units need 1 more, and you may place one dummy blip per 25 points instead of per 50.', drawback: 'Your own scans need 1 more.' },
     fortress: { name: 'Fortress doctrine', pct: 0.10, units: 'defence platforms', covers: r => r.platform,
