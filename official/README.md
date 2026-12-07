@@ -5,7 +5,7 @@ Each `.json` file here is one official Faction Pack. They are built into the Shi
 To add an official pack:
 1. Build its ships in the Shipyard, give them the pack's faction name, and use **Export pack** in the Library.
 2. Save the file here, named after the pack (for example `crimson-hegemony.json`).
-3. Add `"official": true`, an `"id"` matching the file name, `"pack_version": 1`, an `"order"` number (lower comes first), a `"description"`, and optionally a `"fleets"` list of sample fleets.
+3. Add `"official": true`, an `"id"` matching the file name, `"pack_version": 1`, an `"order"` number (lower comes first), a `"description"`, and optionally a `"fleets"` list of sample fleets. A sample fleet must total exactly 150 points with `"limit": 150`; `node tests/check_samples.js` checks this.
 4. Run `python3 build.py` and `node tests/check_samples.js`, then push.
 
 ## Updating an official pack

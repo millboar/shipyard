@@ -4,12 +4,12 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 2,
- "changelog": "Expanded roster: 28 new classes, from the Shrike torpedo boat to the Phoenix superdreadnought and Roc super carrier, including carriers, stealth ships, plasma raiders, missile destroyers, recon, electronic warfare, tender, interdictor, artillery, assault and command ships. Existing ships and the sample fleet are unchanged.",
+ "pack_version": 3,
+ "changelog": "Sample fleet now exactly 150 points: the six Corsairs fly as squadrons of 4 and 2.",
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.3",
- "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. The full Free Systems roster of 33 classes, from torpedo boats to the Roc super carrier, with the 152-point sample fleet from the Fleet Manual.",
+ "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles. The full Free Systems roster of 33 classes, from torpedo boats to the Roc super carrier, with the 150-point sample fleet from the Fleet Manual.",
  "designs": [
   {
    "id": "official-roc",
@@ -1618,9 +1618,9 @@
  "fleets": [
   {
    "id": "official-fleet-kestrel",
-   "name": "Kestrel Free Systems, 152 points",
+   "name": "Kestrel Free Systems, 150 points",
    "player": "",
-   "limit": 152,
+   "limit": 150,
    "morale": false,
    "units": [
     {
@@ -1650,12 +1650,12 @@
     },
     {
      "design": "official-corsair",
-     "n": 3,
+     "n": 4,
      "q": "regular"
     },
     {
      "design": "official-corsair",
-     "n": 3,
+     "n": 2,
      "q": "regular"
     },
     {

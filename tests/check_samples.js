@@ -31,3 +31,17 @@ for (const d of S.designs) {
   }
 }
 console.log(bad ? bad + ' MISMATCHES' : 'all official designs match their expected points');
+/* Every official sample fleet must be exactly 150 points with a 150-point limit (Riley, 6 December 2026). */
+let fleetBad = 0;
+for (const f of require('fs').readdirSync(__dirname + '/../official').filter(f => f.endsWith('.json'))) {
+  const p = JSON.parse(require('fs').readFileSync(__dirname + '/../official/' + f, 'utf8'));
+  for (const fl of p.fleets || []) {
+    let tot = 0, big = 0;
+    for (const u of fl.units) { const d = p.designs.find(x => x.id === u.design); const pts = B.analyse(d, (u.n || 1) > 1 ? u.n : undefined).pts; tot += pts; big = Math.max(big, pts); }
+    const ok = tot === 150 && fl.limit === 150 && big <= 60;
+    if (!ok) fleetBad++;
+    console.log('Fleet', fl.name, tot, 'points, limit', fl.limit, ok ? 'OK' : 'NOT 150');
+  }
+}
+if (bad || fleetBad) process.exitCode = 1;
+console.log(fleetBad ? fleetBad + ' SAMPLE FLEETS NOT 150' : 'all sample fleets are 150 points');
