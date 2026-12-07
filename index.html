@@ -322,6 +322,13 @@ button.sqc:hover i{color:var(--actink)}
 .pn .otags{margin-top:0;flex-basis:100%}
 .pn .nm{font-weight:800;font-size:inherit;background:none;border:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);text-decoration:underline dotted 1px;text-underline-offset:3px}
 .pn .nm:hover{text-decoration-style:solid}
+.ut .unm{font-weight:800;font-size:inherit;background:none;border:none;padding:0;cursor:pointer;text-align:left;color:var(--ink);text-decoration:underline dotted 1px;text-underline-offset:3px}
+.ut .unm:hover{text-decoration-style:solid}
+.lt .sorth{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.lt .sorth:hover,.lt .sorth.on{color:var(--ink)}
+.lt .sorth:focus-visible{outline:2px solid var(--accent,#1F4FD8);outline-offset:2px}
+.lt .sarr{font-size:9px;opacity:.45}
+.lt .sorth.on .sarr{opacity:1}
 .pvpop{position:fixed;z-index:55;background:#FFFFFF;padding:8px;border:1px solid var(--rule);box-shadow:0 10px 32px rgba(0,0,0,0.28);pointer-events:none;overflow:hidden}
 .pvpop[hidden]{display:none}
 .pvfit{transform-origin:0 0}
@@ -1086,6 +1093,7 @@ let store, work, ui = { sec: 'fore', libQ: '', libFac: '', libGroup: '', fleet: 
 const UIKEY = 'bfc-shipyard-ui-v1';
 const prefs = (() => { try { const p = JSON.parse(localStorage.getItem(UIKEY)); return p && typeof p === 'object' ? p : {}; } catch (e) { return {}; } })();
 prefs.libOpen = Array.isArray(prefs.libOpen) ? prefs.libOpen : []; prefs.pickOpen = Array.isArray(prefs.pickOpen) ? prefs.pickOpen : [];
+if (!prefs.libSort || typeof prefs.libSort !== 'object') prefs.libSort = { k: 'name', dir: 1 };
 const savePrefs = () => { try { localStorage.setItem(UIKEY, JSON.stringify(prefs)); } catch (e) { } };
 const togglePref = (list, key) => { const a = prefs[list], i = a.indexOf(key); if (i >= 0) a.splice(i, 1); else a.push(key); savePrefs(); };
 const clampI = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v || 0)));
@@ -1198,9 +1206,10 @@ function sqGrid(d, opts = {}) {
   return `<span class="sqg" role="${opts.add ? 'group' : 'list'}" aria-label="Squadron points for 2 to 6 ships">${cells.join('')}</span>`;
 }
 /* Designs grouped by faction pack, the way the Library shows them: linked packs by their source, own designs by faction. */
-function packGroups(designs) {
+const byName = (a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' });
+function packGroups(designs, cmp = byName) {
   const groups = new Map();
-  for (const d of designs.slice().sort((a, b) => a.mass - b.mass)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
+  for (const d of designs.slice().sort(cmp)) { const g = d.link ? 'L|' + d.link.key : 'F|' + (d.faction || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); }
   const name = (g, ds) => g.startsWith('L|') ? ds[0].link.name : (g.slice(2) || 'No faction');
   return [...groups.entries()].map(([key, ds]) => ({ key, ds, linked: key.startsWith('L|'), name: name(key, ds) }))
     .sort((a, b) => (a.name === 'No faction') - (b.name === 'No faction') || a.name.localeCompare(b.name) || (a.key < b.key ? 1 : -1));
@@ -1490,6 +1499,26 @@ function newDesignDialog() {
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's' && route() === 'shipyard') { e.preventDefault(); saveWork(false); } });
 
 /* ================================================================ LIBRARY */
+/* Library column sorting. Ties fall back to the design name. Class sorts by hull size bracket, then name. */
+let _rank = null;
+const classRank = () => { if (!_rank) { _rank = new Map(); for (let m = 1; m <= 1000; m++) { const c = B.classOf(m); if (c && !_rank.has(c.name)) _rank.set(c.name, _rank.size); } } return _rank; };
+const LIBSORT = {
+  name: { label: 'Design', v: () => 0 },
+  cls: { label: 'Class', v: d => { const r = B.analyse(d, d.squad); return (r.platform ? 1000 : 0) + (classRank().get(r.cls.name) ?? 500); } },
+  mass: { label: 'Mass', v: d => d.mass },
+  pts: { label: 'Points', v: d => B.analyse(d, d.squad).pts },
+  str: { label: 'Str', v: d => { const r = B.analyse(d, d.squad); return r.sectioned ? r.S : r.hulls[0].S; } },
+  df: { label: 'DF', v: d => { const r = B.analyse(d, d.squad); return r.sectioned ? -1 : r.hulls[0].A + r.hulls[0].Sh; } },
+  eng: { label: 'Eng', v: d => B.analyse(d, d.squad).E },
+};
+function libCmp() {
+  const { k, dir } = prefs.libSort, S = LIBSORT[k] || LIBSORT.name, cache = new Map(), v = d => { if (!cache.has(d)) cache.set(d, S.v(d)); return cache.get(d); };
+  return (a, b) => k === 'name' || !LIBSORT[k] ? dir * byName(a, b) : dir * (v(a) - v(b)) || byName(a, b);
+}
+function sortTh(k, cls = '') {
+  const on = prefs.libSort.k === k, dir = prefs.libSort.dir;
+  return `<th class="${cls}"${on ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="sorth${on ? ' on' : ''}" data-l="sort" data-k="${k}" title="Sort by ${LIBSORT[k].label.toLowerCase()}">${LIBSORT[k].label}<span class="sarr" aria-hidden="true">${on ? (dir > 0 ? '▲' : '▼') : '↕'}</span></button></th>`;
+}
 function renderLib() {
   const q = ui.libQ.toLowerCase(), facs = factions();
   const list = store.designs.filter(d => (!ui.libFac || d.faction === ui.libFac) && (!ui.libGroup || (d.platform ? 'Platform' : B.classOf(d.mass).group) === ui.libGroup) && (!q || (d.name + ' ' + d.type + ' ' + d.faction).toLowerCase().includes(q)));
@@ -1497,11 +1526,12 @@ function renderLib() {
   ${cloudLibBar()}<div class="lbar"><div class="grow"><label class="lab" for="lq">Search</label><input id="lq" type="text" value="${esc(ui.libQ)}" placeholder="Name, type or faction"></div>
    <div><label class="lab" for="lf">Faction pack</label><br><select id="lf"><option value="">All packs</option>${facs.map(f => `<option${f === ui.libFac ? ' selected' : ''}>${esc(f)}</option>`).join('')}${store.designs.some(d => !d.faction) ? `<option value="__none"${ui.libFac === '__none' ? ' selected' : ''}>No faction</option>` : ''}</select></div>
    <div class="row" style="align-self:flex-end;gap:6px"><button class="btn sm" data-l="openall">Open all packs</button><button class="btn sm" data-l="closeall">Close all</button></div>
+   <div><label class="lab" for="ls">Sort by</label><br><select id="ls">${Object.entries(LIBSORT).flatMap(([k, S]) => [1, -1].map(dir => `<option value="${k}|${dir}"${prefs.libSort.k === k && prefs.libSort.dir === dir ? ' selected' : ''}>${S.label === 'Design' ? 'Name' : S.label === 'Str' ? 'Structure' : S.label === 'Eng' ? 'Engine' : S.label === 'DF' ? 'Defence' : S.label}, ${k === 'name' ? (dir > 0 ? 'A to Z' : 'Z to A') : k === 'cls' ? (dir > 0 ? 'smallest first' : 'largest first') : (dir > 0 ? 'low to high' : 'high to low')}</option>`)).join('')}</select></div>
    <div><label class="lab" for="lg">Size</label><br><select id="lg"><option value="">All sizes</option>${['Escort', 'Cruiser', 'Capital', 'Titan', 'Platform'].map(g => `<option${g === ui.libGroup ? ' selected' : ''}>${g}</option>`).join('')}</select></div></div>`;
   const filtered = ui.libFac === '__none' ? store.designs.filter(d => !d.faction) : list;
   if (!filtered.length) o += `<div class="empty">${store.designs.length ? 'No designs match these filters.' : 'Your library is empty. <a href="#browse">Browse the official Faction Packs</a> to import the Meridian Directorate, the Kestrel Free Systems and their sample fleets, or start a new design of your own.'}</div>`;
   const forced = !!(q || ui.libFac);
-  for (const g of packGroups(filtered)) {
+  for (const g of packGroups(filtered, libCmp())) {
     const { key, ds, linked } = g, f = linked ? '' : key.slice(2);
     const open = forced || prefs.libOpen.includes(key);
     const nOpt = ds.filter(d => B.optionalRules(d).length).length;
@@ -1509,7 +1539,7 @@ function renderLib() {
     o += `<section class="pack${linked ? ' linked' : ''}${open ? ' open' : ''}"><div class="packhd"><h2><button type="button" class="pk" data-l="pk" data-pk="${esc(key)}" aria-expanded="${open}"${forced ? ' aria-disabled="true" title="Clear the search or pack filter to close packs"' : ''}><span class="chev" aria-hidden="true"></span>${esc(g.name)}</button></h2>
       <span class="muted">${ds.length} design${ds.length === 1 ? '' : 's'}${nOpt ? ` · ${nOpt} use${nOpt === 1 ? 's' : ''} optional rules` : ''}</span><div class="acts">${acts}</div></div>`;
     if (!open) { o += '</section>'; continue; }
-    o += `<table class="lt"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th class="r hm">Str</th><th class="r hm">DF</th><th class="r hm">Eng</th><th class="r">Actions</th></tr></thead><tbody>`;
+    o += `<table class="lt"><thead><tr>${sortTh('name')}${sortTh('cls')}${sortTh('mass', 'r')}${sortTh('pts', 'r')}${sortTh('str', 'r hm')}${sortTh('df', 'r hm')}${sortTh('eng', 'r hm')}<th class="r">Actions</th></tr></thead><tbody>`;
     for (const d of ds) {
       const r = B.analyse(d, d.squad), h = r.hulls[0];
       const pts = r.escort ? sqGrid(d, { sel: d.squad }) : `<b>${r.pts}</b>`;
@@ -1525,12 +1555,14 @@ function renderLib() {
   $('#lq').addEventListener('input', e => { ui.libQ = e.target.value; const pos = e.target.selectionStart; renderLib(); const i = $('#lq'); i.focus(); i.setSelectionRange(pos, pos); });
   $('#lf').addEventListener('change', e => { ui.libFac = e.target.value; renderLib(); });
   $('#lg').addEventListener('change', e => { ui.libGroup = e.target.value; renderLib(); });
+  $('#ls').addEventListener('change', e => { const [k, dir] = e.target.value.split('|'); prefs.libSort = { k, dir: +dir }; savePrefs(); renderLib(); });
 }
 view.addEventListener('click', e => {
   if (route() !== 'library') return;
   const t = e.target.closest('[data-l]'); if (!t) return;
   const a = t.dataset.l, d = t.dataset.id ? byId(t.dataset.id) : null;
   if (a === 'pk') { if (t.getAttribute('aria-disabled') === 'true') return; const y = window.scrollY; togglePref('libOpen', t.dataset.pk); renderLib(); window.scrollTo(0, y); const b = $(`[data-pk="${CSS.escape(t.dataset.pk)}"]`); b && b.focus(); return; }
+  if (a === 'sort') { const k = t.dataset.k, y = window.scrollY; prefs.libSort = { k, dir: prefs.libSort.k === k ? -prefs.libSort.dir : 1 }; savePrefs(); renderLib(); window.scrollTo(0, y); const b = $(`.pack.open [data-l="sort"][data-k="${k}"]`); b && b.focus(); return; }
   if (a === 'openall' || a === 'closeall') { prefs.libOpen = a === 'openall' ? packGroups(store.designs).map(g => g.key) : []; savePrefs(); renderLib(); return; }
   if (a === 'edit' && d && d.link) { toast('Linked ships update from their pack. Clone one to make your own version.'); return; }
   if (a === 'edit') { const go = () => openDesign(d); if (work.dirty && work.src !== d.id) confirmBox('Discard changes?', `${esc(work.d.name)} in the Shipyard has unsaved changes.`, 'Discard and open', go); else if (work.src === d.id) nav('shipyard'); else go(); }
@@ -1610,9 +1642,10 @@ function pvHide() { clearTimeout(pv.timer); pv.key = ''; pv.row = null; if (pv.e
 function pvReset() { pvHide(); pv.quiet = true; }
 function pvShow(row, n) {
   const d = byId(row.dataset.pv); if (!d) return pvHide();
+  const o = row.tagName === 'TR' ? { n, pts: +row.dataset.pts || undefined, copy: row.dataset.copy || '' } : { n };
   if (!pv.el) { pv.el = document.createElement('div'); pv.el.className = 'pvpop'; pv.el.setAttribute('aria-hidden', 'true'); pv.el.hidden = true; document.body.appendChild(pv.el); }
-  const key = d.id + '|' + (n || '');
-  if (key !== pv.key) { pv.key = key; pv.el.innerHTML = `<div class="pvfit">${SSD.card(d, { n })}</div>`; }
+  const key = d.id + '|' + (o.pts || '') + (o.copy || '') + '|' + (n || '');
+  if (key !== pv.key) { pv.key = key; pv.el.innerHTML = `<div class="pvfit">${SSD.card(d, o)}</div>`; }
   pv.row = row; pv.el.hidden = false; pvPlace();
 }
 function pvPlace() {
@@ -1635,8 +1668,9 @@ function pvPlace() {
   el.style.width = w + 'px'; el.style.left = Math.max(m, Math.min(vw - m - w, left)) + 'px'; el.style.top = Math.max(m, top) + 'px';
 }
 function pvTarget(t) {
-  const row = t.closest && t.closest('.picker .prow[data-pv]'); if (!row) return null;
+  const row = t.closest && t.closest('.picker .prow[data-pv], .ut tr[data-pv]'); if (!row) return null;
   const d = byId(row.dataset.pv); if (!d) return null;
+  if (row.tagName === 'TR') return t.closest('td') === row.cells[0] ? { row, n: +row.dataset.n || undefined } : null;
   const c = t.closest('[data-n]');
   return { row, n: c ? +c.dataset.n : B.analyse(d, d.squad).escort ? d.squad : undefined };
 }
@@ -1658,8 +1692,8 @@ view.addEventListener('focusout', e => { if (!e.relatedTarget || !pvTarget(e.rel
 window.addEventListener('scroll', () => { if (pv.el && !pv.el.hidden) pvPlace(); }, { passive: true });
 window.addEventListener('resize', pvHide);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') pvHide(); });
-function showDisplay(d, n) {
-  modal(d.name, `<div class="paper"><div class="paperfit">${SSD.card(d, { n })}</div></div>`, [{ label: 'Close' }, { label: 'Print', cls: 'pri', fn: () => printDesigns([{ d, n }], d.name) }], true);
+function showDisplay(d, n, extra = {}) {
+  modal(d.name, `<div class="paper"><div class="paperfit">${SSD.card(d, { n, ...extra })}</div></div>`, [{ label: 'Close' }, { label: 'Print', cls: 'pri', fn: () => printDesigns([{ d, n }], d.name) }], true);
   fitPaper();
 }
 function renderFleets() {
@@ -1688,7 +1722,9 @@ function renderFleets() {
       const d = byId(u.design); if (!d) return;
       const r = B.analyse(d, u.n), p = unitPts(u);
       const opts = r.escort ? [2, 3, 4, 5, 6] : r.titan || r.platform ? [1] : [1, 2, 3, 4];
-      o += `<tr><td><b>${esc(d.name)}</b> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}</span>${optTags(d)}<span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
+      const q = d.platform ? 1 : (B.QUALITY[u.q || 'regular'] || B.QUALITY.regular)[1];
+      const pvp = r.escort ? p : Math.round(r.pts * q), pvc = !r.escort && (u.n || 1) > 1 ? `one of ${u.n} ships` : '';
+      o += `<tr data-pv="${esc(d.id)}" data-n="${r.escort ? u.n : ''}" data-pts="${pvp}" data-copy="${esc(pvc)}"><td><button type="button" class="nm unm" data-f="upv" data-i="${i}" title="Show the ship display">${esc(d.name)}</button> <span class="muted">${esc(d.type || r.cls.name)}, mass ${d.mass}</span>${optTags(d)}<span class="pct${p > cap40 ? ' over' : ''}"><span style="width:${Math.min(100, p / f.limit * 100)}%"></span></span></td>
         <td><select data-u="${i}" data-uk="n" aria-label="Ships in unit ${i + 1}">${opts.map(n => `<option value="${n}"${(u.n || 1) === n ? ' selected' : ''}>${r.escort ? `Squadron of ${n}` : n === 1 ? 'Single ship' : `Squadron of ${n}`}</option>`).join('')}</select></td>
         ${f.morale && r.platform ? '<td class="muted">Never tests</td>' : ''}${f.morale && !r.platform ? `<td><select data-u="${i}" data-uk="q" aria-label="Crew quality">${Object.entries(B.QUALITY).map(([k, q]) => `<option value="${k}"${(u.q || 'regular') === k ? ' selected' : ''}>${q[0]} (${q[2]}, x${q[1]})</option>`).join('')}</select></td>` : ''}
         <td class="r"><b>${p}</b></td><td class="r" style="white-space:nowrap"><button class="btn sm ghost" data-f="up" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>&uarr;</button><button class="btn sm ghost" data-f="down" data-i="${i}" aria-label="Move down"${i < f.units.length - 1 ? '' : ' disabled'}>&darr;</button><button class="btn sm ghost danger" data-f="rm" data-i="${i}" aria-label="Remove unit">&times;</button></td></tr>`;
@@ -1730,6 +1766,7 @@ view.addEventListener('click', e => {
   else if (a === 'pk') { if (t.getAttribute('aria-disabled') === 'true') return; const y = window.scrollY; togglePref('pickOpen', t.dataset.pk); renderFleets(); window.scrollTo(0, y); const b = $(`[data-f="pk"][data-pk="${CSS.escape(t.dataset.pk)}"]`); b && b.focus(); }
   else if (a === 'pkall' || a === 'pknone') { const y = window.scrollY; prefs.pickOpen = a === 'pkall' ? packGroups(store.designs).map(g => g.key) : []; savePrefs(); renderFleets(); window.scrollTo(0, y); }
   else if (a === 'pv') { const d = byId(t.dataset.id); if (d) { pvHide(); showDisplay(d, B.analyse(d, d.squad).escort ? d.squad : undefined); } }
+  else if (a === 'upv') { const u = f && f.units[i], d = u && byId(u.design); if (d) { pvHide(); const row = t.closest('tr'); showDisplay(d, +row.dataset.n || undefined, { pts: +row.dataset.pts || undefined, copy: row.dataset.copy || '' }); } }
   else if (a === 'addn' || a === 'addid') {
     const d = byId(t.dataset.id); if (!d || !f) return;
     const n = a === 'addn' ? Math.min(6, Math.max(2, +t.dataset.n || 2)) : 1;
