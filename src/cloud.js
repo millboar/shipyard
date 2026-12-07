@@ -198,7 +198,7 @@ async function loadBrowse() {
   b.err = ''; renderBrowse();
   let list = [], err = '';
   try {
-    let q = cloud.sb.from('public_packs').select('id,name,description,rules_version,published_at,updated_at,author,design_count').order('published_at', { ascending: false }).limit(60);
+    let q = cloud.sb.from('public_packs').select('id,name,description,rules_version,published_at,updated_at,author,design_count').order('name').limit(60);
     const term = b.q.replace(/[%_\\,()*]/g, ' ').trim();
     if (term) q = q.ilike('name', `%${term}%`);
     list = must(await q);
@@ -207,15 +207,17 @@ async function loadBrowse() {
   b.list = list; b.err = err;
   if (route() === 'browse') renderBrowse();
 }
-function packDesignsModal(title, byline, designs, onImport) {
+function packDesignsModal(title, byline, designs, onImport, description) {
   const ds = designs.map(d => normDesign(d));
-  const o = modal(title, `<p class="muted" style="margin:0">${byline} Points and displays are worked out by your Shipyard from each design.</p>
+  const o = modal(title, `${description ? `<p class="pdesc">${esc(description)}</p>` : ''}<p class="muted" style="margin:0">${byline} Points and displays are worked out by your Shipyard from each design.</p>
     <table class="t"><thead><tr><th>Design</th><th>Class</th><th class="r">Mass</th><th class="r">Points</th><th></th></tr></thead><tbody>${ds.map((d, i) => { const r = B.analyse(d, d.squad);
       return `<tr><td><b>${esc(d.name)}</b>${r.errors.length ? '<span class="tag bad">Illegal</span>' : ''}<div class="muted" style="font-size:12px">${esc(weaponSummary(d))}</div>${optTags(d)}</td><td>${esc(d.type || r.cls.name)}</td><td class="r">${d.mass}</td><td class="r pts-c">${r.escort ? sqGrid(d, { sel: d.squad }) : `<b>${r.pts}</b>`}</td><td class="r"><button class="btn sm" data-pv="${i}">Display</button></td></tr>`; }).join('')}</tbody></table><div id="pvbox"></div>`,
     [{ label: 'Close' }, { label: 'Import pack', cls: 'pri', fn: () => { onImport(); } }], true);
   o.addEventListener('click', ev => { const b = ev.target.closest('[data-pv]'); if (!b) return; const d = ds[+b.dataset.pv]; $('#pvbox', o).innerHTML = `<div class="paper"><div class="paperfit">${SSD.card(d, { n: d.squad })}</div></div>`; fitPaper(); $('#pvbox', o).scrollIntoView({ block: 'nearest' }); });
 }
-function officialPacks() { return (typeof BFC_OFFICIAL !== 'undefined' ? BFC_OFFICIAL : []); }
+/* Official packs in alphabetical order. Browse buttons refer to packs by their place in this list. */
+let _offi = null;
+function officialPacks() { if (!_offi) _offi = (typeof BFC_OFFICIAL !== 'undefined' ? BFC_OFFICIAL : []).slice().sort((a, b) => a.name.localeCompare(b.name)); return _offi; }
 function renderBrowse() {
   const b = cloud.browse, offi = officialPacks();
 
@@ -245,7 +247,7 @@ view.addEventListener('click', e => {
   const p = officialPacks()[+t.dataset.i]; if (!p) return;
   if (t.dataset.of === 'sync') { checkLinkedUpdates({ loud: true, force: true }); return; }
   const imp = () => linkImport(officialMeta(p), p.designs, p.fleets);
-  if (t.dataset.of === 'view') packDesignsModal(p.name, 'Official Faction Pack.', p.designs, imp); else imp();
+  if (t.dataset.of === 'view') packDesignsModal(p.name, 'Official Faction Pack.', p.designs, imp, p.description); else imp();
 });
 async function fetchPackDesigns(id) {
   return must(await cloud.sb.from('designs').select('id,name,ship_class,mass,points,data').eq('pack_id', id).order('mass'));
@@ -256,7 +258,7 @@ view.addEventListener('click', e => {
   const p = (cloud.browse.list || []).find(x => x.id === t.dataset.id); if (!p) return;
   if (t.dataset.bw === 'view') work_('Loading designs...', async () => {
     const rows = await fetchPackDesigns(p.id);
-    packDesignsModal(p.name, `by ${esc(p.author)}.`, rows.map(r => r.data), () => importPublic(p, rows));
+    packDesignsModal(p.name, `by ${esc(p.author)}.`, rows.map(r => r.data), () => importPublic(p, rows), p.description);
   });
   else if (t.dataset.bw === 'imp') work_('Loading designs...', async () => { importPublic(p, await fetchPackDesigns(p.id)); });
   else if (t.dataset.bw === 'rep') {
