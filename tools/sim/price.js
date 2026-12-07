@@ -4,6 +4,7 @@
      node tools/sim/price.js systems [games]      points each system is worth, against what it costs
      node tools/sim/price.js craft [games]        value of each flight role, against fighters
      node tools/sim/price.js fleets [games]       how the official sample fleets do against each other
+     node tools/sim/price.js attributes [games]   VP per point for firepower, structure, armour, shields, engine, PD
    Method: every test fleet plays the four official 150-point sample fleets as a gauntlet, with the same
    dice for every variant (common random numbers). The VP it gains or loses against its baseline is turned
    into points on that fleet's own curve: the same fleet with all its guns scaled from 70% to 130% AF. */
@@ -156,4 +157,30 @@ function craft() {
   }
 }
 
-({ weapons, systems, craft, fleets })[process.argv[2] || 'fleets']();
+
+// What a point buys when it goes into each part of a ship: every ship in a sample fleet gets a little more or
+// a little less of one thing, and the VP change is divided by the points change. If the points formula is
+// right, every row costs the same VP per point.
+function editHulls(fleet, fn) {
+  return fleet.map(e => { const d = clone(e.design); if (!d.sectioned) fn(d.hull, d); return { design: d, n: e.n }; });
+}
+function attributes() {
+  const tests = [
+    ['Firepower (all direct-fire AF x0.85 / x1.15)', f => scaleAF(f, 0.85), f => scaleAF(f, 1.15)],
+    ['Structure (x0.85 / x1.15)', f => editHulls(f, h => { h.S = Math.max(1, Math.round(h.S * 0.85)); }), f => editHulls(f, h => { h.S = Math.round(h.S * 1.15); })],
+    ['Armour (-1 / +1)', f => editHulls(f, h => { h.A = Math.max(1, h.A - 1); }), f => editHulls(f, h => { h.A += 1; })],
+    ['Shields (-1 / +1, max 3)', f => editHulls(f, h => { h.Sh = Math.max(0, h.Sh - 1); }), f => editHulls(f, h => { h.Sh = Math.min(3, h.Sh + 1); })],
+    ['Engine (-1 / +1)', f => editHulls(f, (h, d) => { if (!d.platform) h.E = Math.max(1, h.E - 1); }), f => editHulls(f, (h, d) => { if (!d.platform) h.E += 1; })],
+    ['Point defence (x0.5 / x1.5)', f => editHulls(f, h => { h.pd = Math.floor(h.pd * 0.5); }), f => editHulls(f, h => { h.pd = Math.round(h.pd * 1.5); })],
+  ];
+  const only = process.argv[4] ? process.argv[4].split(',').map(Number) : null;
+  console.log('VP per point when points go into one thing (higher = better value for the points). Per fleet: ' + names.join(', '));
+  tests.forEach(([label, lo, hi], k) => {
+    if (only && !only.includes(k)) return;
+    const per = gauntlet.map(f => { const a = lo(f), b = hi(f); const dp = raw(b) - raw(a); return dp > 0.5 ? (margin(b) - margin(a)) / dp : NaN; });
+    const ok = per.filter(x => !isNaN(x)), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+    console.log(label.padEnd(46), avg.toFixed(2).padStart(6), '  (' + per.map(x => isNaN(x) ? 'n/a' : x.toFixed(2)).join(', ') + ')');
+  });
+}
+
+({ weapons, systems, craft, fleets, attributes })[process.argv[2] || 'fleets']();

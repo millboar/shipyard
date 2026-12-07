@@ -13,6 +13,7 @@ node tools/sim/price.js fleets 300       # the official sample fleets against ea
 node tools/sim/price.js weapons 150      # value per AF each weapon type earns, beams = 1.0
 node tools/sim/price.js systems 150      # points each system earns against what it costs
 node tools/sim/price.js craft 150        # points each flight role earns against fighters
+node tools/sim/price.js attributes 120   # VP per point spent on firepower, structure, armour, shields, engine, PD
 node tools/sim/price.js weapons 150 ion,kinetic   # only some weapon types
 ```
 
@@ -42,6 +43,9 @@ const r = sim.play(fleetA, fleetB);   // fleets are [{ design, n }], designs as 
 - **Systems.** The system is added to every ship that may carry it, paying for its mass with AF from the
   biggest gun. Points earned are compared with points paid.
 - **Craft.** Every flight on the sample carriers is swapped to one role and compared with fighters.
+- **Attributes.** Every ship gets a little less and a little more of one thing (firepower, structure, armour,
+  shields, engine, point defence). VP change divided by points change should be the same for every row if
+  the points formula is right.
 
 ## What it models
 
