@@ -17,9 +17,9 @@ Object.assign(sq, {Ssith:[5,8,10,13,15],Zhaal:[7,10,13,16,18],Ishkai:[10,14,19,2
 /* Thalassan Communion roster (official pack version 1). */
 Object.assign(book, {Ommuthal:71,Oruthassa:52,Thalassine:50,Ommarel:38,Thalvoren:30,Nylthassa:26,Ommelune:31,Oruthal:32,Orumaren:27,Esqualis:22,Calameth:17,Oruvel:19,Phareth:20,Quellis:22,Thuvalle:16,Maelith:19,Maressa:12,Nylvane:11,Oruen:13,Sylphae:20,Velumae:16,Lissameth:13});
 Object.assign(sq, {Iselle:[24,35,46,57,68],Korral:[17,26,34,41,48],Pharu:[16,23,31,38,45],Saelun:[17,25,32,40,47],Nylmaren:[13,19,25,31,36],Lissa:[17,26,34,42,50],Ormae:[11,17,22,27,32],Vaela:[13,18,24,30,35],Nylsa:[10,15,19,23,28],Seluun:[10,15,19,24,28],Ilsi:[7,11,14,17,20],Kesso:[7,10,14,17,20]});
-/* Vantage Consortium roster (official pack version 1). */
-Object.assign(book, {Auditor:12,Underwriter:16,Lobbyist:19,Subsidiary:14,Shell:11,Supervisor:13,Vendor:18,Tariff:15,Foreclosure:24,Leverage:23,Franchise:20,Director:18,Takeover:22,Venture:28,Conglomerate:33,Boardroom:23,Offshore:27,Executive:30,Chairman:38,Multinational:56,Monopoly:54,"Chief Executive":75});
-Object.assign(sq, {Temp:[8,12,15,19,22],Intern:[7,10,13,16,19],Associate:[11,16,21,26,31],Insider:[11,16,21,26,31],Concierge:[15,22,29,36,43],Foreman:[14,20,26,33,38],Collector:[16,24,32,39,47],Proxy:[15,21,28,35,41],Manager:[18,26,35,43,51],Externality:[16,24,32,39,46],Enforcer:[19,27,36,44,52],Prospector:[24,35,46,57,68]});
+/* Vantage Consortium roster (official pack version 2: Advanced tech on Proxy, Shell, Offshore, Lobbyist, Boardroom). */
+Object.assign(book, {Auditor:12,Underwriter:16,Lobbyist:24,Subsidiary:14,Shell:16,Supervisor:13,Vendor:18,Tariff:15,Foreclosure:24,Leverage:23,Franchise:20,Director:18,Takeover:22,Venture:28,Conglomerate:33,Boardroom:30,Offshore:35,Executive:30,Chairman:38,Multinational:56,Monopoly:54,"Chief Executive":75});
+Object.assign(sq, {Temp:[8,12,15,19,22],Intern:[7,10,13,16,19],Associate:[11,16,21,26,31],Insider:[11,16,21,26,31],Concierge:[15,22,29,36,43],Foreman:[14,20,26,33,38],Collector:[16,24,32,39,47],Proxy:[21,31,40,50,58],Manager:[18,26,35,43,51],Externality:[16,24,32,39,46],Enforcer:[19,27,36,44,52],Prospector:[24,35,46,57,68]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {

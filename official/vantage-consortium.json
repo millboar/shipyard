@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "vantage-consortium",
- "pack_version": 1,
- "changelog": "First release: 34 classes from the Temp torpedo boat to the Chief Executive titan, with a 150-point sample fleet.",
+ "pack_version": 2,
+ "changelog": "Rules v1.6 tech levels: Advanced (+1) tech on the Proxy, Shell, Offshore, Lobbyist and Boardroom, with the mass saved put into structure, guns and point defence (Proxy squadrons 21/31/40, Shell 16, Offshore 35, Lobbyist 24, Boardroom 30). Sample fleet unchanged.",
  "order": 12,
  "name": "Vantage Consortium",
  "rules_version": "1.6",
@@ -480,18 +480,18 @@
    "type": "Stealth battleship",
    "mass": 60,
    "hull": {
-    "S": 12,
+    "S": 14,
     "A": 5,
     "prow": false,
     "Sh": 2,
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 7,
     "weapons": [
      {
       "type": "lance",
-      "af": 12,
+      "af": 14,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -525,8 +525,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Stealth battleship. \"Beyond jurisdiction.\" A full battleship that starts the game running dark, with a lance battery and nuclear missiles."
+   "tech": 1,
+   "notes": "Stealth battleship. \"Beyond jurisdiction.\" A full battleship that starts the game running dark, with a lance battery and nuclear missiles. Advanced (+1) tech: more structure, a heavier lance battery and more point defence."
   },
   {
    "id": "official-boardroom",
@@ -535,18 +535,18 @@
    "type": "Command ship",
    "mass": 60,
    "hull": {
-    "S": 11,
+    "S": 13,
     "A": 6,
     "prow": false,
     "Sh": 2,
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 6,
+    "pd": 7,
     "weapons": [
      {
       "type": "beam",
-      "af": 4,
+      "af": 6,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -567,8 +567,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Command ship. \"The board meets.\" A command bridge and fire-direction centre for the CEO Lord aboard, and escape pods, because the board always has a way out."
+   "tech": 1,
+   "notes": "Command ship. \"The board meets.\" A command bridge and fire-direction centre for the CEO Lord aboard, and escape pods, because the board always has a way out. Advanced (+1) tech: the board flies the best the research divisions can build."
   },
   {
    "id": "official-conglomerate",
@@ -1100,18 +1100,18 @@
    "type": "Stealth cruiser",
    "mass": 26,
    "hull": {
-    "S": 6,
+    "S": 7,
     "A": 5,
     "prow": false,
     "Sh": 1,
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 0,
+    "pd": 2,
     "weapons": [
      {
       "type": "lance",
-      "af": 5,
+      "af": 7,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1137,8 +1137,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Stealth cruiser. \"Shell company.\" No registry, no owner, no record of the engagement."
+   "tech": 1,
+   "notes": "Stealth cruiser. \"Shell company.\" No registry, no owner, no record of the engagement. Advanced (+1) tech: more structure and a heavier lance in the same hull."
   },
   {
    "id": "official-subsidiary",
@@ -1192,7 +1192,7 @@
    "type": "Electronic warfare cruiser",
    "mass": 26,
    "hull": {
-    "S": 5,
+    "S": 6,
     "A": 4,
     "prow": false,
     "Sh": 1,
@@ -1203,7 +1203,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 1,
+      "af": 2,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -1229,8 +1229,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Electronic warfare cruiser. \"Influence.\" A stealth field projector, enhanced sensors and an EW flight make the enemy see what the Consortium wants seen."
+   "tech": 1,
+   "notes": "Electronic warfare cruiser. \"Influence.\" A stealth field projector, enhanced sensors and an EW flight make the enemy see what the Consortium wants seen. Advanced (+1) tech: the Consortium's best electronics, with more structure and a heavier radial battery."
   },
   {
    "id": "official-underwriter",
@@ -1522,11 +1522,11 @@
     "E": 5,
     "fcx": 0,
     "agile": false,
-    "pd": 0,
+    "pd": 2,
     "weapons": [
      {
       "type": "lance",
-      "af": 4,
+      "af": 6,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1542,8 +1542,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Stealth destroyer. \"Acting on our behalf.\" Flies a subsidiary's colours, when it flies any at all.",
+   "tech": 1,
+   "notes": "Stealth destroyer. \"Acting on our behalf.\" Flies a subsidiary's colours, when it flies any at all. Advanced (+1) tech: a lighter drive and armour carry a heavier lance and point defence.",
    "squad": 2
   },
   {
