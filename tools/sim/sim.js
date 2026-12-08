@@ -173,7 +173,10 @@ function attack(u, attacker, fp, kind, game, opts = {}) {
     hullTot += hb;
     if (opts.salvoAF) break;
   }
-  if (kind === 'ion' && hullTot) u.stun += hullTot;
+  if (kind === 'ion' && hullTot) {   // ion markers, optionally capped per target per turn (opts.ionCap or ION_CAP)
+    const before = u.stun; u.stun = Math.min(game.ionCap, u.stun + hullTot);
+    game.stats.ionPlaced += u.stun - before; game.stats.ionWasted += hullTot - (u.stun - before);
+  }
   return hullTot;
 }
 
@@ -500,6 +503,7 @@ function endPhase(game) {
       for (const g of s.groups) if (g.cd > 0) g.cd--;
       s.pdUsed = false;
     }
+    if (u.stun) { const h = game.stats.stunHist || (game.stats.stunHist = {}); h[u.stun] = (h[u.stun] || 0) + 1; game.stats.stunBoxes = (game.stats.stunBoxes || 0) + u.sections.reduce((a, s) => a + s.S, 0); }
     u.attacks = 0; u.stun = 0; u.fired = false; u.decoyUsed = false;
   }
   for (const u of game.units) if (alive(u) && u.sys.tender) {
@@ -542,7 +546,8 @@ function vpOf(u) {
 // ---------- a game ----------
 const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1 };
 function play(fleetA, fleetB, opts = {}) {
-  const game = { turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0 }, limit: opts.limit || 150 };
+  const game = { turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 150,
+    ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : Infinity) };
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
     us.forEach((u, i) => {
@@ -586,7 +591,7 @@ function play(fleetA, fleetB, opts = {}) {
   const share = Math.floor(game.limit * 0.1 + 0.5);
   if (held[0] > held[1]) vp[0] += share; else if (held[1] > held[0]) vp[1] += share;
   const margin = Math.floor(game.limit * 0.1 + 0.5);
-  return { vp, result: vp[0] - vp[1] >= margin ? 0 : vp[1] - vp[0] >= margin ? 1 : -1, turns: game.turn - 1, attacks: game.stats.attacks };
+  return { vp, result: vp[0] - vp[1] >= margin ? 0 : vp[1] - vp[0] >= margin ? 1 : -1, turns: game.turn - 1, attacks: game.stats.attacks, stats: game.stats };
 }
 
 // ---------- loading fleets ----------
