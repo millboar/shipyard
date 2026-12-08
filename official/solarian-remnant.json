@@ -1,0 +1,1735 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "id": "solarian-remnant",
+ "pack_version": 1,
+ "changelog": "First release: 34 classes from the Page torpedo boat to the Emperor titan, with a 150-point sample fleet.",
+ "order": 13,
+ "name": "Solarian Remnant",
+ "rules_version": "1.6",
+ "description": "The Old Banners Shall Rise Again. The Remnant claims unbroken descent from one of the great human powers that colonised Triangulum, and its fleet is built around ivory-armoured capital ships that are centuries old and kept at the height of readiness. Every hull carries the axial lance: spinal lances on the escorts and cruisers, a charged spinal lance and a second axial lance on the battle line. Laminated prows give the cruisers and capitals armour 7 from the front, so the line closes head on, and kinetic batteries in the belt recesses strip shields from anything that slips to the flanks. Escorts are few and well armoured, carriers fly lance gunships of the household guard, and the oldest ships (the Viceroy and the Archduke) still run on golden-age Advanced technology that no Remnant yard can build any more.",
+ "fleets": [
+  {
+   "id": "official-fleet-solarian",
+   "name": "Solarian Remnant, 150 points",
+   "player": "",
+   "limit": 150,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-duke",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-marquess",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-count",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-constable",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-viscount",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-champion",
+     "n": 2,
+     "q": "regular"
+    },
+    {
+     "design": "official-baron",
+     "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-knight",
+     "n": 2,
+     "q": "regular"
+    }
+   ]
+  }
+ ],
+ "designs": [
+  {
+   "id": "official-emperor",
+   "name": "Emperor",
+   "faction": "Solarian Remnant",
+   "type": "Titan",
+   "mass": 152,
+   "sectioned": true,
+   "tech": 0,
+   "notes": "Titan. \"The throne kept ready.\" A living monument to the golden age, rebuilt so many times that only its lance cores and throne room are original. Twin axial lances in the fore section, lance and kinetic broadsides, and a command bridge in the stern. The throne room has stood empty and ready since the Severance.",
+   "sections": {
+    "fore": {
+     "S": 11,
+     "A": 5,
+     "prow": true,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 15,
+       "spinal": "charged",
+       "arcs": []
+      },
+      {
+       "type": "lance",
+       "af": 6,
+       "spinal": "spinal",
+       "arcs": []
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "port": {
+     "S": 11,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 9,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 10,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "kinetic",
+       "af": 13,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "stbd": {
+     "S": 11,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 9,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 10,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "kinetic",
+       "af": 13,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {},
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "aft": {
+     "S": 5,
+     "A": 5,
+     "prow": false,
+     "Sh": 2,
+     "E": 2,
+     "fcx": 0,
+     "agile": false,
+     "pd": 2,
+     "weapons": [],
+     "craft": [],
+     "sys": {
+      "bridge": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    }
+   }
+  },
+  {
+   "id": "official-prince",
+   "name": "Prince",
+   "faction": "Solarian Remnant",
+   "type": "Superdreadnought",
+   "mass": 120,
+   "hull": {
+    "S": 22,
+    "A": 5,
+    "prow": true,
+    "Sh": 2,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 17,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 8,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "kinetic",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Superdreadnought. \"Heir to the throne.\" One of the oldest working warships in Triangulum, too vast to keep in original condition: its machinery has been replaced piece by piece in Remnant yards, but the lance cores and the crown are original. Twin axial lances (one charged), lance and kinetic broadsides and a command bridge."
+  },
+  {
+   "id": "official-host",
+   "name": "Host",
+   "faction": "Solarian Remnant",
+   "type": "Super carrier",
+   "mass": 116,
+   "hull": {
+    "S": 23,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Super carrier. \"The feudal host, summoned to war.\" Three lance gunships and four flights in framed hangar halls, with catapults and rearming decks."
+  },
+  {
+   "id": "official-archduke",
+   "name": "Archduke",
+   "faction": "Solarian Remnant",
+   "type": "Dreadnought",
+   "mass": 92,
+   "hull": {
+    "S": 21,
+    "A": 5,
+    "prow": true,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 14,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "kinetic",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "fdc": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Dreadnought. \"Of the blood imperial.\" A golden-age heirloom kept at the height of readiness. Advanced (+1) tech, twin axial lances (one charged), lance and kinetic broadsides and a fire-direction centre."
+  },
+  {
+   "id": "official-duke",
+   "name": "Duke",
+   "faction": "Solarian Remnant",
+   "type": "Battleship",
+   "mass": 70,
+   "hull": {
+    "S": 14,
+    "A": 5,
+    "prow": true,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "fdc": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Battleship. \"First among the peers.\" Broad shoulders and a ceremonial crown over twin axial lances (one charged), a kinetic belt and a fire-direction centre so the line forms on the Duke. Built in Remnant yards to golden-age patterns."
+  },
+  {
+   "id": "official-chivalry",
+   "name": "Chivalry",
+   "faction": "Solarian Remnant",
+   "type": "Fleet carrier",
+   "mass": 60,
+   "hull": {
+    "S": 11,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Fleet carrier. \"An order of knighthood.\" Two lance gunships, a fighter and a bomber flight behind framed hangar arches, with launch catapults."
+  },
+  {
+   "id": "official-eminence",
+   "name": "Eminence",
+   "faction": "Solarian Remnant",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "hull": {
+    "S": 13,
+    "A": 5,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 5,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth battleship. \"The grey eminence.\" A capital ship that officially does not exist, with a charged axial lance and running-dark systems."
+  },
+  {
+   "id": "official-viceroy",
+   "name": "Viceroy",
+   "faction": "Solarian Remnant",
+   "type": "Command ship",
+   "mass": 60,
+   "hull": {
+    "S": 13,
+    "A": 5,
+    "prow": true,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "fdc": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Command ship. \"Rules in the Emperor's name.\" A golden-age flagship. Advanced (+1) tech that no Remnant yard can build any more, a command bridge and a fire-direction centre under a stepped crown."
+  },
+  {
+   "id": "official-cavalcade",
+   "name": "Cavalcade",
+   "faction": "Solarian Remnant",
+   "type": "Strike carrier",
+   "mass": 50,
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Strike carrier. \"The knights ride out.\" Two lance gunships and a bomber flight, flung out through launch catapults in a formal charge."
+  },
+  {
+   "id": "official-marquess",
+   "name": "Marquess",
+   "faction": "Solarian Remnant",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "hull": {
+    "S": 10,
+    "A": 5,
+    "prow": true,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 9,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Battlecruiser. \"Warden of the marches.\" Slender beam, fewer terraces and a long charged lance spine, with engines to hunt along the claimed frontier."
+  },
+  {
+   "id": "official-constable",
+   "name": "Constable",
+   "faction": "Solarian Remnant",
+   "type": "Artillery ship",
+   "mass": 38,
+   "hull": {
+    "S": 9,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "siege",
+      "af": 8,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Artillery ship. \"Master of the ordnance.\" An axial siege cannon built to a golden-age pattern, laid along the spine beside a lance, for breaking fortresses and enforcing claims on worlds."
+  },
+  {
+   "id": "official-count",
+   "name": "Count",
+   "faction": "Solarian Remnant",
+   "type": "Heavy cruiser",
+   "mass": 38,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 8,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "beam",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy cruiser. \"Lord of a county.\" One major axial lance, a long kinetic belt and a stern beam: the backbone of the cruiser line."
+  },
+  {
+   "id": "official-household",
+   "name": "Household",
+   "faction": "Solarian Remnant",
+   "type": "Light carrier",
+   "mass": 38,
+   "hull": {
+    "S": 7,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Light carrier. \"A noble house and its knights.\" Broad shoulders with framed hangars for a lance gunship, a fighter and a bomber flight."
+  },
+  {
+   "id": "official-claimant",
+   "name": "Claimant",
+   "faction": "Solarian Remnant",
+   "type": "Assault ship",
+   "mass": 36,
+   "hull": {
+    "S": 8,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {},
+    "marines": 2,
+    "abl": 0,
+    "btorp": 2
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Assault ship. \"Pressing an ancient claim.\" Household troops, boarding torpedoes and assault boats retake stations and ships on worlds the Remnant still calls its own."
+  },
+  {
+   "id": "official-usher",
+   "name": "Usher",
+   "faction": "Solarian Remnant",
+   "type": "Interdictor",
+   "mass": 36,
+   "hull": {
+    "S": 7,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "interdictor": true,
+     "tractor": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Interdictor. \"Black Rod: the one who bars the door.\" An interdiction field and tractor beam: nothing leaves the Emperor's presence without permission."
+  },
+  {
+   "id": "official-almoner",
+   "name": "Almoner",
+   "faction": "Solarian Remnant",
+   "type": "Fleet tender",
+   "mass": 30,
+   "hull": {
+    "S": 5,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd",
+       "aft"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "tender": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Fleet tender. \"Giver of alms.\" Repair tender and two repair shuttles: centuries of meticulous maintenance are why the old ships still fly."
+  },
+  {
+   "id": "official-cabal",
+   "name": "Cabal",
+   "faction": "Solarian Remnant",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth cruiser. \"The faction behind the throne.\" Dark-running, with an axial lance and belt batteries for the work the court never acknowledges."
+  },
+  {
+   "id": "official-censor",
+   "name": "Censor",
+   "faction": "Solarian Remnant",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "sensors": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Electronic warfare cruiser. \"Guardian of what may be known.\" Enhanced and long-range sensors and two EW flights decide what the enemy is allowed to see."
+  },
+  {
+   "id": "official-paladin",
+   "name": "Paladin",
+   "faction": "Solarian Remnant",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort cruiser. \"Peer of the inner guard.\" An area shield projector and flak collars throw the guard's protection over the ships around it."
+  },
+  {
+   "id": "official-retinue",
+   "name": "Retinue",
+   "faction": "Solarian Remnant",
+   "type": "Escort carrier",
+   "mass": 26,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort carrier. \"A lord's sworn followers.\" Framed hangars, no exposed decks: a lance gunship of the household guard and a fighter flight."
+  },
+  {
+   "id": "official-viscount",
+   "name": "Viscount",
+   "faction": "Solarian Remnant",
+   "type": "Light cruiser",
+   "mass": 26,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Light cruiser. \"Deputy to the count.\" Balanced proportions, a modest fluted prow, an axial lance and a kinetic belt."
+  },
+  {
+   "id": "official-provost",
+   "name": "Provost",
+   "faction": "Solarian Remnant",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "hull": {
+    "S": 6,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Patrol cruiser. \"Keeper of the Emperor's peace.\" Long-range sensors and a laminated prow for long patrols of claimed space."
+  },
+  {
+   "id": "official-armiger",
+   "name": "Armiger",
+   "faction": "Solarian Remnant",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "missile",
+      "af": 5,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 2,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Missile destroyer. \"Entitled to bear arms.\" Missile cells behind the prow laminae give the squadrons reach beyond lance range.",
+   "squad": 2
+  },
+  {
+   "id": "official-baron",
+   "name": "Baron",
+   "faction": "Solarian Remnant",
+   "type": "Destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 5,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Destroyer. \"Holder of a fief.\" The workhorse of the Remnant's escort squadrons: axial lance, kinetic batteries in a long belt recess and point defence domes.",
+   "squad": 3
+  },
+  {
+   "id": "official-champion",
+   "name": "Champion",
+   "faction": "Solarian Remnant",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "hull": {
+    "S": 4,
+    "A": 5,
+    "prow": true,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy destroyer. \"The Emperor's Champion.\" A laminated prow and a charged axial lance: one great blow every other turn, struck head on.",
+   "squad": 2
+  },
+  {
+   "id": "official-pursuivant",
+   "name": "Pursuivant",
+   "faction": "Solarian Remnant",
+   "type": "Recon ship",
+   "mass": 16,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 1,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Recon ship. \"The herald's messenger.\" Long-range sensors and a recon flight read the field before the line commits.",
+   "squad": 2
+  },
+  {
+   "id": "official-confidant",
+   "name": "Confidant",
+   "faction": "Solarian Remnant",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth destroyer. \"Trusted with secrets.\" A running-dark hunter with an axial lance and belt batteries, sent ahead of the line to choose its targets.",
+   "squad": 2
+  },
+  {
+   "id": "official-banneret",
+   "name": "Banneret",
+   "faction": "Solarian Remnant",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "hull": {
+    "S": 4,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy frigate. \"A knight who leads under his own banner.\" Armour 5 and the heaviest axial lance an escort can carry.",
+   "squad": 3
+  },
+  {
+   "id": "official-equerry",
+   "name": "Equerry",
+   "faction": "Solarian Remnant",
+   "type": "Escort frigate",
+   "mass": 10,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 2,
+      "spinal": "none",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort frigate. \"Attendant to the great.\" Point defence and a flak battery in concentric collars, assigned to a capital ship as a personal guard.",
+   "squad": 3
+  },
+  {
+   "id": "official-yeoman",
+   "name": "Yeoman",
+   "faction": "Solarian Remnant",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Patrol frigate. \"Keeper of the old borders.\" Long-range sensors watch the frontiers the Remnant still claims, whoever lives there now.",
+   "squad": 2
+  },
+  {
+   "id": "official-courtier",
+   "name": "Courtier",
+   "faction": "Solarian Remnant",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth frigate. \"Always in the room.\" Muted ivory and a shrouded emitter. Courtiers listen at the edges of contested systems and strike from the dark.",
+   "squad": 3
+  },
+  {
+   "id": "official-knight",
+   "name": "Knight",
+   "faction": "Solarian Remnant",
+   "type": "Frigate",
+   "mass": 8,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "kinetic",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Frigate. \"Sworn to the banner.\" The standard Solarian escort: an axial lance and a small kinetic battery in the belt recess either side.",
+   "squad": 4
+  },
+  {
+   "id": "official-page",
+   "name": "Page",
+   "faction": "Solarian Remnant",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Torpedo boat. \"The errand-bearer.\" The youngest officers of a noble house learn their trade aboard a Page: a slim ivory dart with one torpedo tube under a gilded collar.",
+   "squad": 4
+  },
+  {
+   "id": "official-squire",
+   "name": "Squire",
+   "faction": "Solarian Remnant",
+   "type": "Corvette",
+   "mass": 6,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 2,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   },
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Corvette. \"Arms-bearer to a knight.\" The smallest hull with the Remnant's axial lance: one recessed emitter down the spine and a heavy engine collar.",
+   "squad": 4
+  }
+ ]
+}

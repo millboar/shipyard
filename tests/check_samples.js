@@ -20,6 +20,9 @@ Object.assign(sq, {Iselle:[24,35,46,57,68],Korral:[17,26,34,41,48],Pharu:[16,23,
 /* Vantage Consortium roster (official pack version 2: Advanced tech on Proxy, Shell, Offshore, Lobbyist, Boardroom). */
 Object.assign(book, {Auditor:12,Underwriter:16,Lobbyist:24,Subsidiary:14,Shell:16,Supervisor:13,Vendor:18,Tariff:15,Foreclosure:24,Leverage:23,Franchise:20,Director:18,Takeover:22,Venture:28,Conglomerate:33,Boardroom:30,Offshore:35,Executive:30,Chairman:38,Multinational:56,Monopoly:54,"Chief Executive":75});
 Object.assign(sq, {Temp:[8,12,15,19,22],Intern:[7,10,13,16,19],Associate:[11,16,21,26,31],Insider:[11,16,21,26,31],Concierge:[15,22,29,36,43],Foreman:[14,20,26,33,38],Collector:[16,24,32,39,47],Proxy:[21,31,40,50,58],Manager:[18,26,35,43,51],Externality:[16,24,32,39,46],Enforcer:[19,27,36,44,52],Prospector:[24,35,46,57,68]});
+/* Solarian Remnant roster (official pack version 1). */
+Object.assign(book, {"Emperor":76,"Prince":51,"Host":59,"Archduke":50,"Duke":30,"Chivalry":33,"Eminence":25,"Viceroy":35,"Cavalcade":28,"Marquess":20,"Constable":17,"Count":16,"Household":20,"Claimant":24,"Usher":16,"Almoner":19,"Cabal":11,"Censor":17,"Paladin":16,"Retinue":14,"Viscount":12,"Provost":13});
+Object.assign(sq, {"Armiger":[17,25,33,40,47],"Baron":[18,26,35,43,50],"Champion":[18,27,35,44,51],"Pursuivant":[24,36,46,58,69],"Confidant":[15,22,28,35,41],"Banneret":[14,20,26,33,39],"Equerry":[11,16,21,26,31],"Yeoman":[18,26,35,43,51],"Courtier":[10,15,20,24,29],"Knight":[11,16,20,25,30],"Page":[8,12,15,19,22],"Squire":[8,11,15,18,21]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {
