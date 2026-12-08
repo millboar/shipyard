@@ -359,11 +359,12 @@ button.sqc:hover i{color:var(--actink)}
 .sd-row.sd-top{align-items:flex-start;gap:16px}
 .sd-boxes{display:flex;flex-wrap:wrap;gap:4px}
 .sd-legend{margin-left:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.sd-cripkey{display:flex;align-items:center;gap:6px}
 .sd-leg{display:flex;align-items:center;gap:6px}
 .sd-ships{display:grid;grid-template-columns:auto auto;gap:6px 28px}
 .sd-ships.one{grid-template-columns:auto}
 .sd-shiprow{display:flex;align-items:center;gap:8px}
-.sd-fp{margin:8px 12px 0;text-align:right}
+.sd-fp{margin:8px 12px 0;display:flex;justify-content:space-between;align-items:center}
 .sd-tbl{margin:4px 12px 0;display:grid;align-items:center}
 .sd-tbl + .sd-tbl{margin-top:10px;padding-top:4px;border-top:1.5px dashed #9A9A9A}
 .sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
@@ -836,7 +837,8 @@ const SSD = (() => {
   const iconSvg = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block">${icon(k, s)}</svg>`;
   const abox = s => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5" stroke-dasharray="3 2"></rect><path d="M${s * 0.3} ${s * 0.7} L${s * 0.7} ${s * 0.3}" stroke="#9A9A9A" stroke-width="1"></path></svg>`;
   const ablRow = (n, size, labelMin) => n ? `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Ablative</span><div class="sd-boxes">${Array.from({ length: n }, () => abox(size)).join('')}</div><span class="sd-note" style="margin-left:auto">Mark first; no crew, no repair</span></div>` : '';
-  const CRIP = '#E6E6E6';   // shaded structure boxes: marking the first one cripples the ship (half its points in VP)
+  const CRIP = '#E6E6E6';
+  const cripKey = '<span class="sd-cripkey"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="10.5" height="10.5" fill="#E6E6E6" stroke="#111111" stroke-width="1.5"></rect></svg><span class="sd-l">Shaded structure: crippled</span></span>';   // shaded structure boxes: marking the first one cripples the ship (half its points in VP)
   const box = (s, ic, shade) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="${shade ? CRIP : '#FFFFFF'}" stroke="#111111" stroke-width="1.5"></rect>${ic ? icon(ic, s) : ''}</svg>`;
   const track = (S, AF) => { const o = []; for (let b = S; b >= 1; b--) o.push(Math.floor(AF * b / S)); return o; };
   const crits = () => '<div class="sd-crit">' + ['COMMAND', 'TARGETING', 'POWER', 'DRIVES', 'SHIELDS', 'FIRE'].map(c => `<span><span class="sd-cb"></span>${c}</span>`).join('') + '</div>';
@@ -854,10 +856,9 @@ const SSD = (() => {
     for (let i = 1; i <= S; i++) out += box(size, icons[i], crip && i >= from);
     return `<div class="sd-boxes">${out}</div>`;
   }
-  function legend(marines, size = 20, crip = true) {
+  function legend(marines, size = 20) {
     const item = (k, t) => `<span class="sd-leg">${iconSvg(k, size)}<span class="sd-l">${t}</span></span>`;
-    const cb = `<span class="sd-leg">${box(size, null, true)}<span class="sd-l">Crippled</span></span>`;
-    return `<div class="sd-legend">${item('crew', 'Crew team')}${marines ? item('marine', 'Marine team') : ''}${crip ? cb : ''}</div>`;
+    return `<div class="sd-legend">${item('crew', 'Crew team')}${marines ? item('marine', 'Marine team') : ''}</div>`;
   }
   const strip = cells => `<div class="sd-strip" style="grid-template-columns:${cells.map(([a]) => a.length > 16 ? '1.45fr' : '1fr').join(' ')}">${cells.map(([a, b]) => `<div class="sd-cell"><div class="sd-l">${a}</div><div class="sd-v">${b}</div></div>`).join('')}</div>`;
 
@@ -961,7 +962,7 @@ const SSD = (() => {
   ${strip(cells)}
   <div class="sd-row sd-top"><span class="sd-l" style="min-width:126px;padding-top:4px">Structure,<br>one row per ship</span><div class="sd-ships${S1 + (h.abl | 0) > 8 ? ' one' : ''}">${rows}</div>${legend(h.marines)}</div>
   ${extrasRows(h, d, 126)}
-  <div class="sd-l sd-fp">Shared firepower by boxes left</div>
+  <div class="sd-fp">${cripKey}<span class="sd-l">Shared firepower by boxes left</span></div>
   ${wgrid(S, weaponRows(h, n), 160)}
   <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:126px">Critical hits</span>${crits()}</div></div>`;
     }
@@ -974,7 +975,7 @@ const SSD = (() => {
   ${ablRow(h.abl, size, 100)}
   <div class="sd-row"><span class="sd-l" style="min-width:100px">Structure</span>${structBoxes(S, h.marines, size)}${legend(h.marines)}</div>
   ${extrasRows(h, d, 100)}
-  <div class="sd-l sd-fp">Firepower by boxes left</div>
+  <div class="sd-fp">${cripKey}<span class="sd-l">Firepower by boxes left</span></div>
   ${wgrid(S, weaponRows(h, 1), 170)}
   <div class="sd-row sd-critrow"><span class="sd-l" style="min-width:100px">Critical hits</span>${crits()}</div></div>`;
   }
@@ -999,7 +1000,7 @@ const SSD = (() => {
     }).join('');
     const anyMar = r.hulls.some(s => s.marines);
     return `<div class="sd-card sd-ti">${head(d.name || 'Unnamed', `${typeLabel(d, r)} · mass ${r.M} · 4 sections`, d.faction, pts)}
-  ${strip(cells)}<div class="sd-tileg">${legend(anyMar, 16, false)}</div>${secs}<div style="height:10px"></div></div>`;
+  ${strip(cells)}<div class="sd-tileg">${legend(anyMar, 16)}</div>${secs}<div style="height:10px"></div></div>`;
   }
 
   const CSS = `
@@ -1022,11 +1023,12 @@ const SSD = (() => {
 .sd-row.sd-top{align-items:flex-start;gap:16px}
 .sd-boxes{display:flex;flex-wrap:wrap;gap:4px}
 .sd-legend{margin-left:auto;display:flex;flex-direction:column;gap:4px;flex:none}
+.sd-cripkey{display:flex;align-items:center;gap:6px}
 .sd-leg{display:flex;align-items:center;gap:6px}
 .sd-ships{display:grid;grid-template-columns:auto auto;gap:6px 28px}
 .sd-ships.one{grid-template-columns:auto}
 .sd-shiprow{display:flex;align-items:center;gap:8px}
-.sd-fp{margin:8px 12px 0;text-align:right}
+.sd-fp{margin:8px 12px 0;display:flex;justify-content:space-between;align-items:center}
 .sd-tbl{margin:4px 12px 0;display:grid;align-items:center}
 .sd-tbl + .sd-tbl{margin-top:10px;padding-top:4px;border-top:1.5px dashed #9A9A9A}
 .sd-tbl > span{height:27px;display:flex;align-items:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #DDDDDD;min-width:0}
