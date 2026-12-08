@@ -8,7 +8,7 @@
  "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo) change 18 designs, including Talon 18, Harrier 13 and Swift squadrons. Sample fleet still 150 points: one squadron of 5 Corsairs instead of squadrons of 4 and 2.",
  "order": 2,
  "name": "Kestrel Free Systems",
- "rules_version": "1.5",
+ "rules_version": "1.6",
  "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles.",
  "designs": [
   {

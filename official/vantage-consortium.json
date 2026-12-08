@@ -8,7 +8,7 @@
  "changelog": "First release: 34 classes from the Temp torpedo boat to the Chief Executive titan, with a 150-point sample fleet.",
  "order": 12,
  "name": "Vantage Consortium",
- "rules_version": "1.5",
+ "rules_version": "1.6",
  "description": "Prosperity Without Borders. The Consortium is a corporate state run by a board of CEO Lords, and its fleets fight the way a company protects its assets. Capital ships carry armour 6 behind hardened shields, disc hulls turn radial beam turrets across three arcs, and charged spinal lances on the battle line and the Leverage artillery platform cut through armour at range. Extra fire control lets every officer from middle management up split fire, disruptors and boarding contractors take enemy ships intact for resale, and stealth hulls, field projectors and EW flights decide what the enemy sees. Nuclear missiles are an operating expense.",
  "fleets": [
   {

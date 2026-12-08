@@ -278,7 +278,7 @@ function renderYard() {
     <div class="blk"><h2>Hull mass<span class="lab" id="clsinfo">${esc(c.name)} · ${c.group} · base fire control ${c.fc}</span></h2><div class="in">
       ${stepper('mass', d.mass, 6, d.platform ? B.PLATFORM_MAX : 400, 'Mass', d.platform ? 'Small platform 6 to 16, medium to 38, large to 120. Fire control and systems follow the size' : 'Frigate 6 to 10, destroyer to 16, light cruiser to 26, heavy cruiser to 38, battlecruiser to 52, battleship to 70, dreadnought to 92, superdreadnought to 120, titan 121 and up', 'f-m')}
       ${titan ? '' : chk('platform', d.platform, 'Defence platform', 'Fixed in place: no engines, agile thrusters, prow or combat thrusters; turns 45 degrees a turn; defence -1; never tests morale')}
-      <div class="fld"><label for="f-tech">Tech level <span class="otag-wrap">${otag('Tech levels', 'Optional unless Standard')}</span><small>Changes the mass of weapons, armour, shields and engines, never their points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]} x${t[1]}</option>`).join('')}</select></div>
+      <div class="fld"><label for="f-tech">Tech level <span class="otag-wrap">${otag('Tech levels', 'Optional unless Standard')}</span><small>Changes the mass of weapons, armour, shields, engines and point defence, then multiplies the finished points</small></label><select id="f-tech" data-k="tech">${Object.entries(B.TECH).map(([k, t]) => `<option value="${k}"${String(d.tech) === k ? ' selected' : ''}>${t[0]}: mass x${t[1]}, points x${t[2]}</option>`).join('')}</select></div>
       ${c.group === 'Escort' && !d.platform ? stepper('wn', work.n, 2, 6, 'Squadron size for pricing and the display', 'Escorts serve in squadrons of 2 to 6', 'f-n') : ''}
       ${titan && !d.platform ? `<p class="msg warn" style="margin:0">Titans use the <b>Titans and sections</b> optional rules, so both players must agree to them.</p>` : ''}
       ${titan ? chk('sectioned', d.sectioned, 'Build in four sections', 'Fore, port, starboard and aft, each a quarter of the mass with its own display block') : ''}
@@ -330,7 +330,8 @@ function renderOut() {
       <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (${r.platform ? 'platform, engine 0' : 'engine ' + r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
       <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Multiplier (stealth, escape pods)</td><td class="r">x${B.fmt(r.hulls[0].mult)}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines, torpedoes)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
   }
-  pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections)' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
+  if (r.techF && r.techF !== 1) pt += `<tr><td>Tech level x${r.techF} on ${r.basePts}, rounded up</td><td class="r">x${r.techF}</td></tr>`;
+  pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections' + (r.techF !== 1 ? ', then tech level' : '') + ')' : r.techF !== 1 ? '' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
   o += `<div class="brk"><div class="panel">${mt}</div><div class="panel">${pt}</div></div>`;
   o += `<div><div class="lab" style="margin-bottom:4px">Ship display preview</div><div class="paper" id="prev"><div class="paperfit">${SSD.card(d, { n: work.n })}</div></div></div>`;
   out.innerHTML = o;

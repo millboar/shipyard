@@ -8,7 +8,7 @@
  "changelog": "",
  "order": 3,
  "name": "Defence platforms",
- "rules_version": "1.5",
+ "rules_version": "1.6",
  "description": "Fixed platforms hold the approaches to worlds, stations and anchorages. With no engines, they put the whole hull into armour and guns, and they never break or run. Picket buoys watch the lanes, gun and missile platforms cover the approaches, and orbital fortresses stand against a whole battle line.",
  "designs": [
   {

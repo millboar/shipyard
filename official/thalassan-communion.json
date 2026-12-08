@@ -8,7 +8,7 @@
  "changelog": "Rules v1.5 weapon values: ion cannons now 1.25 per AF, so 23 designs cost more (Thalvoren 30, Calameth 17). Sample fleet still 150 points: a second Seluun squadron (2 frigates) replaces one Calameth.",
  "order": 11,
  "name": "Thalassan Communion",
- "rules_version": "1.5",
+ "rules_version": "1.6",
  "description": "All life flows from a common sea. The Thalassans are an aquatic people who grow their ships as much as build them, and their fleets win by outlasting the enemy. The great ships grow membrane shields that hold under strain, outer tissue regrows, and finned hulls, ink-cloud decoys, menders and tenders keep the line together while carrier reefs release living swarms. Ion discharge organs strip enemy shields and stun their guns, and seeker spores and spore mines finish the work.",
  "fleets": [
   {

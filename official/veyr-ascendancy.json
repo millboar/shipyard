@@ -8,7 +8,7 @@
  "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo) change 13 designs, including Khassur 30. Sample fleet still 150 points: a squadron of 3 Ssith corvettes replaces the 2 Zhaal.",
  "order": 10,
  "name": "Veyr Ascendancy",
- "rules_version": "1.5",
+ "rules_version": "1.6",
  "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding.",
  "fleets": [
   {

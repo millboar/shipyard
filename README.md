@@ -1,4 +1,4 @@
-# Battlefleet Commander: The Reclamation Age: Shipyard (Fleet Manual v1.5)
+# Battlefleet Commander: The Reclamation Age: Shipyard (Fleet Manual v1.6)
 
 Ship design, display printing and fleet building for the Fleet Manual (playtest version 1.2).
 

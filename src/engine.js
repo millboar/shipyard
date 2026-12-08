@@ -55,7 +55,8 @@ const BFC = (() => {
   const CLASSES = [[10, 'Frigate', 'Escort', 1], [16, 'Destroyer', 'Escort', 1], [26, 'Light cruiser', 'Cruiser', 2], [38, 'Heavy cruiser', 'Cruiser', 2],
     [52, 'Battlecruiser', 'Capital', 3], [70, 'Battleship', 'Capital', 3], [92, 'Dreadnought', 'Capital', 3], [120, 'Superdreadnought', 'Capital', 3], [Infinity, 'Titan', 'Titan', 4]];
   const HANDLING = { Escort: [4, 5], Cruiser: [3, 4], Capital: [2, 3], Titan: [1, 2] };
-  const TECH = { '-1': ['Primitive (-1)', 1.2], '0': ['Standard (0)', 1], '1': ['Advanced (+1)', 0.85], '2': ['Exotic (+2)', 0.7] };
+  // [name, mass multiplier, points multiplier]. Points: work out the design as usual, multiply, round up (rules 1.6).
+  const TECH = { '-1': ['Primitive (-1)', 1.2, 0.85], '0': ['Standard (0)', 1, 1], '1': ['Advanced (+1)', 0.85, 1.1], '2': ['Exotic (+2)', 0.7, 1.25] };
   /* Systems. pct of hull mass (rounded up to 0.5), plus flat pts or a points multiplier.
      big: cruisers and capitals only. cap: capitals and titans only. needs: what the hull must have.
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
@@ -102,7 +103,7 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.5';
+  const RULES_VERSION = '1.6';
   /* Optional rules modules that a design or fleet can use (the Fleet Manual's Optional rules chapter).
      short: the label on tags in the Library and Fleets. Play-only modules (ramming, terrain, precision strikes) have nothing to build. */
   const OPTIONAL = {
@@ -363,6 +364,9 @@ const BFC = (() => {
         S: secs.reduce((s, x) => s + x.S, 0), speedF: speedFactor(E), pts: secs.reduce((s, x) => s + x.pts, 0), FC: 4 + fcx });
       res.raw = res.pts;
     }
+    // tech level points multiplier: on the finished design (whole squadron or all sections), rounded up
+    res.techF = TECH[String(tech | 0)][2];
+    if (res.techF !== 1) { res.basePts = res.pts; res.pts = Math.ceil(res.pts * res.techF - 1e-9); res.raw = res.raw * res.techF; }
     res.maxSpeed = 4 * res.E;
     res.handling = platform ? [0, 0] : HANDLING[c.group];
     return res;
