@@ -173,7 +173,7 @@ function attack(u, attacker, fp, kind, game, opts = {}) {
     hullTot += hb;
     if (opts.salvoAF) break;
   }
-  if (kind === 'ion' && hullTot) {   // ion markers, optionally capped per target per turn (opts.ionCap or ION_CAP)
+  if (kind === 'ion' && hullTot) {   // ion markers, at most 3 on a unit per turn (rules 1.6; opts.ionCap or ION_CAP to test others)
     const before = u.stun; u.stun = Math.min(game.ionCap, u.stun + hullTot);
     game.stats.ionPlaced += u.stun - before; game.stats.ionWasted += hullTot - (u.stun - before);
   }
@@ -547,7 +547,7 @@ function vpOf(u) {
 const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1 };
 function play(fleetA, fleetB, opts = {}) {
   const game = { turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 150,
-    ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : Infinity) };
+    ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
     us.forEach((u, i) => {

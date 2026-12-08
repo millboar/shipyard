@@ -47,7 +47,7 @@ const SSD = (() => {
   /* One-line reminders of each weapon's special rules, printed under its name. */
   const BRIEF = {
     beam: '', kinetic: 'Shields -1', massdriver: 'Ignores shields; agile, fast x2', lance: 'Armour -1; higher die is hull',
-    plasma: '', scatter: 'Escort, fast bonuses don\'t count', ion: 'Shields -1; stuns per hull box',
+    plasma: '', scatter: 'Escort, fast bonuses don\'t count', ion: 'Shields -1; stun per hull box, max 3',
     disruptor: 'Hull die hits weapons instead', graviton: 'Damage pushes 2" or turns 45°', thermal: 'Hull die 5 or 6 starts a fire',
     siege: 'Blast 2"; never combines fire', torpedo: 'Reload; never combines fire', swarm: 'Point defence at half; reload',
     missile: 'Salvo next turn; ignores shields', smart: 'Salvo; only decoys intercept', nuclear: 'One shot; double AF; blast 2"',
