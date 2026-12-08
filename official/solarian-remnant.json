@@ -4,12 +4,12 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 1,
- "changelog": "First release: 34 classes from the Page torpedo boat to the Emperor titan, with a 150-point sample fleet.",
+ "pack_version": 2,
+ "changelog": "Golden-age heirlooms: Advanced (+1) tech on the Prince and Emperor, with the mass saved put into lances, kinetic batteries and point defence (Prince 63, Emperor 94). Sample fleet unchanged.",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.6",
- "description": "The Old Banners Shall Rise Again. The Remnant claims unbroken descent from one of the great human powers that colonised Triangulum, and its fleet is built around ivory-armoured capital ships that are centuries old and kept at the height of readiness. Every hull carries the axial lance: spinal lances on the escorts and cruisers, a charged spinal lance and a second axial lance on the battle line. Laminated prows give the cruisers and capitals armour 7 from the front, so the line closes head on, and kinetic batteries in the belt recesses strip shields from anything that slips to the flanks. Escorts are few and well armoured, carriers fly lance gunships of the household guard, and the oldest ships (the Viceroy and the Archduke) still run on golden-age Advanced technology that no Remnant yard can build any more.",
+ "description": "The Old Banners Shall Rise Again. The Remnant claims unbroken descent from one of the great human powers that colonised Triangulum, and its fleet is built around ivory-armoured capital ships that are centuries old and kept at the height of readiness. Every hull carries the axial lance: spinal lances on the escorts and cruisers, a charged spinal lance and a second axial lance on the battle line. Laminated prows give the cruisers and capitals armour 7 from the front, so the line closes head on, and kinetic batteries in the belt recesses strip shields from anything that slips to the flanks. Escorts are few and well armoured, carriers fly lance gunships of the household guard, and the oldest ships (the Viceroy, Archduke, Prince and Emperor) still run on golden-age Advanced technology that no Remnant yard can build any more.",
  "fleets": [
   {
    "id": "official-fleet-solarian",
@@ -69,8 +69,8 @@
    "type": "Titan",
    "mass": 152,
    "sectioned": true,
-   "tech": 0,
-   "notes": "Titan. \"The throne kept ready.\" A living monument to the golden age, rebuilt so many times that only its lance cores and throne room are original. Twin axial lances in the fore section, lance and kinetic broadsides, and a command bridge in the stern. The throne room has stood empty and ready since the Severance.",
+   "tech": 1,
+   "notes": "Titan. \"The throne kept ready.\" A living monument to the golden age, Advanced (+1) tech throughout. Twin axial lances in the fore section, lance and kinetic broadsides, and a command bridge in the stern. Its throne room has stood empty and ready since the Severance.",
    "sections": {
     "fore": {
      "S": 11,
@@ -80,17 +80,17 @@
      "E": 0,
      "fcx": 0,
      "agile": false,
-     "pd": 6,
+     "pd": 8,
      "weapons": [
       {
        "type": "lance",
-       "af": 15,
+       "af": 19,
        "spinal": "charged",
        "arcs": []
       },
       {
        "type": "lance",
-       "af": 6,
+       "af": 8,
        "spinal": "spinal",
        "arcs": []
       }
@@ -109,11 +109,11 @@
      "E": 0,
      "fcx": 0,
      "agile": false,
-     "pd": 9,
+     "pd": 10,
      "weapons": [
       {
        "type": "lance",
-       "af": 10,
+       "af": 13,
        "spinal": "none",
        "arcs": [
         "port"
@@ -121,7 +121,7 @@
       },
       {
        "type": "kinetic",
-       "af": 13,
+       "af": 16,
        "spinal": "none",
        "arcs": [
         "port"
@@ -142,11 +142,11 @@
      "E": 0,
      "fcx": 0,
      "agile": false,
-     "pd": 9,
+     "pd": 10,
      "weapons": [
       {
        "type": "lance",
-       "af": 10,
+       "af": 13,
        "spinal": "none",
        "arcs": [
         "stbd"
@@ -154,7 +154,7 @@
       },
       {
        "type": "kinetic",
-       "af": 13,
+       "af": 16,
        "spinal": "none",
        "arcs": [
         "stbd"
@@ -168,15 +168,24 @@
      "btorp": 0
     },
     "aft": {
-     "S": 5,
+     "S": 7,
      "A": 5,
      "prow": false,
      "Sh": 2,
      "E": 2,
      "fcx": 0,
      "agile": false,
-     "pd": 2,
-     "weapons": [],
+     "pd": 4,
+     "weapons": [
+      {
+       "type": "beam",
+       "af": 1,
+       "spinal": "none",
+       "arcs": [
+        "aft"
+       ]
+      }
+     ],
      "craft": [],
      "sys": {
       "bridge": true
@@ -194,7 +203,7 @@
    "type": "Superdreadnought",
    "mass": 120,
    "hull": {
-    "S": 22,
+    "S": 28,
     "A": 5,
     "prow": true,
     "Sh": 2,
@@ -205,7 +214,7 @@
     "weapons": [
      {
       "type": "lance",
-      "af": 17,
+      "af": 18,
       "spinal": "charged",
       "arcs": []
      },
@@ -226,7 +235,7 @@
      },
      {
       "type": "kinetic",
-      "af": 8,
+      "af": 9,
       "spinal": "none",
       "arcs": [
        "port",
@@ -251,8 +260,8 @@
     "btorp": 0
    },
    "sectioned": false,
-   "tech": 0,
-   "notes": "Superdreadnought. \"Heir to the throne.\" One of the oldest working warships in Triangulum, too vast to keep in original condition: its machinery has been replaced piece by piece in Remnant yards, but the lance cores and the crown are original. Twin axial lances (one charged), lance and kinetic broadsides and a command bridge."
+   "tech": 1,
+   "notes": "Superdreadnought. \"Heir to the throne.\" One of the oldest working warships in Triangulum, a golden-age heirloom kept at the height of readiness. Advanced (+1) tech, twin axial lances (one charged), lance and kinetic broadsides and a command bridge."
   },
   {
    "id": "official-host",
