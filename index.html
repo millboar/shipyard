@@ -836,11 +836,13 @@ const SSD = (() => {
   const iconSvg = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block">${icon(k, s)}</svg>`;
   const abox = s => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5" stroke-dasharray="3 2"></rect><path d="M${s * 0.3} ${s * 0.7} L${s * 0.7} ${s * 0.3}" stroke="#9A9A9A" stroke-width="1"></path></svg>`;
   const ablRow = (n, size, labelMin) => n ? `<div class="sd-row"><span class="sd-l" style="min-width:${labelMin}px">Ablative</span><div class="sd-boxes">${Array.from({ length: n }, () => abox(size)).join('')}</div><span class="sd-note" style="margin-left:auto">Mark first; no crew, no repair</span></div>` : '';
-  const box = (s, ic) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="#FFFFFF" stroke="#111111" stroke-width="1.5"></rect>${ic ? icon(ic, s) : ''}</svg>`;
+  const CRIP = '#E6E6E6';   // shaded structure boxes: marking the first one cripples the ship (half its points in VP)
+  const box = (s, ic, shade) => `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" aria-hidden="true" style="display:block"><rect x="0.75" y="0.75" width="${s - 1.5}" height="${s - 1.5}" fill="${shade ? CRIP : '#FFFFFF'}" stroke="#111111" stroke-width="1.5"></rect>${ic ? icon(ic, s) : ''}</svg>`;
   const track = (S, AF) => { const o = []; for (let b = S; b >= 1; b--) o.push(Math.floor(AF * b / S)); return o; };
   const crits = () => '<div class="sd-crit">' + ['COMMAND', 'TARGETING', 'POWER', 'DRIVES', 'SHIELDS', 'FIRE'].map(c => `<span><span class="sd-cb"></span>${c}</span>`).join('') + '</div>';
 
-  function structBoxes(S, marines, size) {
+  // crip: shade from the box that cripples the ship (it has then lost at least half its structure) to the end
+  function structBoxes(S, marines, size, crip = true) {
     let marinesLeft = marines, out = '';
     const icons = [];
     for (let i = S; i >= 1; i--) {
@@ -848,12 +850,14 @@ const SSD = (() => {
       if (!ic && (S - i) % 4 === 2 && marinesLeft > 0) { ic = 'marine'; marinesLeft--; }
       icons[i] = ic;
     }
-    for (let i = 1; i <= S; i++) out += box(size, icons[i]);
+    const from = Math.ceil(S / 2);
+    for (let i = 1; i <= S; i++) out += box(size, icons[i], crip && i >= from);
     return `<div class="sd-boxes">${out}</div>`;
   }
-  function legend(marines, size = 20) {
+  function legend(marines, size = 20, crip = true) {
     const item = (k, t) => `<span class="sd-leg">${iconSvg(k, size)}<span class="sd-l">${t}</span></span>`;
-    return `<div class="sd-legend">${item('crew', 'Crew team')}${marines ? item('marine', 'Marine team') : ''}</div>`;
+    const cb = `<span class="sd-leg">${box(size, null, true)}<span class="sd-l">Crippled</span></span>`;
+    return `<div class="sd-legend">${item('crew', 'Crew team')}${marines ? item('marine', 'Marine team') : ''}${crip ? cb : ''}</div>`;
   }
   const strip = cells => `<div class="sd-strip" style="grid-template-columns:${cells.map(([a]) => a.length > 16 ? '1.45fr' : '1fr').join(' ')}">${cells.map(([a, b]) => `<div class="sd-cell"><div class="sd-l">${a}</div><div class="sd-v">${b}</div></div>`).join('')}</div>`;
 
@@ -988,14 +992,14 @@ const SSD = (() => {
       return `<div class="sd-sec"><div class="sd-sechd"><span class="sd-sht">${glyph({ arcs: [s.arc] }, 18)}<span class="sd-st">${B.ARC_NAMES[s.arc].toUpperCase()} SECTION</span><span class="sd-l">Mass ${B.fmt(r.sectionMass)} · ${s.pts} pts${s.arc === 'aft' ? ' · carries the engines' : ''}${skip && s.arc === 'port' ? ' · starboard identical' : ''}</span></span>
       <span class="sd-l" style="color:#111111">Defence ${s.A + s.Sh} <span style="color:#4A4A4A">(${s.A}+${s.Sh})</span></span></div>
       ${s.abl ? `<div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Ablative</span><div class="sd-boxes">${Array.from({ length: s.abl }, () => abox(16)).join('')}</div></div>` : ''}
-      <div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Structure</span>${structBoxes(S, s.marines, 16)}</div>
+      <div class="sd-row sd-srow"><span class="sd-l" style="min-width:92px">Structure</span>${structBoxes(S, s.marines, 16, false)}</div>
       ${extrasRows(h, d, 92)}
       <div class="sd-secbody">${wgrid(S, weaponRows(h, 1), 140, true)}</div>
       <div class="sd-row sd-srow sd-critrow"><span class="sd-l" style="min-width:92px">Critical hits</span>${crits()}</div></div>`;
     }).join('');
     const anyMar = r.hulls.some(s => s.marines);
     return `<div class="sd-card sd-ti">${head(d.name || 'Unnamed', `${typeLabel(d, r)} · mass ${r.M} · 4 sections`, d.faction, pts)}
-  ${strip(cells)}<div class="sd-tileg">${legend(anyMar, 16)}</div>${secs}<div style="height:10px"></div></div>`;
+  ${strip(cells)}<div class="sd-tileg">${legend(anyMar, 16, false)}</div>${secs}<div style="height:10px"></div></div>`;
   }
 
   const CSS = `
