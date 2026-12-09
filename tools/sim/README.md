@@ -31,18 +31,18 @@ const r = sim.play(fleetA, fleetB);   // fleets are [{ design, n }], designs as 
 
 ## Electronic warfare
 
-`EW=rules`, `EW=reveal` or `EW=proposed` plays every game with the optional electronic warfare module:
-blips, one dummy per 50 points, scans at the start of the Fire phase (escort squadrons once per ship),
-running dark, stealth, stealth field projectors, enhanced and long-range sensors, and recon flights.
-`rules` is the module as written in 1.6; `reveal` adds "firing or launching reveals a blip"; `proposed`
-adds that too, plus stealth making scans 2 harder while not running dark, and a revealed stealth ship that
-ran dark and ends the turn more than 24 inches from every enemy becoming a blip again. A blip runs dark
-when nothing is in reach of its weapons; a revealed stealth ship (proposed) runs dark to fade when it is
+`EW=rules` plays every game with the optional electronic warfare module: blips, one dummy per 50 points,
+scans at the start of the Fire phase (escort squadrons once per ship), running dark, stealth, stealth field
+projectors, enhanced and long-range sensors, and recon flights. Firing or launching reveals a blip; stealth
+makes scans 2 harder, 4 while running dark; a revealed stealth ship that ran dark and ends the turn more than
+24 inches from every enemy becomes a blip again. `EW=before` is the module as first written (stealth only
+while dark, revealed for good, firing did not reveal) and `EW=reveal` adds firing reveals to that.
+A blip runs dark when nothing is in reach of its weapons; a revealed stealth ship runs dark to fade when it is
 more than 24 inches away and the trade at that range is poor, or it is crippled.
 
 ```
-node tools/sim/price.js stealth 80              # stealth on every ship, and on the most expensive ship, all three variants
-EW=proposed node tools/sim/price.js fleets 100  # any other test with electronic warfare in play
+node tools/sim/price.js stealth 80              # stealth on every ship, and on the most expensive ship
+EW=rules node tools/sim/price.js fleets 100     # any other test with electronic warfare in play
 ```
 
 ## How it prices things

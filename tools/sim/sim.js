@@ -11,11 +11,13 @@ let seed = 1;
 function rng() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const setSeed = s => { seed = s >>> 0 || 1; };
 // Electronic warfare (optional module): null = not in play. Variants:
-//   rules:    as written in 1.6 (stealth counts only while running dark; revealed is permanent; firing does not reveal)
-//   reveal:   as written, plus firing or launching reveals a blip at the end of the Fire phase
-//   proposed: reveal, plus stealth makes scans 2 harder while not dark, and a revealed stealth ship that ran
-//             dark and ends the turn more than 24 inches from every enemy unit becomes a blip again
-const EW_VARIANTS = { rules: { fireReveals: false, lit: false, fade: false }, reveal: { fireReveals: true, lit: false, fade: false }, proposed: { fireReveals: true, lit: true, fade: true } };
+//   rules:  the module as adopted 8 December 2026 (rules 1.6): firing or launching reveals a blip at the end of
+//           the Fire phase; stealth makes scans 2 harder (4 while running dark); a revealed stealth ship that ran
+//           dark and ends the turn more than 24 inches from every enemy unit becomes a blip again
+//   before: the module as first written (stealth counted only while running dark; revealed was permanent;
+//           firing did not reveal)
+//   reveal: before, plus firing or launching reveals
+const EW_VARIANTS = { rules: { fireReveals: true, lit: true, fade: true }, before: { fireReveals: false, lit: false, fade: false }, reveal: { fireReveals: true, lit: false, fade: false } };
 let EW = process.env.EW ? EW_VARIANTS[process.env.EW] : null;
 const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
 const d6 = () => 1 + Math.floor(rng() * 6);

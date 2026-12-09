@@ -74,7 +74,7 @@ const BFC = (() => {
     catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 2, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
     rearm:      { name: 'Rearming decks',          pct: 0.05, pts: 3, needs: 'bays', module: 'Core', note: 'Spent strike craft rearm as soon as they land' },
     sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 2, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
-    stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.1, module: 'Electronic warfare', note: 'Starts the game running dark' },
+    stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.05, module: 'Electronic warfare', note: 'Scans +2, or +4 running dark; fades back into a blip beyond 24"' },
     sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 8, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
     interdictor:{ name: 'Interdiction field',      pct: 0.10, pts: 3, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
     tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 3, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },

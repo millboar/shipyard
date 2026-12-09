@@ -183,11 +183,11 @@ function attributes() {
   });
 }
 
-// Stealth under the electronic warfare rules (variant from EW=rules|reveal|proposed, default all three):
+// Stealth under the electronic warfare rules (variant from EW=rules|before|reveal, default rules and before):
 // stealth goes on every ship that can carry it, or on the fleet's most expensive ship only, paid for with AF
 // as in the systems test; the control fleet loses the same AF without stealth. Both play with EW in use.
 function stealth() {
-  const variants = process.env.EW ? [process.env.EW] : ['rules', 'reveal', 'proposed'];
+  const variants = process.env.EW ? [process.env.EW] : ['rules', 'before'];
   const tests = [['Stealth, every ship', false], ['Stealth, most expensive ship', true]];
   for (const v of variants) {
     sim.setEW(v);
