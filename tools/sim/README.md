@@ -29,6 +29,22 @@ const r = sim.play(fleetA, fleetB);   // fleets are [{ design, n }], designs as 
 // r.vp = [VP of A, VP of B], r.result = 0 (A wins), 1 (B wins) or -1 (draw)
 ```
 
+## Electronic warfare
+
+`EW=rules`, `EW=reveal` or `EW=proposed` plays every game with the optional electronic warfare module:
+blips, one dummy per 50 points, scans at the start of the Fire phase (escort squadrons once per ship),
+running dark, stealth, stealth field projectors, enhanced and long-range sensors, and recon flights.
+`rules` is the module as written in 1.6; `reveal` adds "firing or launching reveals a blip"; `proposed`
+adds that too, plus stealth making scans 2 harder while not running dark, and a revealed stealth ship that
+ran dark and ends the turn more than 24 inches from every enemy becoming a blip again. A blip runs dark
+when nothing is in reach of its weapons; a revealed stealth ship (proposed) runs dark to fade when it is
+more than 24 inches away and the trade at that range is poor, or it is crippled.
+
+```
+node tools/sim/price.js stealth 80              # stealth on every ship, and on the most expensive ship, all three variants
+EW=proposed node tools/sim/price.js fleets 100  # any other test with electronic warfare in play
+```
+
 ## How it prices things
 
 - **The gauntlet.** Every test fleet plays all four official 150-point sample fleets, with the same dice

@@ -10,6 +10,14 @@ const B = require('../../src/engine.js');
 let seed = 1;
 function rng() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const setSeed = s => { seed = s >>> 0 || 1; };
+// Electronic warfare (optional module): null = not in play. Variants:
+//   rules:    as written in 1.6 (stealth counts only while running dark; revealed is permanent; firing does not reveal)
+//   reveal:   as written, plus firing or launching reveals a blip at the end of the Fire phase
+//   proposed: reveal, plus stealth makes scans 2 harder while not dark, and a revealed stealth ship that ran
+//             dark and ends the turn more than 24 inches from every enemy unit becomes a blip again
+const EW_VARIANTS = { rules: { fireReveals: false, lit: false, fade: false }, reveal: { fireReveals: true, lit: false, fade: false }, proposed: { fireReveals: true, lit: true, fade: true } };
+let EW = process.env.EW ? EW_VARIANTS[process.env.EW] : null;
+const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
 const d6 = () => 1 + Math.floor(rng() * 6);
 const d3 = () => 1 + Math.floor(rng() * 3);
 
@@ -80,6 +88,7 @@ function makeUnit(design, n, side) {
     hangar: craft.map(c => ({ ...c, state: 'aboard', ready: true })), maxBays: craft.reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0),
     x: 0, y: 0, hd: 90, v: 0, moved: 0, spare: 0, fast: false, slow: false, stat: false,
     dead: false, withdrawn: false, fired: false, attacks: 0, stun: 0, overUsed: false,
+    hidden: true, dark: false, revealNow: false,
   };
 }
 
@@ -102,7 +111,7 @@ function sectionFacing(u, attacker) {   // titans: the section facing the attack
   return s;
 }
 function shieldsOf(u, s, game) {
-  if (s.crits.shields) return 0;
+  if (s.crits.shields || u.dark) return 0;
   let sh = s.Sh;
   // area shield projectors within 6 inches (not its own ship), max 4, bonuses don't add
   if (game.asp.some(p => p !== u && p.side === u.side && alive(p) && !p.sections.some(x => x.crits.shields && x.sys.asp) && dist(p, u) <= 6)) sh = Math.min(4, Math.max(1, sh + 1));
@@ -249,7 +258,7 @@ function poseThreat(me, pose, st, enemies, game) {
       const k = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 2 : 3) * 0.8 : 1;
       best += expBoxes(fp * k, defence(e, sectionFacing(e, fake), g.type, fake, game));
     }
-    off = Math.max(off, best * valuePerBox(e));
+    off = Math.max(off, best * valuePerBox(e) * (game.ew && e.hidden ? 0.5 : 1));
     // e's offence against me (direct fire only)
     let inc = 0;
     for (const s of e.sections) for (const g of s.groups) {
@@ -275,7 +284,7 @@ function chooseMove(u, enemies, game) {
     if (pose.path.some(offTable)) continue;
     const st = p.rot != null ? 'stat' : moveState(p.v);
     const { off, def } = poseThreat(u, pose, st, enemies, game);
-    let sc = off - game.ai.caution * def;
+    let sc = off - game.ai.caution * def * (game.ew && u.hidden ? (u.sys.stealth ? 0.3 : 0.7) : 1);
     const near = enemies.reduce((m, e) => Math.min(m, dist(pose, predict(e))), 99);
     sc -= game.ai.approach * Math.abs(near - want) * valuePerBox(u) * 0.1;
     const edge = Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
@@ -412,9 +421,9 @@ function ordnance(game) {
 
 // ---------- ship fire ----------
 function fireUnit(u, game) {
-  const foes = game.units.filter(e => e.side !== u.side && alive(e));
+  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
   u.fired = true;
-  if (!foes.length) return;
+  if (u.dark || !foes.length) return;
   const targets = new Set(); const plan = new Map();   // target -> {type -> fp}
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
   const groups = [];
@@ -485,9 +494,65 @@ function fireUnit(u, game) {
     const t = foes.filter(e => alive(e) && dist(u, e) <= 6).sort((a, b) => b.pts - a.pts)[0];
     if (!t) continue;
     const fp = Math.floor(s.pd * boxesLeft(u, s) / s.S); s.pdUsed = true;
-    if (fp) attack(t, u, fp, 'pd', game);
+    if (fp) { attack(t, u, fp, 'pd', game); u.shot = true; }
   }
+  if (plan.size) u.shot = true;
   u.fired = true;
+}
+
+// ---------- electronic warfare ----------
+const reach = u => Math.max(0, ...u.sections.flatMap(s => s.groups.filter(g => !['flak', 'mine'].includes(g.type)).map(g => MAXR(g.type))));
+function stealthy(u, scanner, game) {
+  if (u.sys.stealth) return true;
+  if (scanner.sys.lrs) return false;   // long-range sensors ignore projector stealth
+  return game.units.some(p => p !== u && p.side === u.side && alive(p) && p.sys.sfp && !p.sections.some(x => x.crits.shields) && dist(p, u) <= 6);
+}
+function scanNumber(t, scanner, game) {
+  const r = dist(t, scanner);
+  let n = 2 + Math.floor(Math.max(0, r - 12) / 12) - (scanner.sys.sensors ? 1 : 0);
+  const st = stealthy(t, scanner, game);
+  if (t.dark) n += st ? 4 : 2; else if (game.ew.lit && st) n += 2;
+  return n;
+}
+function decideDark(game, u, m) {
+  // plotted with the move. Running dark gives up firing, launching and shields for the turn.
+  if (!game.ew || !alive(u)) return false;
+  const pose = m ? m.pose : u;
+  const foes = game.units.filter(e => e.side !== u.side && alive(e));
+  const near = foes.reduce((a, e) => Math.min(a, dist(pose, predict(e))), 99);
+  if (u.hidden) {
+    // a blip with nothing in reach keeps its head down
+    const R = reach(u) + (u.hangar.some(c => c.state === 'aboard' && c.ready) ? 24 : 0);
+    return near > R;
+  }
+  if (game.ew.fade && u.sys.stealth && near > 24) {
+    // a revealed stealth ship slips back into the dark when the trade at range is poor or it is hurt
+    const { off, def } = poseThreat(u, pose, m ? m.st : 'cruise', foes, game);
+    return off < game.ai.caution * def || crippled(u);
+  }
+  return false;
+}
+function scanPhase(game) {
+  const ew = game.ew;
+  // recon flights reveal every enemy blip within 12 inches
+  for (const c of game.craft) if (c.state === 'out' && c.role === 'recon')
+    for (const t of game.units) if (t.side !== c.side && alive(t) && t.hidden && dist(c, t) <= 12) t.hidden = false;
+  for (const side of [0, 1]) {
+    for (const u of game.units.filter(x => x.side === side && alive(x))) {
+      const scans = u.escort ? shipsLeft(u) : 1, range = u.sys.lrs ? 84 : 72;
+      for (let k = 0; k < scans; k++) {
+        const cand = game.units.filter(t => t.side !== side && alive(t) && t.hidden && dist(t, u) <= range)
+          .map(t => { const n = scanNumber(t, u, game); return { t, p: n <= 1 ? 1 : n > 6 ? 0 : (7 - n) / 6 }; })
+          .filter(c => c.p > 0).sort((a, b) => b.p * b.t.pts - a.p * a.t.pts);
+        if (!cand.length) break;
+        const dummies = game.dummies[1 - side], all = game.units.filter(t => t.side !== side && alive(t) && t.hidden).length;
+        game.stats.scans = (game.stats.scans || 0) + 1;
+        if (dummies && rng() < dummies / (dummies + all)) { if (d6() >= 4) game.dummies[1 - side]--; continue; }   // a dummy blip soaks the scan
+        const { t, p } = cand[0];
+        if (rng() < p) t.hidden = false;
+      }
+    }
+  }
 }
 
 // ---------- End phase ----------
@@ -504,7 +569,11 @@ function endPhase(game) {
       s.pdUsed = false;
     }
     if (u.stun) { const h = game.stats.stunHist || (game.stats.stunHist = {}); h[u.stun] = (h[u.stun] || 0) + 1; game.stats.stunBoxes = (game.stats.stunBoxes || 0) + u.sections.reduce((a, s) => a + s.S, 0); }
-    u.attacks = 0; u.stun = 0; u.fired = false; u.decoyUsed = false;
+    if (game.ew) {
+      if (u.sys.stealth) { game.stats.stealthTurns = (game.stats.stealthTurns || 0) + 1; if (u.hidden) game.stats.stealthHidden = (game.stats.stealthHidden || 0) + 1; if (u.dark) game.stats.stealthDark = (game.stats.stealthDark || 0) + 1; }
+      if (game.ew.fade && u.sys.stealth && u.dark && !u.hidden && game.units.every(e => e.side === u.side || !alive(e) || dist(e, u) > 24)) { u.hidden = true; game.stats.fades = (game.stats.fades || 0) + 1; }
+    }
+    u.attacks = 0; u.stun = 0; u.fired = false; u.decoyUsed = false; u.dark = false; u.shot = false; u.launched = false;
   }
   for (const u of game.units) if (alive(u) && u.sys.tender) {
     const w = game.units.filter(f => f !== u && f.side === u.side && alive(f) && dist(f, u) <= 3).map(f => [f, f.sections.find(s => !s.dead && s.dmg > 0)]).filter(x => x[1]).sort((a, b) => b[1].dmg - a[1].dmg)[0];
@@ -546,7 +615,7 @@ function vpOf(u) {
 // ---------- a game ----------
 const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1 };
 function play(fleetA, fleetB, opts = {}) {
-  const game = { turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 150,
+  const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 150,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
@@ -560,16 +629,20 @@ function play(fleetA, fleetB, opts = {}) {
     game.units.push(...us);
   });
   game.asp = game.units.filter(u => u.sys.asp);
+  game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 50) : 0);
+  if (!game.ew) for (const u of game.units) u.hidden = false;
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
     const first = d6() > 3 ? 0 : 1;
     // Move phase: launch, plot simultaneously, move
-    for (const u of game.units) launchCraft(game, u);
     const plansNow = new Map();
     for (const u of game.units) if (alive(u)) plansNow.set(u, chooseMove(u, game.units.filter(e => e.side !== u.side && alive(e)), game));
+    for (const [u, m] of plansNow) u.dark = decideDark(game, u, m);
+    for (const u of game.units) if (!u.dark) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; }
     for (const [u, m] of plansNow) applyMove(u, m);
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
     // Fire phase
     game.salvos = game.next; game.next = [];
+    if (game.ew) scanPhase(game);
     ordnance(game);
     let s = first;
     for (;;) {
@@ -581,6 +654,7 @@ function play(fleetA, fleetB, opts = {}) {
       fireUnit(pick, game);
       s = 1 - s;
     }
+    if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
     endPhase(game);
     if ([0, 1].some(x => !game.units.some(u => u.side === x && alive(u)))) break;
   }
@@ -600,4 +674,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { play, setSeed, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { play, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

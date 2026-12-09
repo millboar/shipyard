@@ -183,4 +183,31 @@ function attributes() {
   });
 }
 
-({ weapons, systems, craft, fleets, attributes })[process.argv[2] || 'fleets']();
+// Stealth under the electronic warfare rules (variant from EW=rules|reveal|proposed, default all three):
+// stealth goes on every ship that can carry it, or on the fleet's most expensive ship only, paid for with AF
+// as in the systems test; the control fleet loses the same AF without stealth. Both play with EW in use.
+function stealth() {
+  const variants = process.env.EW ? [process.env.EW] : ['rules', 'reveal', 'proposed'];
+  const tests = [['Stealth, every ship', false], ['Stealth, most expensive ship', true]];
+  for (const v of variants) {
+    sim.setEW(v);
+    const cv = gauntlet.map(f => curve(f)), bm = cv.map(c => c.find(x => x.f === 1).m);
+    console.log(`\n== EW ${v} ==  sample fleets: ` + gauntlet.map((f, i) => `${names[i]} ${bm[i].toFixed(1)} @ ${slope(cv[i]).toFixed(2)}`).join(', '));
+    for (const [label, single] of tests) {
+      let paid = 0, earned = 0, ships = 0; const per = [], st = {};
+      gauntlet.forEach((f, i) => {
+        const { fleet, control, added } = addSystem(f, 'stealth', () => true, single); if (!added) return;
+        let m = 0, k = 0;
+        gauntlet.forEach((opp, j) => { for (let n = 0; n < N; n++) { sim.setSeed(1 + n * 7919 + j * 104729); const r = sim.play(fleet, opp); m += r.vp[0] - r.vp[1]; k++;
+          for (const key of ['stealthTurns', 'stealthHidden', 'stealthDark', 'fades']) st[key] = (st[key] || 0) + (r.stats[key] || 0); st.games = (st.games || 0) + 1; } });
+        const p = raw(fleet) - raw(control), e = pointsFor(cv[i], m / k) - pointsFor(cv[i], margin(control));
+        paid += p; earned += e; ships += added; per.push(`${names[i]} ${e.toFixed(1)}/${p.toFixed(1)}`);
+      });
+      const T = st.stealthTurns || 1;
+      console.log(label.padEnd(30), String(ships).padStart(3), 'ships  paid', paid.toFixed(1).padStart(6), ' earned', earned.toFixed(1).padStart(6), '  (' + per.join(', ') + ')');
+      console.log(''.padEnd(30), `stealth ship-turns hidden ${(100 * st.stealthHidden / T).toFixed(0)}%, dark ${(100 * st.stealthDark / T).toFixed(0)}%, fades per game ${(st.fades / st.games).toFixed(2)}`);
+    }
+  }
+}
+
+({ weapons, systems, craft, fleets, attributes, stealth })[process.argv[2] || 'fleets']();
