@@ -19,6 +19,8 @@ const setSeed = s => { seed = s >>> 0 || 1; };
 //   reveal: before, plus firing or launching reveals
 const EW_VARIANTS = { rules: { fireReveals: true, lit: true, fade: true }, before: { fireReveals: false, lit: false, fade: false }, reveal: { fireReveals: true, lit: false, fade: false } };
 let EW = process.env.EW ? EW_VARIANTS[process.env.EW] : null;
+// test switch: scale point defence fired at craft about to strike (1 = the rules)
+const PD_VS_CRAFT = +(process.env.PD_VS_CRAFT || 1);
 const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
 const d6 = () => 1 + Math.floor(rng() * 6);
 const d3 = () => 1 + Math.floor(rng() * 3);
@@ -88,6 +90,7 @@ function makeUnit(design, n, side) {
     shipVals: Array.from({ length: k }, (_, j) => per + (j < extra ? 1 : 0)),
     sys: Object.assign({}, ...sections.map(s => s.sys)),
     hangar: craft.map(c => ({ ...c, state: 'aboard', ready: true })), maxBays: craft.reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0),
+    spares: (hull.spareFlights | 0) * k, spareTpl: craft.filter(c => c.kind !== 'gunship')[0] || null,
     x: 0, y: 0, hd: 90, v: 0, moved: 0, spare: 0, fast: false, slow: false, stat: false,
     dead: false, withdrawn: false, fired: false, attacks: 0, stun: 0, overUsed: false,
     hidden: true, dark: false, revealNow: false,
@@ -318,7 +321,7 @@ function launchCraft(game, u) {
     if (['assault', 'layer', 'sweeper'].includes(c.role)) continue;   // not modelled
     const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
     allowance -= w;
-    c.state = 'out'; c.x = u.x; c.y = u.y; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
+    game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
     game.craft.push(c);
   }
 }
@@ -382,7 +385,7 @@ function ordnance(game) {
       const foe = out().find(k => k.side !== side && dist(k, c) <= r);
       if (!foe || (c.role !== 'interceptor' && c.strike && c.target)) continue;
       const fp = c.dog * 3, col = Math.floor(fp / foe.def);
-      if (col >= 1) foe.loss = (foe.loss || 0) + chart(col, d6());   // both sides roll before losses come off
+      if (col >= 1) { const h = chart(col, d6()); foe.loss = (foe.loss || 0) + h; if (h) game.stats.dogHits = (game.stats.dogHits || 0) + 1; }   // both sides roll before losses come off
       c.acted = true;
     }
   }
@@ -390,9 +393,9 @@ function ordnance(game) {
   // point defence against craft about to strike
   for (const c of out().filter(k => k.strike && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
     const t = c.target; let fp = 0;
-    for (const f of pdPool(game, t)) { if (fp) break; fp += pdFire(f, 1); }
+    for (const f of pdPool(game, t)) { if (fp) break; fp += pdFire(f, PD_VS_CRAFT); }
     const col = Math.floor(fp / c.def) + (c.role === 'torpedo' ? 1 : 0);
-    if (col >= 1) { c.hp -= chart(col, d6()); if (c.hp <= 0) c.state = 'lost'; }
+    if (col >= 1) { c.hp -= chart(col, d6()); if (c.hp <= 0) { c.state = 'lost'; game.stats.pdKills = (game.stats.pdKills || 0) + 1; } }
   }
   // salvos and swarms that struck this turn
   for (const sv of game.salvos) {
@@ -417,6 +420,7 @@ function ordnance(game) {
     for (const d of out()) if (d.side === t.side && d.role === 'decoy' && !d.acted && dist(d, t) <= 2) { af -= 6; d.acted = true; break; }
     if (af <= 0) continue;
     const jam = game.craft.some(c => c.side === t.side && c.state === 'out' && c.role === 'ew' && dist(c, t) <= 6);
+    game.stats.craftStrikes = (game.stats.craftStrikes || 0) + 1; game.stats.craftFP = (game.stats.craftFP || 0) + af * 3;
     attack(t, null, af * 3, bombers ? 'bomber' : 'craft', game, { jam });
   }
 }
@@ -589,6 +593,22 @@ function endPhase(game) {
     if (c.spent && c.home && alive(c.home) && dist(c, c.home) <= 2) { c.state = 'aboard'; c.spent = false; c.ready = !!c.home.sys.rearm; c.rearmAt = game.turn + 1; }
   }
   for (const u of game.units) for (const c of u.hangar) if (c.state === 'aboard' && !c.ready && game.turn >= c.rearmAt) c.ready = true;
+  // spare flights (test only): a spare is readied into a bay whose flight was destroyed, ready to launch next turn
+  for (const u of game.units) if (alive(u) && u.spares > 0 && u.spareTpl)
+    for (const c of u.hangar) if (c.state === 'lost' && !c.replaced && c.kind !== 'gunship' && u.spares > 0) {
+      c.replaced = true; u.spares--; u.hangar.push({ ...u.spareTpl, state: 'aboard', ready: true }); game.stats.sparesUsed = (game.stats.sparesUsed || 0) + 1;
+    }
+  // carrier wing record: share of each carrier's flights destroyed by the end of each turn (carriers still in play)
+  for (const u of game.units) if (alive(u) && u.maxBays > 0) {
+    const fl = u.hangar.filter(c => c.role !== 'swarm' && c.kind !== 'gunship' && !['assault', 'layer', 'sweeper', 'repair'].includes(c.role));
+    if (!fl.length) continue;
+    const lostN = fl.filter(c => c.state === 'lost' && !c.replaced).length;
+    const W = game.stats.wing || (game.stats.wing = {});
+    const t = game.turn, rec = W[t] || (W[t] = { carriers: 0, lostShare: 0, wiped: 0, idleBays: 0 });
+    const bays = u.maxBays, filled = u.hangar.filter(c => c.state !== 'lost').reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0);
+    rec.carriers++; rec.lostShare += Math.min(1, lostN / Math.max(1, bays)); rec.idleBays += Math.max(0, bays - filled) / bays;
+    if (filled === 0) rec.wiped++;
+  }
   game.craft = game.craft.filter(c => c.state === 'out');
 }
 

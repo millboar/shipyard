@@ -45,6 +45,16 @@ node tools/sim/price.js stealth 80              # stealth on every ship, and on 
 EW=rules node tools/sim/price.js fleets 100     # any other test with electronic warfare in play
 ```
 
+## Fighter bays and spare flights
+
+`node tools/sim/bays.js values 60` prices a bay for every flight role and weight, gunship size and the drone
+swarm rack: each sample fleet gets one more carrier from its own pack, catapults and rearming decks become
+beams, every bay carries the flight under test, and the control has beams instead of bays. The suggested
+value is the bay offence at which the Shipyard charges what the flights earned (`ONLY="bomber medium,..."`
+runs a few). `node tools/sim/bays.js spares 60` reports how carrier wings wear down by turn and what spare
+flights (sim-only `hull.spareFlights`: a spare refills a bay whose flight was destroyed) are worth.
+`PD_VS_CRAFT=0.5` halves point defence fired at craft about to strike, as a what-if.
+
 ## How it prices things
 
 - **The gauntlet.** Every test fleet plays all four official 150-point sample fleets, with the same dice
