@@ -145,14 +145,14 @@ const BFC = (() => {
     carrier:  { name: 'Carrier doctrine', pct: 0.05, units: 'ships with fighter bays', covers: r => r.hulls.some(h => h.bays > 0),
                 benefit: 'Each carrier launches one extra bay a turn, and craft within 12" of their own carrier gain +1 defence.', drawback: 'A carrier cannot fire its weapon groups in a turn it launches craft.' },
     raider:   { name: 'Raider tactics', pct: 0.10, units: 'escorts and ships with engine 5 or more', covers: r => !r.platform && (r.escort || r.E >= 5),
-                benefit: 'They gain +2 defence for moving fast instead of +1 (+3 against mass drivers), and may enter the table along either short edge, within 12" of their own edge.', drawback: 'These units give up three quarters of their points when crippled or withdrawn, not half.' },
+                benefit: 'They gain 1 more defence for moving fast or very fast (mass drivers do not double the extra point), and may enter the table along either short edge, within 12" of their own edge.', drawback: 'These units give up three quarters of their points when crippled or withdrawn, not half.' },
     missile:  { name: 'Missile doctrine', pct: 0.05, units: 'ships with missile launchers or nuclear missiles', covers: (r, d) => hasType(d, ['missile', 'nuclear']),
                 benefit: 'Point defence and flak remove only 2 AF per box from these ships\' salvos, instead of 3.', drawback: 'Their launchers cannot place salvos on targets within 12".' },
     boarding: { name: 'Boarding doctrine', pct: 0.10, module: 'Boarding', units: 'ships carrying marines, assault boats, marine gunships or boarding torpedoes',
                 covers: (r, d) => (d.sectioned && d.sections ? Object.values(d.sections) : [d.hull]).some(h => (h.marines | 0) || (h.btorp | 0) || (h.craft || []).some(c => c.marine || c.role === 'assault')),
                 benefit: 'Your marine teams remove an enemy team on a 4 or more, instead of 5 or more.', drawback: 'Crews defending your own ships remove an enemy team only on a 6.' },
     gunnery:  { name: 'Long-range gunnery', pct: 0.05, units: 'all units with weapon groups', covers: r => r.hulls.some(h => h.groups.length),
-                benefit: 'Weapon group attacks over 24" gain +1 column, if the firing ship did not move fast this turn.', drawback: 'Weapon group attacks within 12" lose 1 column.' },
+                benefit: 'Weapon group attacks over 24" gain +1 column, if the firing ship did not move very fast this turn.', drawback: 'Weapon group attacks within 12" lose 1 column.' },
     assault:  { name: 'Close assault', pct: 0.05, units: 'all units with weapon groups', covers: r => r.hulls.some(h => h.groups.length),
                 benefit: 'Weapon group attacks within 12" gain +1 column.', drawback: 'Weapon group attacks over 24" lose 1 column.' },
     duel:     { name: 'Duelling code', pct: 0.05, units: 'cruisers, capitals and titans', covers: r => bigShip(r),
@@ -165,7 +165,7 @@ const BFC = (() => {
     damage:   { name: 'Damage control drill', pct: 0.05, units: 'all units', covers: () => true,
                 benefit: 'Damage control repairs a critical hit on a d6 + teams of 5 or more, instead of 6.', drawback: 'A Power surge critical hit costs D3 + 1 structure boxes.' },
     siege:    { name: 'Siege doctrine', pct: 0.05, units: 'ships with siege cannons', covers: (r, d) => hasType(d, ['siege']),
-                benefit: 'Their siege cannons fire from 12" instead of 18", and their blast never hits friendly ships.', drawback: 'They cannot fire siege cannons in a turn they moved fast.' },
+                benefit: 'Their siege cannons fire from 12" instead of 18", and their blast never hits friendly ships.', drawback: 'They cannot fire siege cannons in a turn they moved very fast.' },
     torpedo:  { name: 'Torpedo doctrine', pct: 0.10, units: 'ships with torpedoes', covers: (r, d) => hasType(d, ['torpedo']),
                 benefit: 'Their torpedoes may also fire on the turn after firing, at half firepower (rounded down).', drawback: 'A ship that fires torpedoes at half firepower counts defence 1 lower until the End phase.' },
     stealth:  { name: 'Stealth doctrine', pct: 0.05, module: 'Electronic warfare', units: 'all units', covers: () => true,
@@ -334,7 +334,8 @@ const BFC = (() => {
       if (h.prow) errors.push('A defence platform cannot have an armoured prow.');
       if (sys.thrusters) errors.push('A defence platform cannot have combat thrusters.');
     }
-    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
+    // armour above 3 counts half again (rules 1.7 balance review, 11 December 2026): it shuts out small attacks entirely
+    const dPer = A + 0.5 * Math.max(0, A - 3) + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
     const Seff = S + 0.75 * abl;
     return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }

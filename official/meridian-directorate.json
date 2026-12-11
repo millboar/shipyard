@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 9,
- "changelog": "Repricing from the rules 1.7 balance review: thermal cannon 1.25 per AF, kinetic battery 1.1, torpedo 1.05, swarm rockets 0.85, smart missile 1.2; repair tender +30, area shield projector +60, escape pods x1.03, reactor overcharge adds a sixth of its group's offence.",
+ "pack_version": 10,
+ "changelog": "Speed and armour from the rules 1.7 balance review: armour above 3 counts half again in the defence part of the points (each level above 3 adds 1.5), so armoured designs cost more; moving 8 to 11 inches is now fast (+1 defence) and 12 inches or more very fast (+2). Sample fleet 1479 points: one Picket squadron of 2 instead of two.",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.7",
@@ -1844,11 +1844,6 @@
     },
     {
      "design": "official-lancer",
-     "n": 2,
-     "q": "regular"
-    },
-    {
-     "design": "official-picket",
      "n": 2,
      "q": "regular"
     },

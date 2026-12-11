@@ -146,7 +146,7 @@ These change the game in the simulator only; they are not rules.
 - `SCEN=deep`: fleets enter from the short edges, 68 inches apart.
 - `SCEN=obj`: three objectives across the centre line; from turn 3 each one held at the end of a turn (more
   uncrippled points within 6 inches) scores 2% of the game size, and the AI steers for them.
-- `FASTDEF=2`: moving fast gives +2 defence instead of +1 (mass drivers still count it double).
+- Speed bonuses follow the rules: fast (8 to 11 inches) +1 defence, very fast (12 or more) +2. `MIDFAST=0 FASTDEF=1` gives the old single fast state (12 or more, +1); `MIDFAST=0` alone gives +2 at 12 inches only; `VFAST=n` tries fast +1 and very fast +2 from n inches.
 - `AFT=2`: attacks from the aft arc ignore 2 armour instead of 1.
 - `node price.js mounts 40`: whether the mount multipliers are earned. Each group with the mount under test
   becomes a fore-only group of the same AF; VP change over points change should match firepower's VP per point.

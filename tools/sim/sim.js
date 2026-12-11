@@ -36,6 +36,10 @@ let SIDE_AI = null;   // play(..., { ai: { sides: ['range', 'old'] } }) pits the
 // line; from turn 3 each one held at the end of a turn (more uncrippled points within 6 inches) scores 2% of the
 // game size, and the AI steers for them. Experiments for the speed review, not rules.
 const SCEN = process.env.SCEN || '';
+const VFAST = +(process.env.VFAST || 0);
+// Rules 1.7 (11 December 2026, Riley's two grades): fast (8 to 11 inches) +1 defence, very fast (12 or more) +2.
+// MIDFAST=0 FASTDEF=1 gives the old single fast state (12 or more, +1).
+const MIDFAST = process.env.MIDFAST != null ? +process.env.MIDFAST : 8;
 const OBJS = () => [{ x: W / 4, y: H / 2 }, { x: W / 2, y: H / 2 }, { x: 3 * W / 4, y: H / 2 }];
 const OFF = new Set((process.env.AI_OFF || '').split(',').filter(Boolean));   // switch single parts of the new AI off: move, bear, thr, ocharge, bridge, fdc, decoy
 const oldAI = side => (SIDE_AI ? SIDE_AI[side] : AI) === 'old';
@@ -153,7 +157,9 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   const dbl = kind === 'massdriver' ? 2 : 1;
   if (u.escort && kind !== 'scatter') d += 1;
   if (u.agileNow) d += dbl;
-  if (u.fast && kind !== 'scatter') d += dbl * +(process.env.FASTDEF || 1);   // FASTDEF=2: experiment, fast counts double
+  // VFAST=n: experiment with two gradations, fast +1 and very fast (n inches or more) +2; otherwise fast is +FASTDEF
+  if (u.fast && kind !== 'scatter') d += dbl * (VFAST > 0 ? (u.vfast ? 2 : 1) : +(process.env.FASTDEF || 2));
+  if (u.mfast && kind !== 'scatter') d += dbl;
   if (u.slow) d -= 1;
   if (u.stat) d -= 2;
   if (u.titan) d -= 1;
@@ -270,7 +276,7 @@ const predict = e => ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.
 function poseThreat(me, pose, st, enemies, game, opts = {}) {
   // what I can deal, and what can be dealt to me, if I end at pose
   let off = 0, def = 0;
-  const fake = { ...me, x: pose.x, y: pose.y, hd: pose.hd, fast: st === 'fast', slow: st === 'slow', stat: st === 'stat', agileNow: me.agileThr && pose.spare >= 1 };
+  const fake = { ...me, x: pose.x, y: pose.y, hd: pose.hd, fast: st === 'fast', vfast: VFAST > 0 && (pose.v || 0) >= VFAST, mfast: MIDFAST > 0 && st === 'cruise' && (pose.v || 0) >= MIDFAST, slow: st === 'slow', stat: st === 'stat', agileNow: me.agileThr && pose.spare >= 1 };
   for (const e of enemies) {
     const ep = opts.noPredict ? e : { ...e, ...predict(e) };
     const r = dist(pose, ep);
@@ -453,7 +459,7 @@ function applyMove(u, m) {
   const end = m.pose;
   u.x = end.x; u.y = end.y; u.hd = end.hd; u.v = m.p.v != null ? m.p.v : 0;
   const st = m.st || moveState(u.v);
-  u.fast = st === 'fast'; u.slow = st === 'slow'; u.stat = st === 'stat';
+  u.fast = st === 'fast'; u.vfast = VFAST > 0 && u.v >= VFAST; u.mfast = MIDFAST > 0 && st === 'cruise' && u.v >= MIDFAST; u.slow = st === 'slow'; u.stat = st === 'stat';
   u.agileNow = u.agileThr && !m.thr && m.p.spare >= 1;
   if (m.thr) { u.thrUsed = true; }
   if (offTable(u)) u.withdrawn = true;
