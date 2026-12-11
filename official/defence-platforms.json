@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "defence-platforms",
- "pack_version": 1,
- "changelog": "",
+ "pack_version": 2,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 1 design change. The Citadel carries a fourth bay.",
  "order": 3,
  "name": "Defence platforms",
  "rules_version": "1.6",
@@ -174,7 +174,7 @@
     "E": 0,
     "fcx": 0,
     "agile": false,
-    "pd": 6,
+    "pd": 10,
     "weapons": [
      {
       "type": "beam",
@@ -200,6 +200,11 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium"
+     },
      {
       "kind": "flight",
       "role": "interceptor",

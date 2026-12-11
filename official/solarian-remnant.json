@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 2,
- "changelog": "Golden-age heirlooms: Advanced (+1) tech on the Prince and Emperor, with the mass saved put into lances, kinetic batteries and point defence (Prince 63, Emperor 94). Sample fleet unchanged.",
+ "pack_version": 3,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 9 designs change.",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.6",
@@ -315,6 +315,12 @@
       "marine": false
      },
      {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
       "kind": "flight",
       "role": "fighter",
       "weight": "medium",
@@ -323,6 +329,24 @@
      {
       "kind": "flight",
       "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
       "weight": "medium",
       "marine": false
      },
@@ -500,6 +524,18 @@
       "marine": false
      },
      {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
       "kind": "flight",
       "role": "fighter",
       "weight": "medium",
@@ -626,7 +662,7 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 8,
     "weapons": [
      {
       "type": "kinetic",
@@ -639,6 +675,12 @@
      }
     ],
     "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
      {
       "kind": "gunship",
       "size": "medium",
@@ -836,6 +878,12 @@
       "marine": false
      },
      {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "standard",
+      "marine": false
+     },
+     {
       "kind": "flight",
       "role": "fighter",
       "weight": "medium",
@@ -875,7 +923,7 @@
     "weapons": [
      {
       "type": "kinetic",
-      "af": 1,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -970,7 +1018,7 @@
     "weapons": [
      {
       "type": "kinetic",
-      "af": 1,
+      "af": 3,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -1063,11 +1111,11 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 2,
+    "pd": 4,
     "weapons": [
      {
       "type": "kinetic",
-      "af": 1,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "port",
@@ -1159,13 +1207,19 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 8,
     "weapons": [],
     "craft": [
      {
       "kind": "gunship",
       "size": "medium",
       "variant": "standard",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
       "marine": false
      },
      {
@@ -1416,7 +1470,7 @@
     "weapons": [
      {
       "type": "lance",
-      "af": 1,
+      "af": 4,
       "spinal": "spinal",
       "arcs": []
      }

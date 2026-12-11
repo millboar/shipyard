@@ -240,14 +240,15 @@ function hullEditor(h, p, ctx) {
     const cp = `${p}.craft.${i}`;
     o += `<div class="wg"><div class="top" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><select data-k="${cp}.kind" aria-label="Craft kind ${i + 1}"><option value="flight"${c.kind !== 'gunship' ? ' selected' : ''}>Flight (1 bay)</option><option value="gunship"${c.kind === 'gunship' ? ' selected' : ''}>Gunship (2 bays)</option></select>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.size" aria-label="Gunship size">${Object.entries(B.GUNSHIPS).map(([k, g]) => `<option value="${k}"${c.size === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
-    else if (B.ROLES[c.role] && B.ROLES[c.role].fixed) o += `<span class="wro" style="align-self:center">No weight: 2 mass, 5 offence</span>`;
-    else o += `<select data-k="${cp}.weight" aria-label="Weight">${Object.entries(B.WEIGHTS).map(([k, g]) => `<option value="${k}"${c.weight === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
+    else if (B.ROLES[c.role] && B.ROLES[c.role].fixed) o += `<span class="wro" style="align-self:center">No weight</span>`;
+    else o += `<select data-k="${cp}.weight" aria-label="Weight">${Object.entries(B.WEIGHTS).filter(([k]) => !(k === 'heavy' && B.ROLES[c.role] && B.ROLES[c.role].noHeavy && c.weight !== 'heavy')).map(([k, g]) => `<option value="${k}"${c.weight === k ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
     o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.variant" aria-label="Gunship variant">${Object.entries(B.VARIANTS).map(([k, v]) => `<option value="${k}"${(c.variant || 'standard') === k ? ' selected' : ''}>${v.name}</option>`).join('')}</select>`;
     if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}${k === 'assault' ? ' (optional: Boarding)' : ''}</option>`).join('')}</select>`;
     if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '1 point');
     const st = B.craftStats(c);
-    o += `<div class="wro">Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
+    const cost = B.bayCost(c);
+    o += `<div class="wro">${cost.mass} mass, offence ${cost.O} · Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
   });
   o += `<div class="row"><button type="button" class="btn sm" data-act="addc">Add flight</button><button type="button" class="btn sm" data-act="addg">Add gunship</button></div></div></div>`;
 

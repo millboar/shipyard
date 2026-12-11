@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "vantage-consortium",
- "pack_version": 2,
- "changelog": "Rules v1.6 tech levels: Advanced (+1) tech on the Proxy, Shell, Offshore, Lobbyist and Boardroom, with the mass saved put into structure, guns and point defence (Proxy squadrons 21/31/40, Shell 16, Offshore 35, Lobbyist 24, Boardroom 30). Sample fleet unchanged.",
+ "pack_version": 3,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 9 designs change.",
  "order": 12,
  "name": "Vantage Consortium",
  "rules_version": "1.6",
@@ -318,6 +318,18 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -337,6 +349,18 @@
      {
       "kind": "flight",
       "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
       "weight": "medium",
       "marine": false
      },
@@ -584,7 +608,7 @@
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 8,
+    "pd": 12,
     "weapons": [
      {
       "type": "beam",
@@ -601,6 +625,18 @@
      {
       "kind": "flight",
       "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
       "weight": "medium",
       "marine": false
      },
@@ -678,6 +714,18 @@
      {
       "kind": "flight",
       "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
       "weight": "medium",
       "marine": false
      },
@@ -816,7 +864,7 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 8,
     "weapons": [
      {
       "type": "beam",
@@ -828,6 +876,12 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "fighter",
@@ -917,7 +971,7 @@
     "weapons": [
      {
       "type": "disruptor",
-      "af": 2,
+      "af": 6,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1013,7 +1067,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 1,
+      "af": 3,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -1154,9 +1208,15 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 8,
     "weapons": [],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "interceptor",
@@ -1199,11 +1259,11 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 7,
     "weapons": [
      {
       "type": "beam",
-      "af": 2,
+      "af": 3,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -1347,7 +1407,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 1,
+      "af": 3,
       "spinal": "none",
       "arcs": [
        "fore"

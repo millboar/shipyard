@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 5,
- "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo); Lancer squadrons 1 point cheaper. Sample fleet still 150 points: the four Pickets now fly as two squadrons of 2.",
+ "pack_version": 6,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 10 designs change.",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.6",
@@ -197,6 +197,18 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -221,6 +233,12 @@
      },
      {
       "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "torpedo",
       "weight": "medium",
       "marine": false
@@ -228,6 +246,18 @@
      {
       "kind": "flight",
       "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
       "weight": "medium",
       "marine": false
      },
@@ -405,6 +435,12 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -412,6 +448,18 @@
      {
       "kind": "flight",
       "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
       "weight": "medium",
       "marine": false
      },
@@ -618,6 +666,18 @@
      },
      {
       "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "bomber",
       "weight": "medium",
       "marine": false
@@ -703,7 +763,7 @@
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 6,
+    "pd": 10,
     "weapons": [
      {
       "type": "beam",
@@ -716,6 +776,12 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "fighter",
@@ -848,7 +914,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 3,
+      "af": 6,
       "spinal": "none",
       "arcs": [
        "port",
@@ -894,7 +960,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 4,
+      "af": 7,
       "spinal": "none",
       "arcs": [
        "port",
@@ -939,11 +1005,11 @@
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 6,
     "weapons": [
      {
       "type": "beam",
-      "af": 3,
+      "af": 5,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -1035,11 +1101,11 @@
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 3,
+    "pd": 4,
     "weapons": [
      {
       "type": "beam",
-      "af": 4,
+      "af": 5,
       "spinal": "none",
       "arcs": [
        "port",
@@ -1143,6 +1209,12 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "interceptor",
@@ -1314,7 +1386,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 2,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "port",

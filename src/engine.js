@@ -80,19 +80,19 @@ const BFC = (() => {
     tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 3, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
   };
   const ROLES = {
-    interceptor: { name: 'Interceptor',    strike: 2,  dog: 8, icpt: 4, op: 'Sustained', note: 'Dogfights within 6"' },
-    fighter:     { name: 'Fighter',        strike: 4,  dog: 6, icpt: 3, op: 'Sustained', note: '' },
-    fbomber:     { name: 'Fighter-bomber', strike: 6,  dog: 4, icpt: 2, op: 'Sustained', note: '' },
-    bomber:      { name: 'Bomber',         strike: 14, dog: 2, icpt: 0, op: 'Strike', note: 'Ignores shields' },
-    torpedo:     { name: 'Torpedo bomber', strike: 18, dog: 2, icpt: 0, op: 'Strike', moveMod: -6, note: 'Point defence and flak +1 column against it' },
-    ew:          { name: 'EW flight',      strike: null, dog: 2, icpt: 2, op: 'Sustained', note: 'Defence +1; jamming, spotting' },
-    recon:       { name: 'Recon flight',   strike: null, dog: 2, icpt: 0, op: 'Sustained', note: 'Siege cannons and smart missiles +1 column within 12"; reveals blips' },
-    decoy:       { name: 'Decoy drones',   strike: null, dog: 0, icpt: 6, op: 'Sustained', note: 'Takes 6 AF off one salvo (smart included) or strike pool at a ship within 2"' },
-    assault:     { name: 'Assault boat',   strike: null, dog: 2, icpt: 0, op: 'Strike', note: 'Delivers a marine team' },
-    repair:      { name: 'Repair shuttle', strike: null, dog: 0, icpt: 0, op: 'Sustained', note: 'Touching a friendly ship: +1 crew team for damage control' },
-    sweeper:     { name: 'Minesweeper',    strike: null, dog: 2, icpt: 2, op: 'Sustained', note: 'Removes 6 AF from an enemy mine within 2"' },
-    layer:       { name: 'Minelayer',      strike: null, dog: 2, icpt: 0, op: 'Strike', mine: 6, note: 'Lays one mine instead of attacking' },
-    swarm:       { name: 'Drone swarm',    strike: 4, dog: 4, icpt: 2, op: 'Sustained', fixed: { move: 18, def: 3, hits: 1 }, bayMass: 2, bayO: 5, note: 'Never lands; removed after 3 turns or a hit' },
+    interceptor: { name: 'Interceptor',    strike: 2,  dog: 8, icpt: 4, bayO: 2, op: 'Sustained', note: 'Dogfights within 6"' },
+    fighter:     { name: 'Fighter',        strike: 4,  dog: 6, icpt: 3, bayO: 3, op: 'Sustained', note: '' },
+    fbomber:     { name: 'Fighter-bomber', strike: 6,  dog: 4, icpt: 2, bayO: 6, op: 'Sustained', note: '' },
+    bomber:      { name: 'Bomber',         strike: 14, dog: 2, icpt: 0, bayO: 6, op: 'Strike', note: 'Ignores shields' },
+    torpedo:     { name: 'Torpedo bomber', strike: 18, dog: 2, icpt: 0, bayO: 4, op: 'Strike', moveMod: -6, noHeavy: true, note: 'Point defence and flak +1 column against it; light or medium only' },
+    ew:          { name: 'EW flight',      strike: null, dog: 2, icpt: 2, bayO: 2, op: 'Sustained', note: 'Defence +1; jamming, spotting' },
+    recon:       { name: 'Recon flight',   strike: null, dog: 2, icpt: 0, bayO: 2, op: 'Sustained', note: 'Siege cannons and smart missiles +1 column within 12"; reveals blips' },
+    decoy:       { name: 'Decoy drones',   strike: null, dog: 0, icpt: 6, bayO: 2, op: 'Sustained', note: 'Takes 6 AF off one salvo (smart included) or strike pool at a ship within 2"' },
+    assault:     { name: 'Assault boat',   strike: null, dog: 2, icpt: 0, bayO: 2, op: 'Strike', note: 'Delivers a marine team' },
+    repair:      { name: 'Repair shuttle', strike: null, dog: 0, icpt: 0, bayO: 2, op: 'Sustained', note: 'Touching a friendly ship: +1 crew team for damage control' },
+    sweeper:     { name: 'Minesweeper',    strike: null, dog: 2, icpt: 2, bayO: 2, op: 'Sustained', note: 'Removes 6 AF from an enemy mine within 2"' },
+    layer:       { name: 'Minelayer',      strike: null, dog: 2, icpt: 0, bayO: 2, op: 'Strike', mine: 6, note: 'Lays one mine instead of attacking' },
+    swarm:       { name: 'Drone swarm',    strike: 4, dog: 4, icpt: 2, op: 'Sustained', fixed: { move: 18, def: 3, hits: 1 }, bayMass: 1, bayO: 3, note: 'Never lands; removed after 3 turns or a hit' },
   };
   const WEIGHTS = { light: { name: 'Light', move: 24, def: 4, hits: 1, mod: -2 }, medium: { name: 'Medium', move: 18, def: 3, hits: 1, mod: 0 }, heavy: { name: 'Heavy', move: 12, def: 2, hits: 2, mod: 0 } };
   const GUNSHIPS = { light: { name: 'Light gunship (raider)', move: 20, strike: 8, dog: 6, icpt: 2, def: 5, hits: 2 },
@@ -212,11 +212,13 @@ const BFC = (() => {
     return { key: Math.max(1, n), label, glyph: { arcs } };
   }
   function flightsBays(craft) { return (craft || []).reduce((s, c) => s + (c.kind === 'gunship' ? 2 : 1), 0); }
-  /* Mass and offence of the bays: 3 and 9 per bay, a gunship 6 and 18, a drone swarm rack 2 and 5. */
+  /* Mass and offence of the bays (rules 1.6, 11 December 2026): 2 mass a bay, offence by role (bombers and
+     fighter-bombers 6, torpedo bombers 4, fighters 3, every other role 2); a gunship 4 mass and 4 offence; a drone
+     swarm rack 1 mass and 3 offence. */
   function bayCost(c) {
-    if (c.kind === 'gunship') return { mass: 6, O: 18 };
+    if (c.kind === 'gunship') return { mass: 4, O: 4 };
     const r = ROLES[c.role] || {};
-    return { mass: r.bayMass || 3, O: r.bayO || 9 };
+    return { mass: r.bayMass || 2, O: r.bayO != null ? r.bayO : 2 };
   }
   function craftStats(c) {
     if (c.kind === 'gunship') {
@@ -287,6 +289,7 @@ const BFC = (() => {
     if (fcx > 2) errors.push('Fire control can be raised by at most 2 above the class base.');
     const bays = flightsBays(h.craft);
     if (bays) { const bc = (h.craft || []).map(bayCost); add('bays', `Fighter bays ${bays}`, bc.reduce((s, x) => s + x.mass, 0)); O += bc.reduce((s, x) => s + x.O, 0); }
+    if ((h.craft || []).some(c => c.kind !== 'gunship' && ROLES[c.role] && ROLES[c.role].noHeavy && c.weight === 'heavy')) errors.push('Torpedo bombers can be light or medium only.');
     if (h.agile) add('agile', 'Agile thrusters', up(0.05 * M));
     let extras = fcx, mult = 1;
     const top = groups.reduce((t, g) => !t || g.af > t.af || (g.af === t.af && g.value > t.value) ? g : t, null);

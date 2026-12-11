@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 2,
- "changelog": "Rules v1.5 weapon values: ion cannons now 1.25 per AF, so 23 designs cost more (Thalvoren 30, Calameth 17). Sample fleet still 150 points: a second Seluun squadron (2 frigates) replaces one Calameth.",
+ "pack_version": 3,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 9 designs change. Sample fleet still 150 points: the Seluun squadron of 2 becomes 3.",
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.6",
@@ -55,7 +55,7 @@
     },
     {
      "design": "official-seluun",
-     "n": 2,
+     "n": 3,
      "q": "regular"
     },
     {
@@ -253,6 +253,18 @@
      },
      {
       "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "interceptor",
       "weight": "medium",
       "marine": false
@@ -265,7 +277,25 @@
      },
      {
       "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "decoy",
       "weight": "medium",
       "marine": false
      },
@@ -637,7 +667,31 @@
      },
      {
       "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
       "weight": "medium",
       "marine": false
      },
@@ -707,6 +761,30 @@
      {
       "kind": "flight",
       "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
       "weight": "medium",
       "marine": false
      },
@@ -877,6 +955,24 @@
      },
      {
       "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -923,7 +1019,7 @@
      },
      {
       "type": "ion",
-      "af": 2,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "port",
@@ -968,7 +1064,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 4,
+      "af": 8,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1062,7 +1158,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 2,
+      "af": 6,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1223,6 +1319,18 @@
      },
      {
       "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "decoy",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "decoy",
       "weight": "medium",
       "marine": false
@@ -1255,7 +1363,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 3,
+      "af": 5,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1402,7 +1510,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 1,
+      "af": 3,
       "spinal": "none",
       "arcs": [
        "fore"

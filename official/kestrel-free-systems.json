@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 4,
- "changelog": "Rules v1.5 weapon values (lance, plasma, ion, disruptor, scatter, torpedo) change 18 designs, including Talon 18, Harrier 13 and Swift squadrons. Sample fleet still 150 points: one squadron of 5 Corsairs instead of squadrons of 4 and 2.",
+ "pack_version": 5,
+ "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 11 designs change. Sample fleet still 150 points: one Harrier becomes a Corsair squadron of 2.",
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.6",
@@ -54,6 +54,18 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -78,6 +90,12 @@
      },
      {
       "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "torpedo",
       "weight": "medium",
       "marine": false
@@ -85,6 +103,18 @@
      {
       "kind": "flight",
       "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "torpedo",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
       "weight": "medium",
       "marine": false
      },
@@ -131,7 +161,7 @@
     "weapons": [
      {
       "type": "lance",
-      "af": 24,
+      "af": 26,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -423,7 +453,7 @@
     "E": 3,
     "fcx": 0,
     "agile": false,
-    "pd": 8,
+    "pd": 10,
     "weapons": [
      {
       "type": "beam",
@@ -450,12 +480,27 @@
      },
      {
       "kind": "flight",
+      "role": "fighter",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
       "role": "bomber",
       "weight": "medium"
      },
      {
       "kind": "flight",
       "role": "bomber",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium"
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
       "weight": "medium"
      },
      {
@@ -503,6 +548,18 @@
      {
       "kind": "flight",
       "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
       "weight": "medium",
       "marine": false
      },
@@ -649,7 +706,7 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 6,
+    "pd": 10,
     "weapons": [
      {
       "type": "beam",
@@ -664,6 +721,12 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "fighter",
@@ -760,7 +823,7 @@
     "weapons": [
      {
       "type": "plasma",
-      "af": 5,
+      "af": 9,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -808,7 +871,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 4,
+      "af": 8,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -849,11 +912,11 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 6,
     "weapons": [
      {
       "type": "beam",
-      "af": 2,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "fore",
@@ -967,6 +1030,12 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -995,11 +1064,11 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 1,
+    "pd": 4,
     "weapons": [
      {
       "type": "beam",
-      "af": 3,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "port",
@@ -1252,7 +1321,7 @@
     "weapons": [
      {
       "type": "beam",
-      "af": 2,
+      "af": 4,
       "spinal": "none",
       "arcs": [
        "port",
@@ -1644,13 +1713,13 @@
      "q": "regular"
     },
     {
-     "design": "official-harrier",
-     "n": 1,
+     "design": "official-corsair",
+     "n": 5,
      "q": "regular"
     },
     {
      "design": "official-corsair",
-     "n": 5,
+     "n": 2,
      "q": "regular"
     },
     {
