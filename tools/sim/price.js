@@ -5,13 +5,15 @@
      node tools/sim/price.js craft [games]        value of each flight role, against fighters
      node tools/sim/price.js fleets [games]       how the official sample fleets do against each other
      node tools/sim/price.js attributes [games]   VP per point for firepower, structure, armour, shields, engine, PD
-   Method: every test fleet plays the four official 1500-point sample fleets (150 before rules 1.7) as a gauntlet, with the same
+   Method: every test fleet plays the official sample fleets (all six factions from rules 1.7; four before) as a gauntlet, with the same
    dice for every variant (common random numbers). The VP it gains or loses against its baseline is turned
    into points on that fleet's own curve: the same fleet with all its guns scaled from 70% to 130% AF. */
 'use strict';
 const sim = require('./sim.js');
 const B = sim.B;
-const PACKS = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion'];
+// the gauntlet: every official faction's sample fleet (rules 1.7 review: all six; GAUNTLET=4 for the original four)
+const PACKS = process.env.GAUNTLET === '4' ? ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion']
+  : ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium'];
 const packs = PACKS.map(p => require('../../official/' + p + '.json'));
 const names = packs.map(p => p.name.split(' ')[0]);
 const gauntlet = packs.map(p => sim.packFleet(p));

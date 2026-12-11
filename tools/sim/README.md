@@ -75,7 +75,7 @@ players will time second sorties better than its AI.
 
 ## How it prices things
 
-- **The gauntlet.** Every test fleet plays all four official sample fleets (1470 to 1500 points from rules 1.7), with the same dice
+- **The gauntlet.** Every test fleet plays every official sample fleet (all six factions from rules 1.7, 1470 to 1500 points each; `GAUNTLET=4` for the original four), with the same dice
   for every version of the fleet (common random numbers), so differences come from the change, not luck.
 - **The exchange rate.** Each baseline fleet is also played with all its guns scaled from 70% to 130% AF.
   That curve says how many VP a point of firepower buys for that fleet, so any change in VP can be turned
