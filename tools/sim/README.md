@@ -104,15 +104,49 @@ point defence against craft, pooled strikes, spent strike craft landing and rear
 decoys, repair shuttles, recon and EW flights. Weapons boxes taking two hits, criticals, fires, damage
 control, repair tenders, area shield projectors, hardened shields, ablative plating, decoy launchers,
 reactor overcharge, escape pods, titan sections. VP with crippled and withdrawn units and hold the field.
+Combat thrusters, command bridges and the fire-direction centre.
+
+## How the ships are flown
+
+Each turn every ship plots its move from the plans its engine allows. A plan scores what the ship can hit
+from there this turn, less what can hit it (weighted by `caution`), and then looks a turn further on:
+
+- **Fighting range.** Each side works out its exchange at every range from 0 to 60 inches: the value its
+  guns take off the enemy fleet, less the value the enemy's guns take off it, every gun assumed to bear.
+  The best range is the fleet's fighting range: a long-range gunline wants to stand off, brawlers want to
+  close. A ship with no guns of its own (a carrier) stands off out of the enemy's reach.
+- **Speed.** From the end of each plan the ship works out how close to that range it can be next turn, with
+  the speed it will have and the way it will be facing, while the nearest enemy moves to its own preferred
+  range as fast as it can. Only the guns that will bear count: the ship takes the best facing its turns
+  allow (nose on for spinals and fore guns, side on for broadsides). The faster side gets the fight it
+  wants, so engine points now earn their keep.
+- **Combat thrusters** are spent once a game, when the extra two engine points improve the plan by at least
+  a box and a half of the ship's value.
+- **Formation.** Area shield projector ships stay with their friends; repair tenders head for the most
+  damaged friend.
+- **Command bridge.** Each side holds back its most valuable unit within 12 inches of a working bridge.
+  It plots last, seeing where everything else went; the initiative winner's goes last of all.
+- **Reactor overcharge** is used only when the extra half of its group's attack is worth more than the one
+  in six chance of a power surge.
+- **Fire-direction centre.** Ships within 6 inches of a working centre fire together as a squadron,
+  combining same-type attacks on a target; the other player then fires that many ships in a row.
+- **Decoy launchers** also shoot at incoming bombers and torpedo bombers, without using the ship's point
+  defence for the turn.
+
+`AI=old` brings back the earlier AI (one-turn lookahead, a fixed preferred range of three quarters of the
+longest gun, overcharge every turn, no bridges, centres or thrusters) for comparison. `AI_OFF=move,bear,
+thr,ocharge,bridge,fdc,decoy` switches single parts of the new AI off. `LA` and `HOLD` set the weight of the
+look-ahead and of keeping to the fighting range (0.8 and 0.5). Against the old AI, with every sample fleet
+on both sides, the new one wins by about 200 VP a game at 1500 points, and every fleet does better with it.
 
 ## What it leaves out
 
-- **The players.** Each ship picks its move by looking one turn ahead (what it can hit, what can hit it,
-  how far it is from the range it wants). Real players coordinate, screen and bait. Treat results as
-  "worth it in a straightforward fight", and expect weapons that reward clever play to be undervalued.
+- **The players.** Ships plan one at a time, a turn ahead, against a fighting range for the whole fleet.
+  Real players coordinate, screen and bait. Treat results as "worth it in a straightforward fight", and
+  expect weapons that reward clever play to be undervalued.
 - Graviton pushes and turns, mines and mine layers, boarding and marines, assault boats, minelayer and
-  minesweeper flights, the fire-direction centre, command bridges, admirals, doctrines, crew quality,
-  combat thrusters, terrain and every optional module (EW, FTL, tractor beams, morale).
+  minesweeper flights, admirals, doctrines, crew quality, terrain and every optional module (EW, FTL,
+  tractor beams, morale).
 - Other scenarios. Everything is a pitched battle.
 
 Results are evidence for playtesting, not answers on their own. A suggested value far from the current
