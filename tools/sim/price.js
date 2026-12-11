@@ -185,6 +185,24 @@ function attributes() {
   });
 }
 
+// Mounts: is the price of wider arcs and spinal mounts earned? Every group with the mount under test is turned
+// into a fore-only group of the same AF (cheaper or dearer by the mount's value multiplier); VP change divided by
+// points change should match firepower's VP per point if the multiplier is right.
+function mounts() {
+  const toFore = pred => f => f.map(e => { const d = clone(e.design); for (const h of hullsOf(d)) for (const w of h.weapons || []) if (DIRECT(w.type) && pred(w)) { w.spinal = 'none'; w.arcs = ['fore']; } return { design: d, n: e.n }; });
+  const two = w => (w.spinal || 'none') === 'none' && (w.arcs || []).length === 2;
+  const three = w => (w.spinal || 'none') === 'none' && (w.arcs || []).length >= 3;
+  const spinal = w => w.spinal === 'spinal';
+  const only = process.argv[4] ? process.argv[4].split(',').map(Number) : null;
+  console.log('VP per point of the mount premium (fore-only version against the real one). Per fleet: ' + names.join(', '));
+  [['Two arcs (x1.15) against fore only', two], ['Three or four arcs (x1.25, x1.35) against fore only', three], ['Spinal (x0.85) against fore only', spinal]].forEach(([label, pred], k) => {
+    if (only && !only.includes(k)) return;
+    const per = gauntlet.map(f => { const a = toFore(pred)(f), b = f; const dp = raw(b) - raw(a); return Math.abs(dp) > 5 ? (margin(b) - margin(a)) / dp : NaN; });
+    const ok = per.filter(x => !isNaN(x)), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+    console.log(label.padEnd(52), avg.toFixed(2).padStart(6), '  (' + per.map(x => isNaN(x) ? 'n/a' : x.toFixed(2)).join(', ') + ')');
+  });
+}
+
 // Stealth under the electronic warfare rules (variant from EW=rules|before|reveal, default rules and before):
 // stealth goes on every ship that can carry it, or on the fleet's most expensive ship only, paid for with AF
 // as in the systems test; the control fleet loses the same AF without stealth. Both play with EW in use.
@@ -212,4 +230,4 @@ function stealth() {
   }
 }
 
-({ weapons, systems, craft, fleets, attributes, stealth })[process.argv[2] || 'fleets']();
+({ weapons, systems, craft, fleets, attributes, stealth, mounts })[process.argv[2] || 'fleets']();

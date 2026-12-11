@@ -32,6 +32,11 @@ const CRAFT_AI = process.env.CRAFT_AI || 'group';
 // command bridges and fire-direction centres as the rules allow.
 const AI = process.env.AI || 'range';
 let SIDE_AI = null;   // play(..., { ai: { sides: ['range', 'old'] } }) pits the two AIs against each other
+// SCEN=deep: fleets enter from the short edges, 68 inches apart. SCEN=obj: three objectives across the centre
+// line; from turn 3 each one held at the end of a turn (more uncrippled points within 6 inches) scores 2% of the
+// game size, and the AI steers for them. Experiments for the speed review, not rules.
+const SCEN = process.env.SCEN || '';
+const OBJS = () => [{ x: W / 4, y: H / 2 }, { x: W / 2, y: H / 2 }, { x: 3 * W / 4, y: H / 2 }];
 const OFF = new Set((process.env.AI_OFF || '').split(',').filter(Boolean));   // switch single parts of the new AI off: move, bear, thr, ocharge, bridge, fdc, decoy
 const oldAI = side => (SIDE_AI ? SIDE_AI[side] : AI) === 'old';
 const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
@@ -140,7 +145,7 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   let A = s.A, Sh = shieldsOf(u, s, game);
   const fromArc = attacker ? arcOf(u, attacker) : 'fore';
   if (s.prow && fromArc === 'fore') A += 2;
-  if (fromArc === 'aft') A -= 1;
+  if (fromArc === 'aft') A -= +(process.env.AFT || 1);   // AFT=2: experiment, aft hits ignore 2 armour
   if (['massdriver', 'salvo', 'smart', 'bomber', 'nuke'].includes(kind)) Sh = 0;
   if (kind === 'kinetic' || kind === 'ion') Sh = Math.max(0, Sh - 1);
   if (kind === 'lance') A = Math.max(1, A - 1);
@@ -148,7 +153,7 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   const dbl = kind === 'massdriver' ? 2 : 1;
   if (u.escort && kind !== 'scatter') d += 1;
   if (u.agileNow) d += dbl;
-  if (u.fast && kind !== 'scatter') d += dbl;
+  if (u.fast && kind !== 'scatter') d += dbl * +(process.env.FASTDEF || 1);   // FASTDEF=2: experiment, fast counts double
   if (u.slow) d -= 1;
   if (u.stat) d -= 2;
   if (u.titan) d -= 1;
@@ -425,6 +430,10 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       const edge = Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
       if (edge < 4) sc -= (4 - edge) * 0.2 * vpb;
       if (late) sc -= game.ai.field * Math.max(0, dist(pose, center) - 15) * 0.05 * vpb;
+      if (SCEN === 'obj' && game.turn >= 2 && !u.platform) {
+        const od = Math.min(...OBJS().map(o => dist(pose, o))), ov = game.limit * 0.02 * (game.turns - game.turn + 1) / 6;
+        sc += od <= 6 ? ov * 0.3 : -(od - 6) * 0.01 * ov;
+      }
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
       if (sc > bs) { bs = sc; best = { p, pose, st, thr, sc }; }
@@ -850,6 +859,7 @@ function play(fleetA, fleetB, opts = {}) {
       const fx = 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1));
       u.x = side === 0 ? fx : W - fx;   // 180-degree symmetry between the two sides
       u.y = side === 0 ? 2 : H - 2; u.hd = side === 0 ? 90 : -90;
+      if (SCEN === 'deep') { const fy = 6 + (H - 12) * (us.length === 1 ? 0.5 : i / (us.length - 1)); u.x = side === 0 ? 2 : W - 2; u.y = side === 0 ? fy : H - fy; u.hd = side === 0 ? 0 : 180; }
       u.v = Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E)));
       if (u.platform) { u.v = 0; u.y = side === 0 ? 10 : H - 10; }
     });
@@ -920,10 +930,15 @@ function play(fleetA, fleetB, opts = {}) {
     }
     if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
     endPhase(game);
+    if (SCEN === 'obj' && game.turn >= 3) for (const o of OBJS()) {
+      const h = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, o) <= 6).reduce((a, u) => a + u.pts, 0));
+      if (h[0] !== h[1]) { game.objVP = game.objVP || [0, 0]; game.objVP[h[0] > h[1] ? 0 : 1] += Math.round(game.limit * 0.02); }
+    }
     if ([0, 1].some(x => !game.units.some(u => u.side === x && alive(u)))) break;
   }
   const vp = [0, 0];
   for (const u of game.units) vp[1 - u.side] += vpOf(u);
+  if (game.objVP) { vp[0] += game.objVP[0]; vp[1] += game.objVP[1]; }
   // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
   const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));
   const share = Math.floor(game.limit * 0.1 + 0.5);

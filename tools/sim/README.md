@@ -139,6 +139,18 @@ thr,ocharge,bridge,fdc,decoy` switches single parts of the new AI off. `LA` and 
 look-ahead and of keeping to the fighting range (0.8 and 0.5). Against the old AI, with every sample fleet
 on both sides, the new one wins by about 200 VP a game at 1500 points, and every fleet does better with it.
 
+## Experiments for the speed review
+
+These change the game in the simulator only; they are not rules.
+
+- `SCEN=deep`: fleets enter from the short edges, 68 inches apart.
+- `SCEN=obj`: three objectives across the centre line; from turn 3 each one held at the end of a turn (more
+  uncrippled points within 6 inches) scores 2% of the game size, and the AI steers for them.
+- `FASTDEF=2`: moving fast gives +2 defence instead of +1 (mass drivers still count it double).
+- `AFT=2`: attacks from the aft arc ignore 2 armour instead of 1.
+- `node price.js mounts 40`: whether the mount multipliers are earned. Each group with the mount under test
+  becomes a fore-only group of the same AF; VP change over points change should match firepower's VP per point.
+
 ## What it leaves out
 
 - **The players.** Ships plan one at a time, a turn ahead, against a fighting range for the whole fleet.
