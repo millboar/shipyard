@@ -4,11 +4,11 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 7,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Dominion and Gauntlet are a little cheaper.",
+ "pack_version": 8,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet unchanged at 1497 points.",
  "order": 1,
  "name": "Meridian Directorate",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "The Directorate builds slow, heavily plated hulls and fights in a disciplined line. Spinal mass drivers open the battle at long range, then broadside beams finish the job. Torpedo destroyers guard the flanks.",
  "designs": [
   {
@@ -1807,9 +1807,9 @@
  "fleets": [
   {
    "id": "official-fleet-meridian",
-   "name": "Meridian Directorate, 150 points",
+   "name": "Meridian Directorate, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -1859,5 +1859,6 @@
     }
    ]
   }
- ]
+ ],
+ "ps": 10
 }

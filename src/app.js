@@ -48,9 +48,12 @@ function makeSections(d) {
   const sec = a => normHull({ S: 2, A: d.hull.A, Sh: d.hull.Sh, E: a === 'aft' ? (d.hull.E | 0) : 0 });
   return Object.fromEntries(B.ARCS.map(a => [a, sec(a)]));
 }
-function fresh() { return { v: 1, designs: [], fleets: [] }; }
+function fresh() { return { v: 1, ps: 10, designs: [], fleets: [] }; }
+/* Rules 1.7 put points on a scale ten times the old one. Fleets saved or exported before that (no ps: 10 on the
+   library or file) have their game size multiplied by 10; unit costs are worked out afresh from the designs. */
+function rescaleFleet(f) { if (f && typeof f.limit === 'number') f.limit = Math.min(20000, Math.round(f.limit * 10)); return f; }
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) store = { v: 1, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; } } catch (e) { }
+  try { const raw = localStorage.getItem(KEY); if (raw) { const s = JSON.parse(raw); if (s && Array.isArray(s.designs)) { store = { v: 1, ps: 10, designs: s.designs.map(normDesign), fleets: s.fleets || [] }; if (s.ps !== 10) { store.fleets.forEach(rescaleFleet); try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } } } } } catch (e) { }
   if (!store) store = fresh();
   // v1.0.1: the sample Colossus moved from 'Fleet Manual examples' into the Meridian Directorate pack.
   for (const d of store.designs) if (d.id === 'sample-colossus' && d.faction === 'Fleet Manual examples') { d.faction = 'Meridian Directorate'; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
@@ -171,7 +174,7 @@ function exportBox(title, name, obj) {
      { label: 'Download file', cls: 'pri', fn: () => { download(name, text); return false; } }, { label: 'Close' }], true);
 }
 const slug = s => (s || 'shipyard').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'shipyard';
-const packFile = (kind, name, designs, fleets = []) => ({ format: 'battlefleet-commander-shipyard', version: 1, kind, name, exported: new Date().toLocaleDateString('en-GB'),
+const packFile = (kind, name, designs, fleets = []) => ({ format: 'battlefleet-commander-shipyard', version: 1, ps: 10, kind, name, exported: new Date().toLocaleDateString('en-GB'),
   designs: designs.map(d => { const o = clone(d); delete o.sample; return o; }), fleets: clone(fleets) });
 
 /* ---------------------------------------------------------------- routing */
@@ -204,7 +207,7 @@ function hullEditor(h, p, ctx) {
   o += stepper(p + '.Sh', h.Sh, 0, 3, 'Shields', `${pct(0.04, 1)} per level`, 'f-sh');
   if ((!sec || sec === 'aft') && !ctx.platform) o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
   o += stepper(p + '.pd', h.pd, 0, 99, 'Point defence AF', `0.25 mass per AF, all round`, 'f-pd');
-  o += stepper(p + '.fcx', h.fcx, 0, 2, 'Extra fire control', `1 mass and 1 point each. Base ${sec ? 4 : ctx.baseFC}`, 'f-fc');
+  o += stepper(p + '.fcx', h.fcx, 0, 2, 'Extra fire control', `1 mass and 10 points each. Base ${sec ? 4 : ctx.baseFC}`, 'f-fc');
   if (!ctx.platform) o += chk(p + '.prow', h.prow, 'Armoured prow', `${pct(0.06, 1)}, +2 armour from the fore arc`);
   if (!ctx.platform) o += chk(p + '.agile', h.agile, 'Agile thrusters', `${pct(0.05)}, +1 defence with an engine point unspent`);
   o += '</div></div>';
@@ -245,7 +248,7 @@ function hullEditor(h, p, ctx) {
     o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.variant" aria-label="Gunship variant">${Object.entries(B.VARIANTS).map(([k, v]) => `<option value="${k}"${(c.variant || 'standard') === k ? ' selected' : ''}>${v.name}</option>`).join('')}</select>`;
     if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}${k === 'assault' ? ' (optional: Boarding)' : ''}</option>`).join('')}</select>`;
-    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '1 point');
+    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '10 points');
     const st = B.craftStats(c);
     const cost = B.bayCost(c);
     o += `<div class="wro">${cost.mass} mass, offence ${cost.O} · Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
@@ -260,8 +263,8 @@ function hullEditor(h, p, ctx) {
     const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
     o += chk(`${p}.sys.${k}`, h.sys[k], s.name + (s.module && s.module !== 'Core' ? ' ' + otag(s.module) : ''), `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}`, dis && !h.sys[k]);
   }
-  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 1 point each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
-  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', `${otag('Boarding')} 1 mass and 2 points each, marine team included; one shot, 12"`, 'f-bt');
+  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 10 points each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
+  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', `${otag('Boarding')} 1 mass and 20 points each, marine team included; one shot, 12"`, 'f-bt');
   o += '</div></div>';
   return o;
 }
@@ -527,7 +530,7 @@ function doImport(text, replace, o) {
     if (old) map[old] = d.id;
   }
   let fl = 0;
-  for (const f of (data.fleets || [])) { const nf = clone(f); nf.id = uid(); nf.sample = false; nf.units = (nf.units || []).map(u => ({ ...u, design: map[u.design] || u.design })).filter(u => byId(u.design)); store.fleets.push(nf); fl++; }
+  for (const f of (data.fleets || [])) { const nf = clone(f); if (data.ps !== 10) rescaleFleet(nf); nf.id = uid(); nf.sample = false; nf.units = (nf.units || []).map(u => ({ ...u, design: map[u.design] || u.design })).filter(u => byId(u.design)); store.fleets.push(nf); fl++; }
   persist(); o.remove(); render(); toast(`Imported: ${added} new, ${replaced} replaced${fl ? `, ${fl} fleet${fl > 1 ? 's' : ''}` : ''}`);
 }
 function addToFleetDialog(d) {
@@ -536,7 +539,7 @@ function addToFleetDialog(d) {
     [{ label: 'Cancel' }, { label: 'Add', cls: 'pri', fn: o => { let id = $('#atf', o).value; if (id === '__new') { id = newFleet(d.faction ? d.faction + ' fleet' : 'New fleet').id; }
       const f = store.fleets.find(x => x.id === id); f.units.push({ design: d.id, n: r.escort ? (d.squad || 3) : 1, q: 'regular' }); ui.fleet = id; persist(); toast(`${d.name} added to ${f.name}`); } }]);
 }
-function newFleet(name) { const f = { id: uid(), name, player: '', limit: 150, morale: false, units: [] }; store.fleets.push(f); persist(); return f; }
+function newFleet(name) { const f = { id: uid(), name, player: '', limit: 1500, morale: false, units: [] }; store.fleets.push(f); persist(); return f; }
 
 /* ================================================================ FLEETS */
 /* Fleet builder: faction packs to open, each listing its ships with points; escorts add by squadron size. */
@@ -630,7 +633,7 @@ function renderFleets() {
     const fx = fleetExtras(f), tot = fleetTotal(f), cap40 = f.limit * 0.4;
     o += `<div class="fhd"><div class="fields"><div class="f" style="flex:1 1 260px"><label class="lab" for="fn">Fleet name</label><input id="fn" type="text" data-fk="name" value="${esc(f.name)}"></div>
       <div class="f"><label class="lab" for="fp">Player</label><input id="fp" type="text" data-fk="player" value="${esc(f.player || '')}"></div>
-      <div class="f"><label class="lab" for="fl">Game size</label><input id="fl" type="number" data-fk="limit" value="${f.limit}" min="10" max="2000" style="width:110px"></div>
+      <div class="f"><label class="lab" for="fl">Game size</label><input id="fl" type="number" data-fk="limit" value="${f.limit}" min="100" max="20000" step="50" style="width:110px"></div>
       <div class="f" style="justify-content:flex-end">${chk('m', f.morale, 'Morale rules ' + otag('Morale and withdrawal', 'Optional'), 'crew quality').replace('data-k="m"', 'data-fk="morale"')}</div></div>
       <div class="ftot"><div class="lab" style="color:#BDBDBD">Fleet points</div><div class="n">${tot} <small>/ ${f.limit}</small></div></div></div>`;
     const msgs = [];
@@ -676,7 +679,7 @@ view.addEventListener('change', e => {
   if (t.dataset.po) { ui.popts[t.dataset.po] = t.checked; return; }
   if (!f) return;
   if (t.dataset.fk === 'flag') { f.units.forEach((u, i) => { u.flag = String(i) === t.value; }); persist(); renderFleets(); return; }
-  if (t.dataset.fk) { const k = t.dataset.fk; f[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(10, +t.value || 150) : t.value; persist(); renderFleets(); }
+  if (t.dataset.fk) { const k = t.dataset.fk; f[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Math.max(100, +t.value || 1500) : t.value; persist(); renderFleets(); }
   if (t.dataset.uk) { const u = f.units[+t.dataset.u]; u[t.dataset.uk] = t.dataset.uk === 'n' ? +t.value : t.value; persist(); renderFleets(); }
 });
 view.addEventListener('click', e => {

@@ -51,7 +51,7 @@ function linkImport(meta, designs, fleets) {
     if (!already) for (const f of fleets || []) {
       if (store.fleets.some(x => x.name === f.name)) continue;
       const units = (f.units || []).map(u => ({ design: `${meta.key}::${String(u.design).slice(0, 40)}`, n: u.n || 1, q: u.q || 'regular' })).filter(u => byId(u.design));
-      if (units.length) { store.fleets.push({ id: uid(), name: String(f.name).slice(0, 120), player: '', limit: f.limit || 150, morale: !!f.morale, units }); nf++; }
+      if (units.length) { store.fleets.push({ id: uid(), name: String(f.name).slice(0, 120), player: '', limit: f.limit || 1500, morale: !!f.morale, units }); nf++; }
     }
     persist();
     toast(already ? `${meta.name} is up to date` : `${meta.name} linked to your library${nf ? ` with ${nf} sample fleet${nf > 1 ? 's' : ''}` : ''}${swapped ? `; ${swapped} older cop${swapped > 1 ? 'ies' : 'y'} replaced` : ''}`);

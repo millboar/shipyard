@@ -61,23 +61,23 @@ const BFC = (() => {
      big: cruisers and capitals only. cap: capitals and titans only. needs: what the hull must have.
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
   const SYSTEMS = {
-    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 8, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
-    bridge:     { name: 'Command bridge',          pct: 0.10, pts: 6, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
-    fdc:        { name: 'Fire-direction centre',   pct: 0.05, pts: 3, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
-    tender:     { name: 'Repair tender',           pct: 0.10, pts: 5, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
-    lrs:        { name: 'Long-range sensors',      pct: 0.05, pts: 3, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
+    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 80, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
+    bridge:     { name: 'Command bridge',          pct: 0.10, pts: 60, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
+    fdc:        { name: 'Fire-direction centre',   pct: 0.05, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
+    tender:     { name: 'Repair tender',           pct: 0.10, pts: 50, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
+    lrs:        { name: 'Long-range sensors',      pct: 0.05, pts: 30, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
     hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.25', note: 'Shields do not drop under strain' },
-    decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +1 point per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },
+    decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +10 points per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },
     overcharge: { name: 'Reactor overcharge',      pct: 0, calc: 'overcharge', needs: 'weapons', module: 'Core', hint: '0.1 mass per AF of the largest group; adds a third of that group\'s offence', note: 'Once a turn, one group fires at 1.5 x AF; on a d6 roll of 1, Power surge' },
-    thrusters:  { name: 'Combat thrusters',        pct: 0.03, pts: 1, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
+    thrusters:  { name: 'Combat thrusters',        pct: 0.03, pts: 10, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
     pods:       { name: 'Escape pods',             pct: 0.02, mult: 1.05, module: 'Core', note: 'Destroyed, it gives up 75% of its points' },
-    catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 2, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
+    catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 20, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
     rearm:      { name: 'Rearming decks',          pct: 0.05, calc: 'rearm', perBay: 1, needs: 'bays', module: 'Core', hint: '5% mass; 1 offence per strike bay (bombers, torpedo bombers, assault boats, minelayers)', note: 'Spent strike craft rearm as soon as they land' },
-    sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 2, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
+    sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 20, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
     stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.05, module: 'Electronic warfare', note: 'Scans +2, or +4 running dark; fades back into a blip beyond 24"' },
-    sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 8, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
-    interdictor:{ name: 'Interdiction field',      pct: 0.10, pts: 3, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
-    tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 3, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
+    sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 80, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
+    interdictor:{ name: 'Interdiction field',      pct: 0.10, pts: 30, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
+    tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 30, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
   };
   const ROLES = {
     interceptor: { name: 'Interceptor',    strike: 2,  dog: 8, icpt: 4, bayO: 2, op: 'Sustained', note: 'Dogfights within 6"' },
@@ -103,7 +103,7 @@ const BFC = (() => {
     missile:     { name: 'Missile boat', strike: -3, note: 'One shot: a 12 AF missile salvo at a ship within 24"' },
     pd:          { name: 'Point-defence escort', strike: -4, dog: 2, icpt: 2, note: 'Intercepts for friendly ships within 6" without giving up its attack' },
   };
-  const RULES_VERSION = '1.6';
+  const RULES_VERSION = '1.7';
   /* Optional rules modules that a design or fleet can use (the Fleet Manual's Optional rules chapter).
      short: the label on tags in the Library and Fleets. Play-only modules (ramming, terrain, precision strikes) have nothing to build. */
   const OPTIONAL = {
@@ -169,7 +169,7 @@ const BFC = (() => {
     torpedo:  { name: 'Torpedo doctrine', pct: 0.10, units: 'ships with torpedoes', covers: (r, d) => hasType(d, ['torpedo']),
                 benefit: 'Their torpedoes may also fire on the turn after firing, at half firepower (rounded down).', drawback: 'A ship that fires torpedoes at half firepower counts defence 1 lower until the End phase.' },
     stealth:  { name: 'Stealth doctrine', pct: 0.05, module: 'Electronic warfare', units: 'all units', covers: () => true,
-                benefit: 'Scans against your units need 1 more, and you may place one dummy blip per 25 points instead of per 50.', drawback: 'Your own scans need 1 more.' },
+                benefit: 'Scans against your units need 1 more, and you may place one dummy blip per 250 points instead of per 500.', drawback: 'Your own scans need 1 more.' },
     fortress: { name: 'Fortress doctrine', pct: 0.10, units: 'defence platforms', covers: r => r.platform,
                 benefit: 'Your platforms ignore their -1 defence, and repair critical hits on a d6 + teams of 5 or more.', drawback: 'None of your units may be held in reserve or choose to arrive after turn 1.' },
   };
@@ -178,7 +178,7 @@ const BFC = (() => {
     const D = DOCTRINES[key]; if (!D) return { pts: 0, base: 0, covered: 0 };
     const cov = units.filter(u => D.covers(u.r, u.d));
     const base = cov.reduce((s, u) => s + u.pts, 0);
-    return { pts: Math.max(1, Math.ceil(D.pct * base - 1e-9)), base, covered: cov.length };
+    return { pts: Math.max(10, Math.ceil(D.pct * base - 1e-9)), base, covered: cov.length };
   }
   const admiralCost = limit => Math.ceil(0.03 * (limit | 0) - 1e-9);
   const QUALITY = { green: ['Green', 0.9, '4+'], regular: ['Regular', 1, '3+'], veteran: ['Veteran', 1.1, '2+'] };
@@ -294,7 +294,7 @@ const BFC = (() => {
     if (bays) { const bc = (h.craft || []).map(bayCost); add('bays', `Fighter bays ${bays}`, bc.reduce((s, x) => s + x.mass, 0)); O += bc.reduce((s, x) => s + x.O, 0); }
     if ((h.craft || []).some(c => c.kind !== 'gunship' && ROLES[c.role] && ROLES[c.role].noHeavy && c.weight === 'heavy')) errors.push('Torpedo bombers can be light or medium only.');
     if (h.agile) add('agile', 'Agile thrusters', up(0.05 * M));
-    let extras = fcx, mult = 1;
+    let extras = 10 * fcx, mult = 1;
     const top = groups.reduce((t, g) => !t || g.af > t.af || (g.af === t.af && g.value > t.value) ? g : t, null);
     for (const [k, s] of Object.entries(SYSTEMS)) {
       if (!sys[k]) continue;
@@ -307,7 +307,7 @@ const BFC = (() => {
         if (top && top.af > 0) { add('sys', s.name, up(0.1 * top.af), `0.1 per AF of ${top.W.name.toLowerCase()} ${top.af}`); O += top.value / 3; }
       } else {
         add('sys', s.name, up(s.pct * M));
-        if (s.calc === 'decoy') extras += Math.max(1, Math.ceil(pd / 4));
+        if (s.calc === 'decoy') extras += 10 * Math.max(1, Math.ceil(pd / 4));
         if (s.pts) extras += s.pts;
         if (s.mult) mult *= s.mult;
       }
@@ -320,11 +320,11 @@ const BFC = (() => {
       if (s.needs === 'engine' && ctx.section == null && !(h.E | 0)) errors.push(`${s.name} needs an engine rating.`);
     }
     const marines = h.marines | 0;
-    if (marines) { add('marines', `Marines ${marines} team${marines > 1 ? 's' : ''}`, marines * 0.5); extras += marines; }
+    if (marines) { add('marines', `Marines ${marines} team${marines > 1 ? 's' : ''}`, marines * 0.5); extras += 10 * marines; }
     if (marines > marineBoxes(S)) errors.push(`Only ${marineBoxes(S)} marine box${marineBoxes(S) === 1 ? '' : 'es'} on a ${S}-box track.`);
-    for (const c of h.craft || []) if (c.marine && (c.kind === 'gunship' || c.role === 'assault')) extras += 1;
+    for (const c of h.craft || []) if (c.marine && (c.kind === 'gunship' || c.role === 'assault')) extras += 10;
     const btorp = Math.max(0, h.btorp | 0);
-    if (btorp) { add('btorp', `Boarding torpedoes ${btorp}`, btorp * 1, 'marine team included'); extras += btorp * 2; }
+    if (btorp) { add('btorp', `Boarding torpedoes ${btorp}`, btorp * 1, 'marine team included'); extras += btorp * 20; }
     if (btorp > 4) errors.push('A ship may carry at most 4 boarding torpedoes.');
     const used = items.reduce((s, x) => s + x.mass, 0);
     const shV = SHIELD_VALUE[Math.min(3, Sh)] || 0;
@@ -339,7 +339,9 @@ const BFC = (() => {
     return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }
 
-  function priceCore(O, D, E, S) { return 0.5 * Math.sqrt(Math.max(0, O * D)) * speedFactor(E) * sizeFactor(S); }
+  /* Rules 1.7 (11 December 2026): points are on a scale ten times the old one (a 150-point game is now 1500),
+     so the core is 5 x the square root and every flat extra is 10 times its old value. */
+  function priceCore(O, D, E, S) { return 5 * Math.sqrt(Math.max(0, O * D)) * speedFactor(E) * sizeFactor(S); }
 
   /* Full design. n = squadron size for escorts (ignored otherwise). */
   function analyse(d, n) {

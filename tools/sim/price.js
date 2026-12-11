@@ -5,7 +5,7 @@
      node tools/sim/price.js craft [games]        value of each flight role, against fighters
      node tools/sim/price.js fleets [games]       how the official sample fleets do against each other
      node tools/sim/price.js attributes [games]   VP per point for firepower, structure, armour, shields, engine, PD
-   Method: every test fleet plays the four official 150-point sample fleets as a gauntlet, with the same
+   Method: every test fleet plays the four official 1500-point sample fleets (150 before rules 1.7) as a gauntlet, with the same
    dice for every variant (common random numbers). The VP it gains or loses against its baseline is turned
    into points on that fleet's own curve: the same fleet with all its guns scaled from 70% to 130% AF. */
 'use strict';
@@ -177,7 +177,7 @@ function attributes() {
   console.log('VP per point when points go into one thing (higher = better value for the points). Per fleet: ' + names.join(', '));
   tests.forEach(([label, lo, hi], k) => {
     if (only && !only.includes(k)) return;
-    const per = gauntlet.map(f => { const a = lo(f), b = hi(f); const dp = raw(b) - raw(a); return dp > 0.5 ? (margin(b) - margin(a)) / dp : NaN; });
+    const per = gauntlet.map(f => { const a = lo(f), b = hi(f); const dp = raw(b) - raw(a); return dp > 5 ? (margin(b) - margin(a)) / dp : NaN; });
     const ok = per.filter(x => !isNaN(x)), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
     console.log(label.padEnd(46), avg.toFixed(2).padStart(6), '  (' + per.map(x => isNaN(x) ? 'n/a' : x.toFixed(2)).join(', ') + ')');
   });

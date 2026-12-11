@@ -4,18 +4,18 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 5,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Vrenossu and Vrenkesh carried decks but no strike craft, so they drop them and spend the mass on more bays in their own mix and point defence.",
+ "pack_version": 6,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet 1482 points: the Ssith squadron of 3 becomes 2.",
  "order": 10,
  "name": "Veyr Ascendancy",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "The Veyr are a long-lived reptilian people whose rival noble houses fight for personal and dynastic honour. Their crescent-prowed ships close fast behind armoured prows, burn the enemy with forward thermal cannons, silence its guns with disruptors and take it by boarding.",
  "fleets": [
   {
    "id": "official-fleet-veyr",
-   "name": "Veyr Ascendancy, 150 points",
+   "name": "Veyr Ascendancy, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -55,7 +55,7 @@
     },
     {
      "design": "official-ssith",
-     "n": 3,
+     "n": 2,
      "q": "regular"
     }
    ]
@@ -1844,5 +1844,6 @@
    "sectioned": false,
    "squad": 4
   }
- ]
+ ],
+ "ps": 10
 }

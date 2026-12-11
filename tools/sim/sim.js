@@ -347,7 +347,7 @@ function craftMove(game, c) {
     goal = foes.sort((a, b) => dist(a, c) - dist(b, c))[0];
     if (goal) { const d = dist(goal, c); if (d < 10) goal = null; }
   } else if (c.strike) {
-    goal = foes.sort((a, b) => (dist(a, c) / 18 - a.pts / 20) - (dist(b, c) / 18 - b.pts / 20))[0];
+    goal = foes.sort((a, b) => (dist(a, c) / 18 - a.pts / 200) - (dist(b, c) / 18 - b.pts / 200))[0];
     if (CRAFT_AI !== 'old' && game.strikeT && game.strikeT[c.side]) {
       goal = game.strikeT[c.side];
       // wait one turn for the next wave if more strike flights are aboard and ready
@@ -372,7 +372,7 @@ function strikeTarget(game, side) {
   const cx = mine.reduce((a, c) => a + c.x, 0) / mine.length, cy = mine.reduce((a, c) => a + c.y, 0) / mine.length;
   const pdOf = u => u.sections.reduce((a, s) => a + (s.dead ? 0 : s.pd || 0) + s.groups.filter(g => g.type === 'flak').reduce((q, g) => q + g.af, 0), 0);
   const cover = t => (PD_CRAFT === 'self' ? pdOf(t) : 0) + foes.filter(f => (PD_CRAFT === 'self' ? f !== t : true) && dist(f, t) <= 6).reduce((a, f) => a + (PD_CRAFT === 'self' ? f.sections.reduce((q, s) => q + s.groups.filter(g => g.type === 'flak').reduce((z, g) => z + g.af, 0), 0) : pdOf(f)), 0);
-  const score = t => Math.hypot(t.x - cx, t.y - cy) / 18 - t.pts / 20 + cover(t) / 8;
+  const score = t => Math.hypot(t.x - cx, t.y - cy) / 18 - t.pts / 200 + cover(t) / 8;
   return foes.sort((a, b) => score(a) - score(b))[0];
 }
 function pdPool(game, defender, attackerKinds) {
@@ -687,7 +687,7 @@ function vpOf(u) {
 // ---------- a game ----------
 const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1 };
 function play(fleetA, fleetB, opts = {}) {
-  const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 150,
+  const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
@@ -701,7 +701,7 @@ function play(fleetA, fleetB, opts = {}) {
     game.units.push(...us);
   });
   game.asp = game.units.filter(u => u.sys.asp);
-  game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 50) : 0);
+  game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 500) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
     const first = d6() > 3 ? 0 : 1;

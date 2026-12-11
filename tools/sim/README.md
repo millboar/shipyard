@@ -3,6 +3,9 @@
 A Monte Carlo model of Battlefleet Commander (rules 1.4) for checking points costs. It plays any Shipyard
 designs against each other thousands of times and turns the results into points.
 
+Points are on the rules 1.7 scale (ten times the old one: a standard game is 1500). Results written before
+11 December 2026 below are in old points; multiply them by 10 to compare.
+
 It runs on Node with no packages, and reads the rules engine in `src/engine.js`, so new weapons, systems
 and designs are priced by the same code the Shipyard uses.
 
@@ -72,7 +75,7 @@ players will time second sorties better than its AI.
 
 ## How it prices things
 
-- **The gauntlet.** Every test fleet plays all four official 150-point sample fleets, with the same dice
+- **The gauntlet.** Every test fleet plays all four official sample fleets (1470 to 1500 points from rules 1.7), with the same dice
   for every version of the fleet (common random numbers), so differences come from the change, not luck.
 - **The exchange rate.** Each baseline fleet is also played with all its guns scaled from 70% to 130% AF.
   That curve says how many VP a point of firepower buys for that fleet, so any change in VP can be turned

@@ -2,27 +2,27 @@ const B = require('../src/engine.js');
 const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'official');
 const S = { designs: fs.readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).designs) };
-const book = { Sovereign:27, Bastion:16, Warden:12, Aerie:24, Talon:18, Harrier:13, Colossus:73, Sentinel:5, Bulwark:13, Spire:13, Citadel:41 };
+const book = { Sovereign:270, Bastion:161, Warden:119, Aerie:236, Talon:185, Harrier:133, Colossus:734, Sentinel:54, Bulwark:131, Spire:132, Citadel:412 };
 /* Meridian Directorate roster beyond the book's sample fleet (official pack version 3). */
-Object.assign(book, { Marshal:14, Rampart:18, Veil:18, Steward:16, Portcullis:17, Umbra:11, Vigil:11, Barbican:17, Trebuchet:19, Escalade:24, Vanguard:19, Gauntlet:24, Regent:31, Eclipse:23, Garrison:29, Castellan:35, Monarch:45, Dominion:43 });
-const sq = { Picket:[11,16,21,25,30], Lancer:[18,27,35,43,51], Swift:[12,18,23,28,34], Corsair:[16,24,30,38,45] };
-Object.assign(sq, { Outrider:[7,11,14,17,20], Dirk:[8,11,15,18,22], Shade:[9,13,17,21,25], Sentry:[18,26,34,42,51], Ward:[16,23,30,38,45], Pike:[10,14,19,23,27],
-  Herald:[20,30,39,49,58], Halberd:[16,23,30,37,43], Javelin:[17,25,33,40,47], Shroud:[13,20,26,32,38] });
+Object.assign(book, { Marshal:145, Rampart:175, Veil:182, Steward:155, Portcullis:170, Umbra:110, Vigil:106, Barbican:170, Trebuchet:190, Escalade:240, Vanguard:192, Gauntlet:236, Regent:309, Eclipse:234, Garrison:293, Castellan:348, Monarch:447, Dominion:425 });
+const sq = { Picket:[108,158,207,253,300], Lancer:[183,268,354,433,508], Swift:[120,176,230,282,335], Corsair:[160,235,304,380,446] };
+Object.assign(sq, { Outrider:[72,106,138,169,201], Dirk:[78,114,149,183,217], Shade:[88,130,170,208,247], Sentry:[177,262,344,425,506], Ward:[157,232,305,375,447], Pike:[98,144,186,233,273],
+  Herald:[202,298,389,487,576], Halberd:[156,229,302,370,434], Javelin:[170,249,329,402,472], Shroud:[135,198,256,320,375] });
 /* Kestrel Free Systems roster beyond the book's sample fleet (official pack version 2). */
-Object.assign(book, { Goshawk:15, Strix:11, Petrel:17, Mockingbird:18, Mews:10, Haven:15, Snare:18, Freebooter:26, Roost:17, Gannet:18, Gyrfalcon:23, Rookery:23, Raven:26, Falconer:31, Harpy:29, Griffon:40, Phoenix:51, Roc:42 });
-Object.assign(sq, { Shrike:[7,11,14,17,20], Merlin:[8,12,15,19,22], Nightjar:[10,15,19,23,28], Tern:[15,22,28,35,41], Lanner:[13,20,25,32,37], Kite:[15,23,30,37,45], Nighthawk:[15,23,29,37,43], Sparrowhawk:[16,23,29,37,43], Peregrine:[19,29,38,47,56], Buccaneer:[19,27,36,44,52] });
+Object.assign(book, { Goshawk:146, Strix:112, Petrel:170, Mockingbird:179, Mews:101, Haven:153, Snare:178, Freebooter:255, Roost:172, Gannet:179, Gyrfalcon:235, Rookery:234, Raven:263, Falconer:314, Harpy:292, Griffon:395, Phoenix:506, Roc:419 });
+Object.assign(sq, { Shrike:[73,107,140,171,203], Merlin:[79,117,152,187,222], Nightjar:[100,146,191,234,278], Tern:[146,215,283,348,415], Lanner:[134,196,254,317,373], Kite:[155,230,302,373,445], Nighthawk:[154,226,292,365,429], Sparrowhawk:[155,228,295,369,433], Peregrine:[195,288,376,469,555], Buccaneer:[186,274,361,442,519] });
 /* Veyr Ascendancy roster (official pack version 1). */
-Object.assign(book, {Orruneth:12,Vethaar:12,Vrennis:11,Vasshen:18,Sarrakh:16,Ishvaren:12,Ommeth:14,Thessakar:22,Zhorrak:14,Ashkarr:17,Vrennath:17,Khaventh:19,Skareth:21,Vrenkesh:26,Vrenhathra:28,Iskarrath:29,Ishmorrath:27,Khassur:30,Varrakhai:42,Thaalvex:52,Vrenossu:46,Vethuun:73});
-Object.assign(sq, {Ssith:[5,8,10,13,15],Zhaal:[7,10,13,16,18],Ishkai:[9,14,18,22,26],Tavrek:[11,16,21,26,31],Orrun:[17,25,33,41,49],Kharsa:[10,14,19,23,27],Venthi:[11,16,21,25,30],Ishrasa:[12,18,23,29,34],Vrakkath:[16,24,32,39,46],Kaurath:[16,24,32,39,45],Ruusk:[16,24,31,38,45],Seshari:[18,27,35,44,52]});
+Object.assign(book, {Orruneth:124,Vethaar:121,Vrennis:112,Vasshen:179,Sarrakh:161,Ishvaren:119,Ommeth:144,Thessakar:223,Zhorrak:143,Ashkarr:169,Vrennath:171,Khaventh:190,Skareth:209,Vrenkesh:262,Vrenhathra:281,Iskarrath:294,Ishmorrath:272,Khassur:301,Varrakhai:417,Thaalvex:522,Vrenossu:459,Vethuun:726});
+Object.assign(sq, {Ssith:[54,80,105,128,152],Zhaal:[66,97,127,155,184],Ishkai:[92,135,177,217,257],Tavrek:[112,164,215,263,312],Orrun:[172,254,335,413,492],Kharsa:[97,143,186,232,274],Venthi:[108,159,208,255,302],Ishrasa:[120,177,229,286,336],Vrakkath:[165,242,319,390,459],Kaurath:[163,239,316,387,454],Ruusk:[161,237,313,383,450],Seshari:[182,270,353,441,522]});
 /* Thalassan Communion roster (official pack version 1). */
-Object.assign(book, {Ommuthal:71,Oruthassa:46,Thalassine:50,Ommarel:38,Thalvoren:30,Nylthassa:25,Ommelune:31,Oruthal:29,Orumaren:26,Esqualis:22,Calameth:17,Oruvel:18,Phareth:18,Quellis:18,Thuvalle:16,Maelith:16,Maressa:12,Nylvane:10,Oruen:11,Sylphae:18,Velumae:16,Lissameth:13});
-Object.assign(sq, {Iselle:[20,29,38,48,57],Korral:[17,26,34,41,48],Pharu:[16,23,31,38,45],Saelun:[17,25,32,40,47],Nylmaren:[12,18,24,30,35],Lissa:[17,26,34,42,50],Ormae:[11,17,22,27,32],Vaela:[13,18,24,30,35],Nylsa:[9,14,18,22,26],Seluun:[10,15,19,24,28],Ilsi:[7,11,14,17,20],Kesso:[7,10,14,17,20]});
+Object.assign(book, {Ommuthal:713,Oruthassa:458,Thalassine:499,Ommarel:384,Thalvoren:298,Nylthassa:251,Ommelune:313,Oruthal:288,Orumaren:263,Esqualis:217,Calameth:168,Oruvel:176,Phareth:182,Quellis:183,Thuvalle:155,Maelith:156,Maressa:118,Nylvane:102,Oruen:114,Sylphae:181,Velumae:160,Lissameth:134});
+Object.assign(sq, {Iselle:[198,293,382,478,565],Korral:[174,255,337,412,484],Pharu:[160,235,310,379,445],Saelun:[167,246,324,397,466],Nylmaren:[125,184,237,296,348],Lissa:[173,256,337,416,495],Ormae:[114,167,216,270,317],Vaela:[125,184,242,297,353],Nylsa:[94,139,181,222,263],Seluun:[100,148,193,236,280],Ilsi:[73,108,141,172,205],Kesso:[70,103,135,165,196]});
 /* Vantage Consortium roster (official pack version 2: Advanced tech on Proxy, Shell, Offshore, Lobbyist, Boardroom). */
-Object.assign(book, {Auditor:12,Underwriter:16,Lobbyist:21,Subsidiary:10,Shell:16,Supervisor:13,Vendor:14,Tariff:15,Foreclosure:19,Leverage:23,Franchise:16,Director:18,Takeover:22,Venture:23,Conglomerate:26,Boardroom:30,Offshore:32,Executive:30,Chairman:38,Multinational:45,Monopoly:54,"Chief Executive":75});
-Object.assign(sq, {Temp:[8,12,15,19,22],Intern:[7,10,13,16,19],Associate:[11,16,21,26,31],Insider:[11,16,20,25,30],Concierge:[15,22,29,36,43],Foreman:[14,20,26,33,38],Collector:[16,24,32,39,47],Proxy:[20,29,38,48,55],Manager:[18,26,35,43,51],Externality:[16,24,32,39,46],Enforcer:[19,27,36,44,52],Prospector:[19,28,37,46,55]});
+Object.assign(book, {Auditor:123,Underwriter:157,Lobbyist:208,Subsidiary:97,Shell:151,Supervisor:128,Vendor:142,Tariff:149,Foreclosure:186,Leverage:229,Franchise:159,Director:183,Takeover:220,Venture:235,Conglomerate:264,Boardroom:293,Offshore:322,Executive:305,Chairman:384,Multinational:452,Monopoly:544,"Chief Executive":755});
+Object.assign(sq, {Temp:[80,118,154,188,224],Intern:[68,100,131,160,190],Associate:[112,164,215,263,312],Insider:[106,156,204,250,297],Concierge:[149,221,290,357,425],Foreman:[137,202,261,326,383],Collector:[164,243,320,394,470],Proxy:[197,290,374,468,550],Manager:[180,265,350,429,505],Externality:[165,242,320,391,459],Enforcer:[186,273,360,441,518],Prospector:[192,284,371,464,549]});
 /* Solarian Remnant roster (official pack version 2: Advanced tech on Viceroy, Archduke, Prince, Emperor). */
-Object.assign(book, {"Emperor":94,"Prince":63,"Host":44,"Archduke":50,"Duke":30,"Chivalry":24,"Eminence":24,"Viceroy":35,"Cavalcade":20,"Marquess":20,"Constable":17,"Count":16,"Household":14,"Claimant":19,"Usher":16,"Almoner":14,"Cabal":11,"Censor":14,"Paladin":16,"Retinue":10,"Viscount":12,"Provost":13});
-Object.assign(sq, {"Armiger":[17,25,33,40,47],"Baron":[18,26,35,43,50],"Champion":[18,27,35,44,51],"Pursuivant":[21,32,41,51,61],"Confidant":[14,21,27,33,39],"Banneret":[14,20,26,33,39],"Equerry":[11,16,21,26,31],"Yeoman":[18,26,35,43,51],"Courtier":[10,14,19,23,27],"Knight":[11,16,20,25,30],"Page":[8,12,15,19,22],"Squire":[8,11,15,18,21]});
+Object.assign(book, {"Emperor":945,"Prince":626,"Host":441,"Archduke":501,"Duke":301,"Chivalry":237,"Eminence":240,"Viceroy":336,"Cavalcade":200,"Marquess":201,"Constable":174,"Count":164,"Household":141,"Claimant":189,"Usher":157,"Almoner":144,"Cabal":106,"Censor":137,"Paladin":162,"Retinue":101,"Viscount":116,"Provost":127});
+Object.assign(sq, {"Armiger":[170,250,330,403,474],"Baron":[180,265,350,428,502],"Champion":[184,271,350,437,514],"Pursuivant":[214,316,412,515,608],"Confidant":[140,206,266,332,390],"Banneret":[139,204,263,329,386],"Equerry":[109,161,208,260,305],"Yeoman":[177,263,346,426,508],"Courtier":[98,144,188,230,273],"Knight":[106,156,204,250,297],"Page":[80,118,154,188,224],"Squire":[76,112,146,179,213]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {
@@ -40,17 +40,18 @@ for (const d of S.designs) {
   }
 }
 console.log(bad ? bad + ' MISMATCHES' : 'all official designs match their expected points');
-/* Every official sample fleet must be exactly 150 points with a 150-point limit (Riley, 6 December 2026). */
+/* Every official sample fleet must total 1470 to 1500 points with a 1500-point limit, and no unit may cost more than
+   40% of it (rules 1.7, Riley, 11 December 2026; before that, exactly 150 of 150). */
 let fleetBad = 0;
 for (const f of require('fs').readdirSync(__dirname + '/../official').filter(f => f.endsWith('.json'))) {
   const p = JSON.parse(require('fs').readFileSync(__dirname + '/../official/' + f, 'utf8'));
   for (const fl of p.fleets || []) {
     let tot = 0, big = 0;
     for (const u of fl.units) { const d = p.designs.find(x => x.id === u.design); const pts = B.analyse(d, (u.n || 1) > 1 ? u.n : undefined).pts; tot += pts; big = Math.max(big, pts); }
-    const ok = tot === 150 && fl.limit === 150 && big <= 60;
+    const ok = tot >= 1470 && tot <= 1500 && fl.limit === 1500 && big <= 600;
     if (!ok) fleetBad++;
-    console.log('Fleet', fl.name, tot, 'points, limit', fl.limit, ok ? 'OK' : 'NOT 150');
+    console.log('Fleet', fl.name, tot, 'points, limit', fl.limit, ok ? 'OK' : 'NOT 1470 TO 1500');
   }
 }
 if (bad || fleetBad) process.exitCode = 1;
-console.log(fleetBad ? fleetBad + ' SAMPLE FLEETS NOT 150' : 'all sample fleets are 150 points');
+console.log(fleetBad ? fleetBad + ' SAMPLE FLEETS NOT 1470 TO 1500' : 'all sample fleets are 1470 to 1500 points');

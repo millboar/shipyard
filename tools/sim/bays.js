@@ -3,7 +3,7 @@
    Usage: node tools/sim/bays.js values [games] [part] [parts]   offence value per bay for each role and weight
           node tools/sim/bays.js spares [games]                  spare flights, and how carrier wings fare
           node tools/sim/bays.js decks [games]                   rearming decks: offence per strike bay they earn
-   Test fleets: each official 150-point sample fleet plus one more carrier from its own pack (Meridian Garrison,
+   Test fleets: each official sample fleet plus one more carrier from its own pack (Meridian Garrison,
    Kestrel Roost, Veyr Vrenhathra, Thalassan Oruthal). Every carrier's launch catapults and rearming decks are
    turned into beams so they don't colour the result, and every bay is filled with the flight under test.
    The control fleet has no bays at all: their mass is beams too. The VP the flights earn over the control is

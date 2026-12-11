@@ -4,18 +4,18 @@
  "kind": "pack",
  "official": true,
  "id": "vantage-consortium",
- "pack_version": 4,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Multinational and Venture are a little cheaper.",
+ "pack_version": 5,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet 1490 points: the Enforcer squadron of 2 becomes an Externality squadron of 2.",
  "order": 12,
  "name": "Vantage Consortium",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "Prosperity Without Borders. The Consortium is a corporate state run by a board of CEO Lords, and its fleets fight the way a company protects its assets. Capital ships carry armour 6 behind hardened shields, disc hulls turn radial beam turrets across three arcs, and charged spinal lances on the battle line and the Leverage artillery platform cut through armour at range. Extra fire control lets every officer from middle management up split fire, disruptors and boarding contractors take enemy ships intact for resale, and stealth hulls, field projectors and EW flights decide what the enemy sees. Nuclear missiles are an operating expense.",
  "fleets": [
   {
    "id": "official-fleet-vantage",
-   "name": "Vantage Consortium, 150 points",
+   "name": "Vantage Consortium, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -49,7 +49,7 @@
      "q": "regular"
     },
     {
-     "design": "official-enforcer",
+     "design": "official-externality",
      "n": 2,
      "q": "regular"
     }
@@ -1889,5 +1889,6 @@
    "notes": "Torpedo boat. \"Temporary contract.\" One torpedo run, one pay packet. Crews sign on for a single engagement, and few renew.",
    "squad": 4
   }
- ]
+ ],
+ "ps": 10
 }

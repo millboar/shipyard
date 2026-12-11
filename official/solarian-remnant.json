@@ -4,18 +4,18 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 4,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Host are a little cheaper.",
+ "pack_version": 5,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet 1481 points: the Knight squadron of 2 becomes a Squire squadron of 2.",
  "order": 13,
  "name": "Solarian Remnant",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "The Old Banners Shall Rise Again. The Remnant claims unbroken descent from one of the great human powers that colonised Triangulum, and its fleet is built around ivory-armoured capital ships that are centuries old and kept at the height of readiness. Every hull carries the axial lance: spinal lances on the escorts and cruisers, a charged spinal lance and a second axial lance on the battle line. Laminated prows give the cruisers and capitals armour 7 from the front, so the line closes head on, and kinetic batteries in the belt recesses strip shields from anything that slips to the flanks. Escorts are few and well armoured, carriers fly lance gunships of the household guard, and the oldest ships (the Viceroy, Archduke, Prince and Emperor) still run on golden-age Advanced technology that no Remnant yard can build any more.",
  "fleets": [
   {
    "id": "official-fleet-solarian",
-   "name": "Solarian Remnant, 150 points",
+   "name": "Solarian Remnant, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -54,7 +54,7 @@
      "q": "regular"
     },
     {
-     "design": "official-knight",
+     "design": "official-squire",
      "n": 2,
      "q": "regular"
     }
@@ -1794,5 +1794,6 @@
    "notes": "Corvette. \"Arms-bearer to a knight.\" The smallest hull with the Remnant's axial lance: one recessed emitter down the spine and a heavy engine collar.",
    "squad": 4
   }
- ]
+ ],
+ "ps": 10
 }

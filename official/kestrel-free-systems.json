@@ -4,11 +4,11 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 6,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Roc and Rookery are a little cheaper.",
+ "pack_version": 7,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet 1482 points: the Corsair squadron of 2 becomes a second Harrier.",
  "order": 2,
  "name": "Kestrel Free Systems",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "The Free Systems are a frontier alliance that fights with speed and reach. Shielded hulls, missile destroyers, plasma raiders and a carrier wing let them choose the range and hit from unexpected angles.",
  "designs": [
   {
@@ -1687,9 +1687,9 @@
  "fleets": [
   {
    "id": "official-fleet-kestrel",
-   "name": "Kestrel Free Systems, 150 points",
+   "name": "Kestrel Free Systems, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -1713,13 +1713,13 @@
      "q": "regular"
     },
     {
-     "design": "official-corsair",
-     "n": 5,
+     "design": "official-harrier",
+     "n": 1,
      "q": "regular"
     },
     {
      "design": "official-corsair",
-     "n": 2,
+     "n": 5,
      "q": "regular"
     },
     {
@@ -1729,5 +1729,6 @@
     }
    ]
   }
- ]
+ ],
+ "ps": 10
 }

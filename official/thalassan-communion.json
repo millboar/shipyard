@@ -4,18 +4,18 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 4,
- "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Oruthassa and Orumaren carried decks but no strike craft, so they drop them and spend the mass on more bays in their own mix and point defence.",
+ "pack_version": 5,
+ "changelog": "Rules v1.7: every points value is ten times the old one (a standard game is 1500 points instead of 150), with the costs worked out afresh, so small differences between designs no longer round away. Sample fleets now total 1470 to 1500. Sample fleet unchanged at 1497 points.",
  "order": 11,
  "name": "Thalassan Communion",
- "rules_version": "1.6",
+ "rules_version": "1.7",
  "description": "All life flows from a common sea. The Thalassans are an aquatic people who grow their ships as much as build them, and their fleets win by outlasting the enemy. The great ships grow membrane shields that hold under strain, outer tissue regrows, and finned hulls, ink-cloud decoys, menders and tenders keep the line together while carrier reefs release living swarms. Ion discharge organs strip enemy shields and stun their guns, and seeker spores and spore mines finish the work.",
  "fleets": [
   {
    "id": "official-fleet-thalassan",
-   "name": "Thalassan Communion, 150 points",
+   "name": "Thalassan Communion, 1500 points",
    "player": "",
-   "limit": 150,
+   "limit": 1500,
    "morale": false,
    "units": [
     {
@@ -1994,5 +1994,6 @@
    "notes": "Torpedo boat. \"Stinger.\" Carries a pair of spore torpedoes in its throat: grown warheads that burrow into a hull before they burst.",
    "squad": 4
   }
- ]
+ ],
+ "ps": 10
 }
