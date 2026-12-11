@@ -434,7 +434,7 @@ button.sqc:hover i{color:var(--actink)}
 const BFC = (() => {
   const WEAPONS = {
     beam:     { name: 'Beam',            mass: 0.5,  value: 1.0,  range: '36',    rule: '' },
-    kinetic:  { name: 'Kinetic battery', mass: 0.5,  value: 1.0,  range: '30',    rule: 'Shields -1' },
+    kinetic:  { name: 'Kinetic battery', mass: 0.5,  value: 1.1,  range: '30',    rule: 'Shields -1' },
     massdriver:{name: 'Mass driver',     mass: 0.75, value: 1.1,  range: '36',    rule: 'Ignores shields' },
     lance:    { name: 'Lance',           mass: 0.5,  value: 1.5,  range: '30',    rule: 'Armour -1' },
     plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.5,  range: '18',    rule: 'x6 at short range' },
@@ -442,12 +442,12 @@ const BFC = (() => {
     ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.25, range: '24',    rule: 'Ionising' },
     disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 0.75, range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
-    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.15, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
+    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.25, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
     siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
-    torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.15, range: '30',    rule: 'Reload, never combines' },
-    swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 1.1,  range: '18',    rule: 'x3 at any range; PD at half; reload' },
+    torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.05, range: '30',    rule: 'Reload, never combines' },
+    swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.85, range: '18',    rule: 'x3 at any range; PD at half; reload' },
     missile:  { name: 'Missile launcher',mass: 0.5,  value: 1.0,  range: '48',    rule: 'Salvo' },
-    smart:    { name: 'Smart missile',   mass: 0.75, value: 1.5,  range: '48',    rule: 'Homing salvo' },
+    smart:    { name: 'Smart missile',   mass: 0.75, value: 1.2,  range: '48',    rule: 'Homing salvo' },
     nuclear:  { name: 'Nuclear missile', mass: 0.5,  value: 1.0,  range: '48',    rule: 'One shot, never combines' },
     mine:     { name: 'Mine layer',      mass: 0.5,  value: 1.0,  range: 'Drop',  rule: 'Drops mines astern, up to 3' },
     flak:     { name: 'Flak battery',    mass: 0.5,  value: 0.75, range: '6',     rule: 'Barrage, all round' },
@@ -492,16 +492,16 @@ const BFC = (() => {
      big: cruisers and capitals only. cap: capitals and titans only. needs: what the hull must have.
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
   const SYSTEMS = {
-    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 80, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
+    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 60, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
     bridge:     { name: 'Command bridge',          pct: 0.10, pts: 60, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
     fdc:        { name: 'Fire-direction centre',   pct: 0.05, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
-    tender:     { name: 'Repair tender',           pct: 0.10, pts: 50, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
+    tender:     { name: 'Repair tender',           pct: 0.10, pts: 30, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
     lrs:        { name: 'Long-range sensors',      pct: 0.05, pts: 30, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
     hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.25', note: 'Shields do not drop under strain' },
     decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +10 points per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },
-    overcharge: { name: 'Reactor overcharge',      pct: 0, calc: 'overcharge', needs: 'weapons', module: 'Core', hint: '0.1 mass per AF of the largest group; adds a third of that group\'s offence', note: 'Once a turn, one group fires at 1.5 x AF; on a d6 roll of 1, Power surge' },
+    overcharge: { name: 'Reactor overcharge',      pct: 0, calc: 'overcharge', needs: 'weapons', module: 'Core', hint: '0.1 mass per AF of the largest group; adds a sixth of that group\'s offence', note: 'Once a turn, one group fires at 1.5 x AF; on a d6 roll of 1, Power surge' },
     thrusters:  { name: 'Combat thrusters',        pct: 0.03, pts: 10, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
-    pods:       { name: 'Escape pods',             pct: 0.02, mult: 1.05, module: 'Core', note: 'Destroyed, it gives up 75% of its points' },
+    pods:       { name: 'Escape pods',             pct: 0.02, mult: 1.03, module: 'Core', note: 'Destroyed, it gives up 75% of its points' },
     catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 20, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
     rearm:      { name: 'Rearming decks',          pct: 0.05, calc: 'rearm', perBay: 1, needs: 'bays', module: 'Core', hint: '5% mass; 1 offence per strike bay (bombers, torpedo bombers, assault boats, minelayers)', note: 'Spent strike craft rearm as soon as they land' },
     sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 20, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
@@ -735,7 +735,7 @@ const BFC = (() => {
         add('sys', s.name, up(s.pct * M), `${s.perBay} offence for each of ${sb} strike bay${sb === 1 ? '' : 's'}`); O += s.perBay * sb;
         if (!sb && bays) warnings.push('Rearming decks do nothing without strike craft (bombers, torpedo bombers, assault boats or minelayers).');
       } else if (s.calc === 'overcharge') {
-        if (top && top.af > 0) { add('sys', s.name, up(0.1 * top.af), `0.1 per AF of ${top.W.name.toLowerCase()} ${top.af}`); O += top.value / 3; }
+        if (top && top.af > 0) { add('sys', s.name, up(0.1 * top.af), `0.1 per AF of ${top.W.name.toLowerCase()} ${top.af}`); O += top.value / 6; }
       } else {
         add('sys', s.name, up(s.pct * M));
         if (s.calc === 'decoy') extras += 10 * Math.max(1, Math.ceil(pd / 4));
