@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 4,
- "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 9 designs change.",
+ "pack_version": 5,
+ "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Vrenossu and Vrenkesh carried decks but no strike craft, so they drop them and spend the mass on more bays in their own mix and point defence.",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.6",
@@ -261,6 +261,18 @@
      },
      {
       "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "fighter",
       "weight": "medium",
       "marine": false
@@ -274,6 +286,12 @@
      {
       "kind": "flight",
       "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
       "weight": "medium",
       "marine": false
      },
@@ -322,7 +340,7 @@
     ],
     "sys": {
      "catapults": true,
-     "rearm": true
+     "rearm": false
     },
     "marines": 3,
     "abl": 0,
@@ -697,7 +715,7 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 6,
     "weapons": [
      {
       "type": "scatter",
@@ -734,6 +752,12 @@
       "marine": false
      },
      {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
       "kind": "gunship",
       "size": "heavy",
       "variant": "standard",
@@ -742,14 +766,14 @@
     ],
     "sys": {
      "catapults": true,
-     "rearm": true
+     "rearm": false
     },
     "marines": 1,
     "abl": 0,
     "btorp": 0
    },
    "tech": 0,
-   "notes": "Strike carrier. \"Swarm-nest.\" Fighter-bombers and a heavy boarding gunship, launched fast and rearmed faster.",
+   "notes": "Strike carrier. \"Swarm-nest.\" Fighter-bombers and a heavy boarding gunship, launched fast.",
    "sectioned": false
   },
   {

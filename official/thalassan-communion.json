@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 3,
- "changelog": "Rules v1.6 fighter bays: a bay takes 2 mass and is priced by role (bombers and fighter-bombers 6 offence, torpedo bombers 4, fighters 3, every other role 2; a gunship 4 mass and 4 offence; a drone swarm rack 1 mass and 3). Carriers carry about half as many bays again; other ships with bays put the freed mass into guns or point defence. Torpedo bombers are light or medium only. 9 designs change. Sample fleet still 150 points: the Seluun squadron of 2 becomes 3.",
+ "pack_version": 4,
+ "changelog": "Rules v1.6 rearming decks: priced at 1 offence for each strike bay (bombers, torpedo bombers, assault boats, minelayers) instead of a flat 3 points. Oruthassa and Orumaren carried decks but no strike craft, so they drop them and spend the mass on more bays in their own mix and point defence.",
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.6",
@@ -259,6 +259,18 @@
      },
      {
       "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
       "role": "interceptor",
       "weight": "medium",
       "marine": false
@@ -266,6 +278,18 @@
      {
       "kind": "flight",
       "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
       "weight": "medium",
       "marine": false
      },
@@ -315,7 +339,7 @@
     "sys": {
      "hardened": true,
      "catapults": true,
-     "rearm": true
+     "rearm": false
     },
     "marines": 0,
     "abl": 6,
@@ -734,7 +758,7 @@
     "E": 4,
     "fcx": 0,
     "agile": false,
-    "pd": 4,
+    "pd": 6,
     "weapons": [
      {
       "type": "ion",
@@ -746,6 +770,18 @@
      }
     ],
     "craft": [
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
      {
       "kind": "flight",
       "role": "swarm",
@@ -803,7 +839,7 @@
     ],
     "sys": {
      "catapults": true,
-     "rearm": true
+     "rearm": false
     },
     "marines": 0,
     "abl": 3,
@@ -811,7 +847,7 @@
    },
    "sectioned": false,
    "tech": 0,
-   "notes": "Strike carrier. \"Brood-tide.\" Launches tide after tide of living swarms, fighter-bombers and torpedo bombers."
+   "notes": "Strike carrier. \"Brood-tide.\" Launches tide after tide of living swarms and fighter-bombers."
   },
   {
    "id": "official-esqualis",

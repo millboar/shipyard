@@ -2,6 +2,7 @@
    their keep.
    Usage: node tools/sim/bays.js values [games] [part] [parts]   offence value per bay for each role and weight
           node tools/sim/bays.js spares [games]                  spare flights, and how carrier wings fare
+          node tools/sim/bays.js decks [games]                   rearming decks: offence per strike bay they earn
    Test fleets: each official 150-point sample fleet plus one more carrier from its own pack (Meridian Garrison,
    Kestrel Roost, Veyr Vrenhathra, Thalassan Oruthal). Every carrier's launch catapults and rearming decks are
    turned into beams so they don't colour the result, and every bay is filled with the flight under test.
@@ -112,6 +113,57 @@ function values() {
   });
 }
 
+// Rearming decks: every carrier in the test fleets is filled with one flight type, then fitted with decks (their
+// 5% of hull mass taken from its beams) or not (that mass left as beams). The decks' worth in points is the VP
+// gained over the no-deck fleet, turned into points on the control curve, plus the beams the decks displaced.
+// The answer is the offence per strike bay at which the Shipyard charges exactly that.
+function withDecks(fleet, on) {
+  return fleet.map(e => {
+    const d = clone(e.design);
+    for (const h of hullsOf(d)) {
+      if (!B.flightsBays(h.craft || [])) continue;
+      h.sys = h.sys || {}; h.sys.rearm = !!on;
+      for (let k = 0; k < 60; k++) {
+        const a = B.analyse(d, e.n || 1), room = (a.capacity - a.used) / (e.n || 1);
+        if (room >= B.WEAPONS.beam.mass - 1e-9) { toBeam(h, room); continue; }
+        if (room >= -1e-9) break;
+        const w = (h.weapons || []).filter(w => DIRECT(w.type) && w.af > 0).sort((x, y) => y.af - x.af)[0]; if (w) w.af--; else if (h.pd > 0) h.pd--; else break;
+      }
+      h.weapons = (h.weapons || []).filter(w => w.af > 0);
+    }
+    return { design: d, n: e.n };
+  });
+}
+function decks() {
+  const base = [0, 1, 2, 3].map(testFleet);
+  const ctl = base.map(f => loadout(f, null, true));
+  const cv = ctl.map(curve);
+  const R = B.SYSTEMS.rearm, keep = R.perBay;
+  const solve = (fleet, target) => { let lo = -20, hi = 40; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; R.perBay = mid; if (raw(fleet) < target) lo = mid; else hi = mid; } R.perBay = keep; return (lo + hi) / 2; };
+  const tests = [['bomber medium', flight('bomber', 'medium')], ['bomber light', flight('bomber', 'light')], ['torpedo medium', flight('torpedo', 'medium')],
+    ['fbomber medium (sustained)', flight('fbomber', 'medium')], ['half bombers, half fighters', (b) => b % 2 ? { kind: 'flight', role: 'fighter', weight: 'medium', marine: false } : { kind: 'flight', role: 'bomber', weight: 'medium', marine: false }]];
+  for (const [label, make] of tests) {
+    let gain = 0, sb = 0, vals = [], per = [], gms = 0; const lau = { off: 0, on: 0 }, stk = { off: 0, on: 0 };
+    base.forEach((f, i) => {
+      const filled = loadout(f, make, false);
+      const off = withDecks(filled, false), on = withDecks(filled, true);
+      const st = { off: [0, 0, 0], on: [0, 0, 0] };
+      const rec = k => r => { st[k][0] += r.stats.launches || 0; st[k][1] += r.stats.craftStrikes || 0; st[k][2]++; };
+      const mOff = margin(off, rec('off')), mOn = margin(on, rec('on'));
+      lau.off += st.off[0]; lau.on += st.on[0]; stk.off += st.off[1]; stk.on += st.on[1]; gms += st.on[2];
+      const earned = pointsFor(cv[i], mOn) - pointsFor(cv[i], mOff);   // VP gain in points, net of the beams given up
+      R.perBay = 0; const rOff = raw(off), rOn0 = raw(on); R.perBay = keep;
+      const target = rOff + earned;   // the deck fleet should cost what the no-deck fleet costs plus what decks add
+      const n = on.reduce((a, e) => a + hullsOf(e.design).reduce((s, h) => s + B.strikeBays(h.craft), 0) * (e.n || 1), 0);
+      const v = n ? solve(on, target) : 0;
+      sb += n; vals.push([v, n]); gain += earned;
+      per.push(`${names[i]} ${n ? v.toFixed(1) : '-'} (${earned >= 0 ? '+' : ''}${earned.toFixed(1)} pts, ${n} strike bays, raw at 0 ${(rOn0 - rOff).toFixed(1)})`);
+    });
+    const avg = sb ? vals.reduce((a, [v, n]) => a + v * n, 0) / sb : 0;
+    console.log(`${label.padEnd(28)} per strike bay ${sb ? avg.toFixed(1) : 'n/a'}   gain ${gain.toFixed(1)} pts in all   launches a game ${(lau.off / gms).toFixed(1)} -> ${(lau.on / gms).toFixed(1)}, craft attacks ${(stk.off / gms).toFixed(1)} -> ${(stk.on / gms).toFixed(1)} (both sides)\n    ${per.join(', ')}`);
+  }
+}
+
 function spares() {
   const base = [0, 1, 2, 3].map(testFleet);
   // how real carrier wings fare: the test fleets with their own loadouts (catapults and decks kept)
@@ -138,5 +190,5 @@ function spares() {
   }
 }
 
-if (require.main === module) ({ values, spares })[process.argv[2] || 'values']();
+if (require.main === module) ({ values, spares, decks })[process.argv[2] || 'values']();
 module.exports = { testFleet, loadout, flight, gunship };

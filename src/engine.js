@@ -72,7 +72,7 @@ const BFC = (() => {
     thrusters:  { name: 'Combat thrusters',        pct: 0.03, pts: 1, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
     pods:       { name: 'Escape pods',             pct: 0.02, mult: 1.05, module: 'Core', note: 'Destroyed, it gives up 75% of its points' },
     catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 2, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
-    rearm:      { name: 'Rearming decks',          pct: 0.05, pts: 3, needs: 'bays', module: 'Core', note: 'Spent strike craft rearm as soon as they land' },
+    rearm:      { name: 'Rearming decks',          pct: 0.05, calc: 'rearm', perBay: 1, needs: 'bays', module: 'Core', hint: '5% mass; 1 offence per strike bay (bombers, torpedo bombers, assault boats, minelayers)', note: 'Spent strike craft rearm as soon as they land' },
     sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 2, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
     stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.05, module: 'Electronic warfare', note: 'Scans +2, or +4 running dark; fades back into a blip beyond 24"' },
     sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 8, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
@@ -215,6 +215,9 @@ const BFC = (() => {
   /* Mass and offence of the bays (rules 1.6, 11 December 2026): 2 mass a bay, offence by role (bombers and
      fighter-bombers 6, torpedo bombers 4, fighters 3, every other role 2); a gunship 4 mass and 4 offence; a drone
      swarm rack 1 mass and 3 offence. */
+  /* Bays holding strike craft (spent after one attack): what rearming decks are priced on. Gunships and drone
+     swarms are sustained. */
+  function strikeBays(craft) { return (craft || []).filter(c => c.kind !== 'gunship' && ROLES[c.role] && ROLES[c.role].op === 'Strike').length; }
   function bayCost(c) {
     if (c.kind === 'gunship') return { mass: 4, O: 4 };
     const r = ROLES[c.role] || {};
@@ -296,7 +299,11 @@ const BFC = (() => {
     for (const [k, s] of Object.entries(SYSTEMS)) {
       if (!sys[k]) continue;
       if (s.calc === 'hardened') { /* priced in the shields item and the defence value */ }
-      else if (s.calc === 'overcharge') {
+      else if (s.calc === 'rearm') {
+        const sb = strikeBays(h.craft);
+        add('sys', s.name, up(s.pct * M), `${s.perBay} offence for each of ${sb} strike bay${sb === 1 ? '' : 's'}`); O += s.perBay * sb;
+        if (!sb && bays) warnings.push('Rearming decks do nothing without strike craft (bombers, torpedo bombers, assault boats or minelayers).');
+      } else if (s.calc === 'overcharge') {
         if (top && top.af > 0) { add('sys', s.name, up(0.1 * top.af), `0.1 per AF of ${top.W.name.toLowerCase()} ${top.af}`); O += top.value / 3; }
       } else {
         add('sys', s.name, up(s.pct * M));
@@ -380,6 +387,6 @@ const BFC = (() => {
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
   return { OPTIONAL, optionalRules, bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
-    up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
+    up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, strikeBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;

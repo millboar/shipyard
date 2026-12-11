@@ -60,6 +60,16 @@ each group attacking a friendly ship within 6 inches. Strike craft pick one targ
 attack together (`CRAFT_AI=old` sends them in one by one). `PD_VS_CRAFT=0.5` halves point defence against
 craft, as a what-if.
 
+`node tools/sim/bays.js decks 60` prices rearming decks per strike bay: every carrier in the test fleets is filled
+with one flight type and played with decks (their 5% of hull mass taken from its beams) and without (that mass
+left as beams). The answer is the offence per strike bay at which the Shipyard charges what the decks earned;
+a fighter-bomber wing, which decks can't help, shows what the beams alone are worth. First run (11 December
+2026): decks earned nothing measurable (bombers about -2, torpedo bombers about -1 offence per strike bay, all
+within the fighter-bomber control's noise). Bombers strike mostly in turns 3 and 4; a fleet's bombers made about
+11.3 attacks a game without decks and 11.8 with them, because few flights get back, land and relaunch before the
+eight turns run out. Rules 1.6 prices decks at 1 offence per strike bay, above the simulator's reading, as
+players will time second sorties better than its AI.
+
 ## How it prices things
 
 - **The gauntlet.** Every test fleet plays all four official 150-point sample fleets, with the same dice
