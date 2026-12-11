@@ -19,8 +19,13 @@ const setSeed = s => { seed = s >>> 0 || 1; };
 //   reveal: before, plus firing or launching reveals
 const EW_VARIANTS = { rules: { fireReveals: true, lit: true, fade: true }, before: { fireReveals: false, lit: false, fade: false }, reveal: { fireReveals: true, lit: false, fade: false } };
 let EW = process.env.EW ? EW_VARIANTS[process.env.EW] : null;
-// test switch: scale point defence fired at craft about to strike (1 = the rules)
+// point defence against craft. PD_CRAFT=all: any ship's point defence may fire at craft within 6 inches of it
+// (rules to 1.6); PD_CRAFT=self (default from 11 December 2026): only the attacked ship's point defence fires at
+// craft attacking it. PD_VS_CRAFT scales that firepower (0.5 = option 1, half point defence against craft).
+// CRAFT_AI=old sends craft in one by one as before; the default holds strike craft back to attack together.
 const PD_VS_CRAFT = +(process.env.PD_VS_CRAFT || 1);
+const PD_CRAFT = process.env.PD_CRAFT || 'self';
+const CRAFT_AI = process.env.CRAFT_AI || 'group';
 const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
 const d6 = () => 1 + Math.floor(rng() * 6);
 const d3 = () => 1 + Math.floor(rng() * 3);
@@ -321,11 +326,12 @@ function launchCraft(game, u) {
     if (['assault', 'layer', 'sweeper'].includes(c.role)) continue;   // not modelled
     const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
     allowance -= w;
-    game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
+    game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.outAt = game.turn; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
     game.craft.push(c);
   }
 }
 function craftMove(game, c) {
+  let standoff = null;
   const foes = game.units.filter(e => e.side !== c.side && alive(e));
   const friends = game.units.filter(e => e.side === c.side && alive(e));
   let goal = null;
@@ -342,11 +348,32 @@ function craftMove(game, c) {
     if (goal) { const d = dist(goal, c); if (d < 10) goal = null; }
   } else if (c.strike) {
     goal = foes.sort((a, b) => (dist(a, c) / 18 - a.pts / 20) - (dist(b, c) / 18 - b.pts / 20))[0];
+    if (CRAFT_AI !== 'old' && game.strikeT && game.strikeT[c.side]) {
+      goal = game.strikeT[c.side];
+      // wait one turn for the next wave if more strike flights are aboard and ready
+      const pending = friends.some(f => f.hangar.some(k => k.state === 'aboard' && k.ready && k.strike && k.role !== 'swarm'));
+      if (pending && game.turn - (c.outAt || 0) < 1) { c.target = null; return; }
+      // close to attack only when most of the strike force can reach the target this turn; otherwise hold outside 8 inches
+      const force = game.craft.filter(k => k.side === c.side && k.state === 'out' && k.strike && !k.spent && k.role !== 'swarm');
+      const ready = force.filter(k => dist(k, goal) <= k.move + 2).length;
+      if (ready < Math.ceil(force.length * 0.6)) standoff = 8;
+    }
   }
   if (!goal) return;
-  const d = dist(c, goal), step = Math.min(c.move, Math.max(0, d - (goal.state ? 0 : 1)));
+  const d = dist(c, goal), step = Math.min(c.move, Math.max(0, d - (standoff !== null ? standoff : goal.state ? 0 : 1)));
   if (d > 0) { c.x += (goal.x - c.x) / d * step; c.y += (goal.y - c.y) / d * step; }
   c.target = goal.state ? null : goal;
+}
+function strikeTarget(game, side) {
+  // one target for the whole strike force: valuable, close to the craft, and lightly defended against craft
+  const mine = game.craft.filter(c => c.side === side && c.state === 'out' && c.strike && !c.spent && c.role !== 'swarm');
+  const foes = game.units.filter(e => e.side !== side && alive(e));
+  if (!mine.length || !foes.length) return null;
+  const cx = mine.reduce((a, c) => a + c.x, 0) / mine.length, cy = mine.reduce((a, c) => a + c.y, 0) / mine.length;
+  const pdOf = u => u.sections.reduce((a, s) => a + (s.dead ? 0 : s.pd || 0) + s.groups.filter(g => g.type === 'flak').reduce((q, g) => q + g.af, 0), 0);
+  const cover = t => (PD_CRAFT === 'self' ? pdOf(t) : 0) + foes.filter(f => (PD_CRAFT === 'self' ? f !== t : true) && dist(f, t) <= 6).reduce((a, f) => a + (PD_CRAFT === 'self' ? f.sections.reduce((q, s) => q + s.groups.filter(g => g.type === 'flak').reduce((z, g) => z + g.af, 0), 0) : pdOf(f)), 0);
+  const score = t => Math.hypot(t.x - cx, t.y - cy) / 18 - t.pts / 20 + cover(t) / 8;
+  return foes.sort((a, b) => score(a) - score(b))[0];
 }
 function pdPool(game, defender, attackerKinds) {
   // point defence that may fire for defender: its own and friends within 6 inches, not yet used this turn
@@ -390,12 +417,35 @@ function ordnance(game) {
     }
   }
   for (const c of out()) if (c.loss) { c.hp -= c.loss; c.loss = 0; if (c.hp <= 0) c.state = 'lost'; }
-  // point defence against craft about to strike
-  for (const c of out().filter(k => k.strike && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
-    const t = c.target; let fp = 0;
-    for (const f of pdPool(game, t)) { if (fp) break; fp += pdFire(f, PD_VS_CRAFT); }
-    const col = Math.floor(fp / c.def) + (c.role === 'torpedo' ? 1 : 0);
-    if (col >= 1) { c.hp -= chart(col, d6()); if (c.hp <= 0) { c.state = 'lost'; game.stats.pdKills = (game.stats.pdKills || 0) + 1; } }
+  // point defence and flak against craft about to strike. A group is the craft of one type attacking one ship;
+  // each roll removes that many hits from the group.
+  const G = [];
+  for (const k of out().filter(k => k.strike && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
+    const type = k.kind === 'gunship' ? 'g' + k.size : k.role + (k.weight || '');
+    let g = G.find(x => x.t === k.target && x.type === type);
+    if (!g) G.push(g = { t: k.target, type, craft: [], def: k.def, torp: k.role === 'torpedo', threat: 0 });
+    g.craft.push(k); g.threat += k.strike;
+  }
+  const live = g => g.craft.some(k => k.state !== 'lost');
+  const shoot = (g, fp, src) => {
+    const col = Math.floor(fp / g.def) + (g.torp ? 1 : 0); if (col < 1) return;
+    for (let n = chart(col, d6()); n > 0; n--) {
+      const v = g.craft.filter(k => k.state !== 'lost').sort((a, b) => a.hp - b.hp)[0]; if (!v) break;
+      if (--v.hp <= 0) { v.state = 'lost'; game.stats[src] = (game.stats[src] || 0) + 1; }
+    }
+  };
+  if (G.length) {
+    for (const f of game.units.filter(u => alive(u))) {
+      const cand = G.filter(g => g.t.side === f.side && live(g) && (PD_CRAFT === 'self' ? g.t === f : g.craft.some(k => k.state !== 'lost' && dist(k, f) <= 6)));
+      if (!cand.length || !f.sections.some(x => !x.dead && !x.pdUsed && x.pd)) continue;
+      const fp = pdFire(f, PD_VS_CRAFT);
+      if (fp) shoot(cand.sort((a, b) => b.threat - a.threat)[0], fp, 'pdKills');
+    }
+    // flak: every battery rolls separately against each group attacking a friendly ship within 6 inches of it
+    for (const f of game.units.filter(u => alive(u))) for (const s of f.sections) if (!s.dead) for (const fg of s.groups) if (fg.type === 'flak') {
+      const ffp = Math.floor(fg.af * boxesLeft(f, s) / s.S) * 3;
+      for (const g of G) if (g.t.side === f.side && live(g) && dist(g.t, f) <= 6) shoot(g, ffp, 'flakKills');
+    }
   }
   // salvos and swarms that struck this turn
   for (const sv of game.salvos) {
@@ -661,6 +711,7 @@ function play(fleetA, fleetB, opts = {}) {
     for (const [u, m] of plansNow) u.dark = decideDark(game, u, m);
     for (const u of game.units) if (!u.dark) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; }
     for (const [u, m] of plansNow) applyMove(u, m);
+    game.strikeT = [0, 1].map(side => strikeTarget(game, side));
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
     // Fire phase
     game.salvos = game.next; game.next = [];

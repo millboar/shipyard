@@ -53,7 +53,12 @@ beams, every bay carries the flight under test, and the control has beams instea
 value is the bay offence at which the Shipyard charges what the flights earned (`ONLY="bomber medium,..."`
 runs a few). `node tools/sim/bays.js spares 60` reports how carrier wings wear down by turn and what spare
 flights (sim-only `hull.spareFlights`: a spare refills a bay whose flight was destroyed) are worth.
-`PD_VS_CRAFT=0.5` halves point defence fired at craft about to strike, as a what-if.
+Point defence against craft follows the rule adopted 11 December 2026: only the attacked ship's point defence
+fires at craft attacking it (`PD_CRAFT=all` restores the old rule, where any ship's point defence within 6 inches
+could fire). Point defence and flak fire at groups of craft (one type attacking one ship), and flak rolls against
+each group attacking a friendly ship within 6 inches. Strike craft pick one target for the side and close to
+attack together (`CRAFT_AI=old` sends them in one by one). `PD_VS_CRAFT=0.5` halves point defence against
+craft, as a what-if.
 
 ## How it prices things
 
