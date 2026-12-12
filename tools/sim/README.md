@@ -32,6 +32,22 @@ const r = sim.play(fleetA, fleetB);   // fleets are [{ design, n }], designs as 
 // r.vp = [VP of A, VP of B], r.result = 0 (A wins), 1 (B wins) or -1 (draw)
 ```
 
+## Several lists per faction
+
+```
+node tools/sim/lists.js build                 # writes lists.json: the sample fleet plus line, cruiser, escort and carrier lists
+node tools/sim/lists.js run 20 0 2 > a.txt    # half the pairings, 20 games a seat (run part 1 alongside on the other core)
+node tools/sim/lists.js report a.txt b.txt    # faction and list averages, and how much of the spread is faction, list or matchup
+```
+
+With one list per faction, a fleet's average depends mostly on which lopsided matchups it lands in, so tuning
+one sample fleet moves another faction's average. Faction balance is better judged across several lists.
+The builder draws each list from a template (capitals, cruisers, carriers, escort squadrons) with a fixed seed,
+then sizes the last escort squadron so the list totals 1470 to 1500 with no unit over 600. It leaves out what
+the simulator doesn't play: optional rules other than Boarding, assault ships, mine layers, titans, and escorts
+with long-range sensors as filler. The 375 cross-faction pairings at 20 games a seat take about 7 minutes on
+two cores.
+
 ## Electronic warfare
 
 `EW=rules` plays every game with the optional electronic warfare module: blips, one dummy per 50 points,

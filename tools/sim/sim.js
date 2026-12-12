@@ -230,6 +230,7 @@ function groupFP(u, s, g, r, turn) {
   return fp;
 }
 function bears(u, s, g, t) {
+  if (g.type === 'flak' || g.type === 'mine') return false;   // flak fires only at craft and salvos (and has no arcs)
   if (g.spinal && g.spinal !== 'none') return inSpinal(u, t);
   const a = arcOf(u, t);
   return g.arcs.includes(a);
