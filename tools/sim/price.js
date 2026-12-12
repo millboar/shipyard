@@ -17,6 +17,14 @@ const PACKS = process.env.GAUNTLET === '4' ? ['meridian-directorate', 'kestrel-f
 const packs = PACKS.map(p => require('../../official/' + p + '.json'));
 const names = packs.map(p => p.name.split(' ')[0]);
 const gauntlet = packs.map(p => sim.packFleet(p));
+// opponents: from 12 December 2026 every list in lists.json (five per faction), so a test isn't decided by a few
+// lopsided matchups; GAUNTLET=samples (or 4) plays only the sample fleets as before. Test fleets are still the sample fleets.
+const LISTS = !process.env.GAUNTLET || process.env.GAUNTLET === 'lists';
+const opponents = LISTS ? (() => {
+  const L = require('./lists.json'), out = [];
+  for (const id of Object.keys(L)) { const p = require('../../official/' + id + '.json'); for (const l of L[id]) out.push(l.units.map(u => ({ design: p.designs.find(d => d.id === u.design), n: u.n }))); }
+  return out;
+})() : gauntlet;
 const clone = o => JSON.parse(JSON.stringify(o));
 const N = +process.argv[3] || 100;
 const DIRECT = t => !['missile', 'smart', 'nuclear', 'mine', 'flak'].includes(t);
@@ -41,7 +49,7 @@ const raw = fl => fl.reduce((a, e) => { const r = B.analyse(e.design, e.n || 1);
 const pts = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 function margin(fleet, tag = +(process.env.SEED || 0)) {
   let m = 0, k = 0;
-  gauntlet.forEach((opp, j) => { for (let i = 0; i < N; i++) { sim.setSeed(1 + i * 7919 + j * 104729 + tag); const r = sim.play(fleet, opp); m += r.vp[0] - r.vp[1]; k++; } });
+  opponents.forEach((opp, j) => { for (let i = 0; i < N; i++) { sim.setSeed(1 + i * 7919 + j * 104729 + tag); const r = sim.play(fleet, opp); m += r.vp[0] - r.vp[1]; k++; } });
   return m / k;
 }
 // VP per point: take units out of the fleet one at a time

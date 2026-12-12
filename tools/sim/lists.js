@@ -138,6 +138,45 @@ if (mode === 'build') {
     tot += r.m * r.m; byFac += (r.m - pf) ** 2; byList += (r.m - pl) ** 2; n++;
   }
   console.log(`Share of the spread across ${n} pairings explained by faction strength ${(1 - byFac / tot).toFixed(2)}, by list strength ${(1 - byList / tot).toFixed(2)}; the rest is matchups.`);
+} else if (mode === 'candidates') {
+  // node lists.js candidates <faction id> [count]: candidate sample fleets, one JSON line each.
+  // Meridian and Kestrel use only the ships printed in the Fleet Manual; the others any design the lists may use,
+  // core rules only except the Veyr (Boarding is their identity).
+  const id = process.argv[3], count = +(process.argv[4] || 40), p = pack(id);
+  const BOOK = { 'meridian-directorate': ['Sovereign', 'Bastion', 'Warden', 'Lancer', 'Picket'], 'kestrel-free-systems': ['Aerie', 'Talon', 'Harrier', 'Corsair', 'Swift'] };
+  const ds = p.designs.filter(d => usable(d) && (BOOK[id] ? BOOK[id].includes(d.name) : (id === 'veyr-ascendancy' || !B.optionalRules(d).length)));
+  const pts = (d, n) => B.analyse(d, n).pts, isEsc = d => B.analyse(d, 2).escort;
+  const singles = ds.filter(d => !isEsc(d) && pts(d, 1) <= UNIT_MAX), escs = ds.filter(d => isEsc(d) && !d.hull.sys.lrs);
+  const seen = new Set(), out = [];
+  const key = units => units.map(u => u.design + ':' + u.n).sort().join(',');
+  const push = units => { const T = units.reduce((a, u) => a + pts(ds.find(d => d.id === u.design) || p.designs.find(d => d.id === u.design), u.n), 0); const k = key(units);
+    if (T >= LO && T <= HI && !seen.has(k)) { seen.add(k); out.push({ units, total: T }); } };
+  push(p.fleets[0].units.map(u => ({ design: u.design, n: u.n })));
+  s = 104729 * (FACTIONS.indexOf(id) + 1);
+  for (let tries = 0; tries < 200000 && out.length < count; tries++) {
+    const units = [], c = {};
+    for (let i = range(3, 8); i > 0; i--) { const d = pick(singles); if ((c[d.id] || 0) < 3) { units.push({ design: d.id, n: 1 }); c[d.id] = (c[d.id] || 0) + 1; } }
+    for (let i = range(1, 4); i > 0; i--) { const d = pick(escs); if ((c[d.id] || 0) < 2) { units.push({ design: d.id, n: range(2, 6) }); c[d.id] = (c[d.id] || 0) + 1; } }
+    let T = units.reduce((a, u) => a + pts(ds.find(d => d.id === u.design), u.n), 0);
+    for (let k = units.length - 1; k >= 0 && (T < LO || T > HI); k--) { const d = ds.find(x => x.id === units[k].design); if (!isEsc(d)) continue;
+      for (let n = 2; n <= 6; n++) { const T2 = T - pts(d, units[k].n) + pts(d, n); if (T2 >= LO && T2 <= HI) { units[k].n = n; T = T2; break; } } }
+    push(units);
+  }
+  for (const c of out) console.log(JSON.stringify(c));
+} else if (mode === 'score') {
+  // node lists.js score <faction id> <candidates file> games [part parts]: each candidate against every other faction's lists
+  const id = process.argv[3], file = process.argv[4], N = +(process.argv[5] || 6), part = +(process.argv[6] || 0), parts = +(process.argv[7] || 1);
+  const p = pack(id), opp = load().filter(l => l.faction !== SHORT[id]);
+  const cands = fs.readFileSync(file, 'utf8').split('\n').filter(x => x.startsWith('{')).map(JSON.parse);
+  cands.forEach((c, ci) => {
+    if (ci % parts !== part) return;
+    const fleet = c.units.map(u => ({ design: p.designs.find(d => d.id === u.design), n: u.n }));
+    const ms = opp.map((o, j) => { let m = 0; for (let n = 0; n < N; n++) { const seed = 1000 + n * 131 + j * 7919;
+      sim.setSeed(seed); const a = sim.play(fleet, o.fleet); sim.setSeed(seed); const b = sim.play(o.fleet, fleet); m += (a.vp[0] - a.vp[1]) + (b.vp[1] - b.vp[0]); } return m / (2 * N); });
+    const avg = ms.reduce((a, b) => a + b, 0) / ms.length, worst = Math.min(...ms), w = ms.indexOf(worst);
+    console.log(JSON.stringify({ ci, total: c.total, avg: Math.round(avg), worst: Math.round(worst), worstVs: opp[w].faction + ' ' + opp[w].name, best: Math.round(Math.max(...ms)), over500: ms.filter(x => x < -500).length,
+      fleet: c.units.map(u => p.designs.find(d => d.id === u.design).name + (u.n > 1 ? ' x' + u.n : '')).join(', ') }));
+  });
 } else {
-  console.log('usage: lists.js build | run games [part parts] | report files...');
+  console.log('usage: lists.js build | run games [part parts] | report files... | candidates faction [count] | score faction file games [part parts]');
 }

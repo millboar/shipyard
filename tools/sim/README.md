@@ -40,6 +40,14 @@ node tools/sim/lists.js run 20 0 2 > a.txt    # half the pairings, 20 games a se
 node tools/sim/lists.js report a.txt b.txt    # faction and list averages, and how much of the spread is faction, list or matchup
 ```
 
+`price.js` uses all 30 lists as opponents by default from 12 December 2026 (test fleets are still the six sample
+fleets); `GAUNTLET=samples` plays only the sample fleets as before. To choose a sample fleet:
+
+```
+node tools/sim/lists.js candidates kestrel-free-systems 60 > k.txt   # candidate fleets (book ships only for Meridian and Kestrel)
+node tools/sim/lists.js score kestrel-free-systems k.txt 6 0 2       # average, worst matchup and losses over 500 against other factions' lists
+```
+
 With one list per faction, a fleet's average depends mostly on which lopsided matchups it lands in, so tuning
 one sample fleet moves another faction's average. Faction balance is better judged across several lists.
 The builder draws each list from a template (capitals, cruisers, carriers, escort squadrons) with a fixed seed,
