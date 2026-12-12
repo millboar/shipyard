@@ -23,6 +23,9 @@ Object.assign(sq, {Temp:[76,112,147,180,214],Intern:[68,100,131,160,190],Associa
 /* Solarian Remnant roster (official pack version 2: Advanced tech on Viceroy, Archduke, Prince, Emperor). */
 Object.assign(book, {"Emperor":954,"Prince":632,"Host":443,"Archduke":504,"Duke":304,"Chivalry":237,"Eminence":244,"Viceroy":337,"Cavalcade":201,"Marquess":203,"Constable":174,"Count":167,"Household":142,"Claimant":192,"Usher":158,"Almoner":126,"Cabal":107,"Censor":139,"Paladin":143,"Retinue":101,"Viscount":118,"Provost":128});
 Object.assign(sq, {"Armiger":[170,250,330,403,474],"Baron":[182,268,354,433,508],"Champion":[185,272,352,440,517],"Pursuivant":[214,316,412,515,608],"Confidant":[140,206,266,332,390],"Banneret":[139,204,263,329,386],"Equerry":[109,161,208,260,305],"Yeoman":[179,264,348,429,511],"Courtier":[98,144,188,230,273],"Knight":[107,158,207,253,300],"Page":[76,112,147,180,214],"Squire":[76,112,146,179,213]});
+/* Peacekeepers roster (official pack version 1). */
+Object.assign(book, {"Custodian":122,"Arbiter":137,"Guarantor":161,"Moratorium":130,"Attache":100,"Consulate":96,"Samaritan":140,"Embargo":171,"Warrant":195,"Legation":128,"Magistrate":185,"Verdict":187,"Sanction":232,"Delegation":232,"Commissioner":322,"Discretion":238,"Embassy":247,"Mandate":338,"Jurisdiction":417,"Assembly":441,"Charter":545,"Accord":807});
+Object.assign(sq, {"Courier":[81,119,156,191,227],"Caveat":[81,120,156,192,228],"Envoy":[113,166,217,265,315],"Observer":[93,137,179,219,260],"Monitor":[162,240,316,390,465],"Safeguard":[140,207,270,337,399],"Mediator":[139,204,263,329,386],"Inspector":[119,176,227,284,333],"Emissary":[183,269,355,434,510],"Deterrent":[192,283,373,457,536],"Ultimatum":[160,235,311,380,446],"Verifier":[214,318,417,522,619]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {

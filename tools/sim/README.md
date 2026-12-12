@@ -40,8 +40,8 @@ node tools/sim/lists.js run 20 0 2 > a.txt    # half the pairings, 20 games a se
 node tools/sim/lists.js report a.txt b.txt    # faction and list averages, and how much of the spread is faction, list or matchup
 ```
 
-`price.js` uses all 30 lists as opponents by default from 12 December 2026 (test fleets are still the six sample
-fleets); `GAUNTLET=samples` plays only the sample fleets as before. To choose a sample fleet:
+`price.js` uses every list as opponents by default from 12 December 2026 (35 with the Peacekeepers, added the same day; test fleets are the seven sample
+fleets, `GAUNTLET=6` for the six before the Peacekeepers); `GAUNTLET=samples` plays only the sample fleets as before. To choose a sample fleet:
 
 ```
 node tools/sim/lists.js candidates kestrel-free-systems 60 > k.txt   # candidate fleets (book ships only for Meridian and Kestrel)
@@ -53,7 +53,7 @@ one sample fleet moves another faction's average. Faction balance is better judg
 The builder draws each list from a template (capitals, cruisers, carriers, escort squadrons) with a fixed seed,
 then sizes the last escort squadron so the list totals 1470 to 1500 with no unit over 600. It leaves out what
 the simulator doesn't play: optional rules other than Boarding, assault ships, mine layers, titans, and escorts
-with long-range sensors as filler. The 375 cross-faction pairings at 20 games a seat take about 7 minutes on
+with long-range sensors as filler. The 375 cross-faction pairings of the first six factions (525 with the Peacekeepers) at 20 games a seat take about 7 minutes on
 two cores.
 
 ## Electronic warfare

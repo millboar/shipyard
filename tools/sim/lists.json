@@ -1014,5 +1014,169 @@
    ],
    "total": 1499
   }
+ ],
+ "peacekeepers": [
+  {
+   "name": "sample",
+   "units": [
+    {
+     "design": "official-jurisdiction",
+     "n": 1
+    },
+    {
+     "design": "official-magistrate",
+     "n": 1
+    },
+    {
+     "design": "official-guarantor",
+     "n": 1
+    },
+    {
+     "design": "official-arbiter",
+     "n": 1
+    },
+    {
+     "design": "official-emissary",
+     "n": 5
+    },
+    {
+     "design": "official-caveat",
+     "n": 4
+    }
+   ],
+   "total": 1490
+  },
+  {
+   "name": "line",
+   "units": [
+    {
+     "design": "official-commissioner",
+     "n": 1
+    },
+    {
+     "design": "official-samaritan",
+     "n": 1
+    },
+    {
+     "design": "official-verdict",
+     "n": 1
+    },
+    {
+     "design": "official-guarantor",
+     "n": 1
+    },
+    {
+     "design": "official-deterrent",
+     "n": 2
+    },
+    {
+     "design": "official-caveat",
+     "n": 3
+    },
+    {
+     "design": "official-emissary",
+     "n": 4
+    }
+   ],
+   "total": 1477
+  },
+  {
+   "name": "cruisers",
+   "units": [
+    {
+     "design": "official-magistrate",
+     "n": 1
+    },
+    {
+     "design": "official-verdict",
+     "n": 1
+    },
+    {
+     "design": "official-verdict",
+     "n": 1
+    },
+    {
+     "design": "official-arbiter",
+     "n": 1
+    },
+    {
+     "design": "official-samaritan",
+     "n": 1
+    },
+    {
+     "design": "official-magistrate",
+     "n": 1
+    },
+    {
+     "design": "official-ultimatum",
+     "n": 5
+    },
+    {
+     "design": "official-courier",
+     "n": 2
+    }
+   ],
+   "total": 1482
+  },
+  {
+   "name": "escorts",
+   "units": [
+    {
+     "design": "official-samaritan",
+     "n": 1
+    },
+    {
+     "design": "official-ultimatum",
+     "n": 4
+    },
+    {
+     "design": "official-caveat",
+     "n": 4
+    },
+    {
+     "design": "official-emissary",
+     "n": 6
+    },
+    {
+     "design": "official-safeguard",
+     "n": 2
+    },
+    {
+     "design": "official-envoy",
+     "n": 4
+    }
+   ],
+   "total": 1474
+  },
+  {
+   "name": "carrier",
+   "units": [
+    {
+     "design": "official-commissioner",
+     "n": 1
+    },
+    {
+     "design": "official-verdict",
+     "n": 1
+    },
+    {
+     "design": "official-legation",
+     "n": 1
+    },
+    {
+     "design": "official-mediator",
+     "n": 6
+    },
+    {
+     "design": "official-deterrent",
+     "n": 2
+    },
+    {
+     "design": "official-deterrent",
+     "n": 3
+    }
+   ],
+   "total": 1498
+  }
  ]
 }

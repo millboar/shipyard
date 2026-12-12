@@ -11,9 +11,10 @@
 'use strict';
 const sim = require('./sim.js');
 const B = sim.B;
-// the gauntlet: every official faction's sample fleet (rules 1.7 review: all six; GAUNTLET=4 for the original four)
-const PACKS = process.env.GAUNTLET === '4' ? ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion']
-  : ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium'];
+// the gauntlet: every official faction's sample fleet (rules 1.7 review: all six; Peacekeepers added 12 December 2026;
+// GAUNTLET=4 for the original four, GAUNTLET=6 for the six before the Peacekeepers)
+const SIX = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium'];
+const PACKS = process.env.GAUNTLET === '4' ? SIX.slice(0, 4) : process.env.GAUNTLET === '6' ? SIX : [...SIX, 'peacekeepers'];
 const packs = PACKS.map(p => require('../../official/' + p + '.json'));
 const names = packs.map(p => p.name.split(' ')[0]);
 const gauntlet = packs.map(p => sim.packFleet(p));

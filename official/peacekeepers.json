@@ -1,0 +1,1851 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "id": "peacekeepers",
+ "pack_version": 1,
+ "changelog": "First release: 34 Peacekeeper classes from the Courier corvette to the Accord titan, with a sample fleet.",
+ "order": 4,
+ "name": "Peacekeepers",
+ "rules_version": "1.7",
+ "description": "The Lifeline Belongs to All. Its Defense Belongs to Us. The Peacekeepers are the treaty navy of the Lifeline Accords: officers of every species and founding power, sworn to hold the wormhole for no one. Their fleet is built to deny space and outlast anything that enters it. Nearly every cruiser and capital sits behind hardened shields (3 on the battle line and titan), every hull carries shields and almost all carry point defence, and escort frigates, an area shield projector and interceptor and point-defence gunship wings strip salvos and strike craft out of the sky. Ion cannons stun, disruptors on the patrol and boarding ships disable rather than destroy, and a precision lance (spinal on almost every line ship) finishes the job. Graviton projectors, mine layers, an interdictor and EW ships decide where the enemy may go. Strongest holding an objective; slowest to kill anything outright.",
+ "fleets": [
+  {
+   "id": "official-fleet-peacekeepers",
+   "name": "Peacekeepers, 1500 points",
+   "player": "",
+   "limit": 1500,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-jurisdiction",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-magistrate",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-guarantor",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-arbiter",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-emissary",
+     "n": 5,
+     "q": "regular"
+    },
+    {
+     "design": "official-caveat",
+     "n": 4,
+     "q": "regular"
+    }
+   ]
+  }
+ ],
+ "designs": [
+  {
+   "id": "official-courier",
+   "name": "Courier",
+   "faction": "Peacekeepers",
+   "type": "Corvette",
+   "mass": 6,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Corvette. \"Carries the word.\" The commonest hull in Peacekeeper service: a fast picket with a spinal lance and point defence, sent to meet every unannounced ship at the edge of the territories.",
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 2,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-caveat",
+   "name": "Caveat",
+   "faction": "Peacekeepers",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Torpedo boat. \"A warning, formally given.\" Built to kill outright: its spinal torpedoes are the last answer when a warning has been ignored.",
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-envoy",
+   "name": "Envoy",
+   "faction": "Peacekeepers",
+   "type": "Frigate",
+   "mass": 8,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Frigate. \"Speaks for the Accords.\" A fore ion cannon and a point-defence ring. Built to a Kestrel hull pattern, the first purpose-built class the Peacekeepers commissioned.",
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-observer",
+   "name": "Observer",
+   "faction": "Peacekeepers",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth frigate. \"Sees, and reports.\" Runs dark along the approaches to the Lifeline and stuns intruders with a fore ion cannon before they know they have been seen.",
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-monitor",
+   "name": "Monitor",
+   "faction": "Peacekeepers",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Patrol frigate. \"Watches the agreed lines.\" Long-range sensors and broadside disruptors. Monitors keep the Lifeline's outer approaches under constant watch.",
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-safeguard",
+   "name": "Safeguard",
+   "faction": "Peacekeepers",
+   "type": "Escort frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort frigate. \"Protection written into the terms.\" Point defence, a flak battery and decoy launchers. Safeguards sit beside the capitals and swallow salvos and strike craft.",
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "decoy": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-mediator",
+   "name": "Mediator",
+   "faction": "Peacekeepers",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy frigate. \"Stands between the parties.\" Thicker plate and a spinal lance: the precision gun of the escort screen, used to pick off what the ion cannons have already stunned.",
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 5,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-inspector",
+   "name": "Inspector",
+   "faction": "Peacekeepers",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth destroyer. \"Has the right to look.\" Boards and searches in peacetime; in war it closes unseen and stuns its target with a fore ion cannon.",
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-emissary",
+   "name": "Emissary",
+   "faction": "Peacekeepers",
+   "type": "Destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Destroyer. \"Sent with full powers.\" The workhorse of the line: a three-arc ion cannon turret to stun, a fore lance to finish, and point defence for its squadron mates.",
+   "squad": 3,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-deterrent",
+   "name": "Deterrent",
+   "faction": "Peacekeepers",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy destroyer. \"Reason enough not to try.\" A charged spinal lance behind armour 5: the heaviest single shot in the escort screen, kept for ships that ignore every other warning.",
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 5,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 5,
+      "spinal": "charged",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-ultimatum",
+   "name": "Ultimatum",
+   "faction": "Peacekeepers",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Missile destroyer. \"The last terms offered.\" Homing smart missiles from 48 inches, aimed at one ship and no other: precision at range rather than a barrage.",
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "smart",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-verifier",
+   "name": "Verifier",
+   "faction": "Peacekeepers",
+   "type": "Recon ship",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Recon ship. \"Trust, but verify.\" Long-range and enhanced sensors and a light recon flight. Verifiers confirm what every signatory is doing near the Lifeline, signatories included.",
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "light",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-custodian",
+   "name": "Custodian",
+   "faction": "Peacekeepers",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Patrol cruiser. \"Holds it in trust.\" The cruiser that answers every alarm in the territories: long-range sensors, a three-arc disruptor battery and a mine layer to close the lane behind it.",
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "mine",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-arbiter",
+   "name": "Arbiter",
+   "faction": "Peacekeepers",
+   "type": "Light cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Light cruiser. \"Decides between them.\" The standard line cruiser: a spinal lance for precision, ion cannon broadsides to stun anything either side, and hardened shields.",
+   "hull": {
+    "S": 7,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 8,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-guarantor",
+   "name": "Guarantor",
+   "faction": "Peacekeepers",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort cruiser. \"Stands surety for the others.\" An area shield projector, flak, a deep point-defence ring and a light spinal lance. Friendly ships within 6 inches count their shields 1 higher.",
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 5,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "asp": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-moratorium",
+   "name": "Moratorium",
+   "faction": "Peacekeepers",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Electronic warfare cruiser. \"Everything stops.\" Enhanced and long-range sensors and two EW flights that jam and spot. Built from a Meridian sensor-cruiser pattern handed over in the first year of the Accords.",
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "sensors": true,
+     "lrs": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-attache",
+   "name": "Attache",
+   "faction": "Peacekeepers",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth cruiser. \"Diplomatic cover.\" Officially a courier for the civilian commission. It runs dark, and its fore ion cannon stuns a target for the disruptors that follow.",
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 1,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-consulate",
+   "name": "Consulate",
+   "faction": "Peacekeepers",
+   "type": "Escort carrier",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Escort carrier. \"A presence abroad.\" A point-defence gunship and an interceptor flight that fly cover for the escort screen rather than strike.",
+   "hull": {
+    "S": 5,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-samaritan",
+   "name": "Samaritan",
+   "faction": "Peacekeepers",
+   "type": "Fleet tender",
+   "mass": 30,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Fleet tender. \"Stops for anyone.\" A repair tender, two repair shuttles and a spinal lance for its own defence. Samaritans answer distress calls in the territories whatever flag the caller flies.",
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "tender": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-embargo",
+   "name": "Embargo",
+   "faction": "Peacekeepers",
+   "type": "Interdictor",
+   "mass": 36,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Interdictor. \"Nothing passes.\" An interdiction field, a tractor beam, graviton projectors that shove ships off their line and a mine layer astern. Slow, deliberately: the heart of the Lifeline's area denial sits in a lane and closes it.",
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "graviton",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "mine",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "aft"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "interdictor": true,
+     "tractor": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-warrant",
+   "name": "Warrant",
+   "faction": "Peacekeepers",
+   "type": "Assault ship",
+   "mass": 36,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Assault ship. \"Authority to board.\" A fore ion cannon stuns the target, then marines go across by boarding torpedo and assault boat. Peacekeepers would rather seize a ship than destroy it.",
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 2
+   }
+  },
+  {
+   "id": "official-legation",
+   "name": "Legation",
+   "faction": "Peacekeepers",
+   "type": "Light carrier",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Light carrier. \"A mission in residence.\" Two interceptor flights, decoy drones and a point-defence gunship: a defensive wing that blunts enemy strikes before they reach the line.",
+   "hull": {
+    "S": 7,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 1,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "decoy",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-magistrate",
+   "name": "Magistrate",
+   "faction": "Peacekeepers",
+   "type": "Heavy cruiser",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Heavy cruiser. \"Sits in judgement.\" A spinal lance, a three-arc ion battery and a graviton projector that turns an enemy broadside away from the ships it guards.",
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "graviton",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-verdict",
+   "name": "Verdict",
+   "faction": "Peacekeepers",
+   "type": "Artillery ship",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Artillery ship. \"The sentence, carried out.\" A spinal siege cannon with long-range sensors, for breaking fortified positions that threaten the Lifeline. Slow, and screened by the rest of the fleet.",
+   "hull": {
+    "S": 8,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "siege",
+      "af": 12,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-sanction",
+   "name": "Sanction",
+   "faction": "Peacekeepers",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Battlecruiser. \"Enforcement, authorised.\" The fast capital of the rapid-response squadrons: a charged spinal lance and a three-arc ion battery at engine 4.",
+   "hull": {
+    "S": 10,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 13,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-delegation",
+   "name": "Delegation",
+   "faction": "Peacekeepers",
+   "type": "Strike carrier",
+   "mass": 50,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Strike carrier. \"Sent to negotiate.\" The one Peacekeeper carrier that hits back hard: two bomber flights and a fighter-bomber behind an interceptor flight and a point-defence gunship, with launch catapults.",
+   "hull": {
+    "S": 9,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-commissioner",
+   "name": "Commissioner",
+   "faction": "Peacekeepers",
+   "type": "Command ship",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Command ship. \"Holds the independent command.\" A command bridge behind hardened shields, with a heavy spinal lance and a three-arc ion battery. Officers of a dozen species run the fleet from its plot room.",
+   "hull": {
+    "S": 13,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 20,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-discretion",
+   "name": "Discretion",
+   "faction": "Peacekeepers",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Stealth battleship. \"Neither confirmed nor denied.\" Runs dark with a stealth field projector over its escorts, then opens with a charged spinal ion cannon and disruptor broadsides.",
+   "hull": {
+    "S": 12,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "ion",
+      "af": 8,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "disruptor",
+      "af": 2,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true,
+     "sfp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-embassy",
+   "name": "Embassy",
+   "faction": "Peacekeepers",
+   "type": "Fleet carrier",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Fleet carrier. \"Sovereign ground, in every sense.\" A point-defence gunship, two interceptor flights, a fighter, an EW flight and a bomber pair, with launch catapults.",
+   "hull": {
+    "S": 11,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "disruptor",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-mandate",
+   "name": "Mandate",
+   "faction": "Peacekeepers",
+   "type": "Battleship",
+   "mass": 70,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Battleship. \"Not required to back down.\" Hardened shields 3, a charged spinal lance, a three-arc ion battery, lance broadsides and a fire-direction centre that lets nearby ships fire as one.",
+   "hull": {
+    "S": 14,
+    "A": 4,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "ion",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "fdc": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-jurisdiction",
+   "name": "Jurisdiction",
+   "faction": "Peacekeepers",
+   "type": "Dreadnought",
+   "mass": 92,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Dreadnought. \"Where the Accords apply.\" The anchor of the Lifeline garrison: hardened shields 3, a charged spinal lance, a fore graviton projector, a three-arc ion battery, lance broadsides and point defence for the ships around it.",
+   "hull": {
+    "S": 20,
+    "A": 4,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 13,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "graviton",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-assembly",
+   "name": "Assembly",
+   "faction": "Peacekeepers",
+   "type": "Super carrier",
+   "mass": 116,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Super carrier. \"Every member, present.\" The largest wing in Peacekeeper service: two point-defence gunships, interceptors, a fighter, a fighter-bomber, three bomber flights, an EW flight and a minelayer, with catapults, rearming decks and flak.",
+   "hull": {
+    "S": 23,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 18,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "disruptor",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "gunship",
+      "size": "medium",
+      "variant": "pd",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fighter",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "layer",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "catapults": true,
+     "rearm": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-charter",
+   "name": "Charter",
+   "faction": "Peacekeepers",
+   "type": "Superdreadnought",
+   "mass": 120,
+   "sectioned": false,
+   "tech": 0,
+   "notes": "Superdreadnought. \"The founding document.\" Hardened shields 3 and a command bridge, with a charged spinal lance, a graviton projector, a three-arc ion battery and lance broadsides. Built by a consortium of every founding power's yards.",
+   "hull": {
+    "S": 24,
+    "A": 4,
+    "prow": false,
+    "Sh": 3,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 16,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 22,
+      "spinal": "charged",
+      "arcs": []
+     },
+     {
+      "type": "graviton",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "ion",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 6,
+      "spinal": "none",
+      "arcs": [
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "bridge": true,
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-accord",
+   "name": "Accord",
+   "faction": "Peacekeepers",
+   "type": "Titan",
+   "mass": 152,
+   "sectioned": true,
+   "tech": 0,
+   "notes": "Titan. \"The Lifeline belongs to all.\" The only titan built by a treaty rather than a nation. Hardened shields 3 on every section, a charged spinal lance and graviton projectors in the fore section, lance and ion broadsides, and a lighter stern (hardened shields 2) that holds the command bridge.",
+   "sections": {
+    "fore": {
+     "S": 10,
+     "A": 4,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 21,
+       "spinal": "charged",
+       "arcs": []
+      },
+      {
+       "type": "graviton",
+       "af": 4,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "port": {
+     "S": 10,
+     "A": 4,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 8,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 19,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "ion",
+       "af": 6,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      },
+      {
+       "type": "flak",
+       "af": 1,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "stbd": {
+     "S": 10,
+     "A": 4,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 8,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 19,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "ion",
+       "af": 6,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      },
+      {
+       "type": "flak",
+       "af": 1,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "aft": {
+     "S": 5,
+     "A": 4,
+     "prow": false,
+     "Sh": 2,
+     "E": 2,
+     "fcx": 0,
+     "agile": false,
+     "pd": 2,
+     "weapons": [
+      {
+       "type": "disruptor",
+       "af": 3,
+       "spinal": "none",
+       "arcs": [
+        "aft"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "bridge": true,
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    }
+   }
+  }
+ ],
+ "ps": 10
+}

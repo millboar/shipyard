@@ -12,9 +12,9 @@
 const fs = require('fs'), path = require('path');
 const sim = require('./sim.js'), B = sim.B;
 const ROOT = path.join(__dirname, '..', '..'), FILE = path.join(__dirname, 'lists.json');
-const FACTIONS = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium'];
+const FACTIONS = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium', 'peacekeepers'];
 const SHORT = { 'meridian-directorate': 'Meridian', 'kestrel-free-systems': 'Kestrel', 'veyr-ascendancy': 'Veyr',
-  'thalassan-communion': 'Thalassan', 'solarian-remnant': 'Solarian', 'vantage-consortium': 'Vantage' };
+  'thalassan-communion': 'Thalassan', 'solarian-remnant': 'Solarian', 'vantage-consortium': 'Vantage', 'peacekeepers': 'Peacekeepers' };
 const pack = id => JSON.parse(fs.readFileSync(path.join(ROOT, 'official', id + '.json')));
 
 const CAP = ['Battleship', 'Dreadnought', 'Battlecruiser', 'Command ship', 'Superdreadnought'];
