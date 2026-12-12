@@ -848,27 +848,35 @@
    "name": "sample",
    "units": [
     {
-     "design": "official-monopoly",
+     "design": "official-director",
      "n": 1
     },
     {
-     "design": "official-leverage",
+     "design": "official-subsidiary",
      "n": 1
     },
     {
-     "design": "official-chairman",
+     "design": "official-supervisor",
      "n": 1
     },
     {
-     "design": "official-externality",
+     "design": "official-foreman",
+     "n": 5
+    },
+    {
+     "design": "official-enforcer",
      "n": 2
     },
     {
-     "design": "official-externality",
-     "n": 2
+     "design": "official-associate",
+     "n": 4
+    },
+    {
+     "design": "official-enforcer",
+     "n": 4
     }
    ],
-   "total": 1480
+   "total": 1495
   },
   {
    "name": "line",
@@ -1008,27 +1016,23 @@
      "n": 1
     },
     {
-     "design": "official-magistrate",
+     "design": "official-mandate",
      "n": 1
     },
     {
-     "design": "official-guarantor",
-     "n": 1
-    },
-    {
-     "design": "official-arbiter",
+     "design": "official-legation",
      "n": 1
     },
     {
      "design": "official-emissary",
-     "n": 5
+     "n": 6
     },
     {
-     "design": "official-caveat",
-     "n": 4
+     "design": "official-courier",
+     "n": 2
     }
    ],
-   "total": 1490
+   "total": 1474
   },
   {
    "name": "line",
@@ -1055,14 +1059,14 @@
     },
     {
      "design": "official-caveat",
-     "n": 3
+     "n": 5
     },
     {
      "design": "official-emissary",
      "n": 4
     }
    ],
-   "total": 1477
+   "total": 1491
   },
   {
    "name": "cruisers",
@@ -1072,15 +1076,7 @@
      "n": 1
     },
     {
-     "design": "official-verdict",
-     "n": 1
-    },
-    {
-     "design": "official-verdict",
-     "n": 1
-    },
-    {
-     "design": "official-arbiter",
+     "design": "official-samaritan",
      "n": 1
     },
     {
@@ -1088,19 +1084,27 @@
      "n": 1
     },
     {
-     "design": "official-magistrate",
+     "design": "official-arbiter",
      "n": 1
     },
     {
-     "design": "official-ultimatum",
-     "n": 5
+     "design": "official-guarantor",
+     "n": 1
     },
     {
-     "design": "official-courier",
-     "n": 2
+     "design": "official-guarantor",
+     "n": 1
+    },
+    {
+     "design": "official-arbiter",
+     "n": 1
+    },
+    {
+     "design": "official-deterrent",
+     "n": 6
     }
    ],
-   "total": 1482
+   "total": 1497
   },
   {
    "name": "escorts",
@@ -1119,7 +1123,7 @@
     },
     {
      "design": "official-emissary",
-     "n": 6
+     "n": 5
     },
     {
      "design": "official-safeguard",
@@ -1127,40 +1131,40 @@
     },
     {
      "design": "official-envoy",
-     "n": 4
+     "n": 6
     }
    ],
-   "total": 1474
+   "total": 1476
   },
   {
    "name": "carrier",
    "units": [
     {
-     "design": "official-commissioner",
+     "design": "official-mandate",
      "n": 1
     },
     {
-     "design": "official-verdict",
+     "design": "official-guarantor",
      "n": 1
     },
     {
-     "design": "official-legation",
+     "design": "official-delegation",
      "n": 1
     },
     {
-     "design": "official-mediator",
-     "n": 6
+     "design": "official-consulate",
+     "n": 1
     },
     {
-     "design": "official-deterrent",
-     "n": 2
-    },
-    {
-     "design": "official-deterrent",
+     "design": "official-envoy",
      "n": 3
+    },
+    {
+     "design": "official-emissary",
+     "n": 6
     }
    ],
-   "total": 1498
+   "total": 1473
   }
  ]
 }

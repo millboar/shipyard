@@ -5,7 +5,7 @@
  "official": true,
  "id": "vantage-consortium",
  "pack_version": 9,
- "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Vendor and Underwriter cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Monopoly, Chairman, Leverage, two Externality pairs (1480).",
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Vendor and Underwriter cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Director, Supervisor, Subsidiary, Foreman x5, Associate x4, Enforcer x2, Enforcer x4 (1495).",
  "order": 12,
  "name": "Vantage Consortium",
  "rules_version": "1.7",
@@ -19,28 +19,38 @@
    "morale": false,
    "units": [
     {
-     "design": "official-monopoly",
+     "design": "official-director",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-leverage",
+     "design": "official-subsidiary",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-chairman",
+     "design": "official-supervisor",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-externality",
+     "design": "official-foreman",
+     "n": 5,
+     "q": "regular"
+    },
+    {
+     "design": "official-enforcer",
      "n": 2,
      "q": "regular"
     },
     {
-     "design": "official-externality",
-     "n": 2,
+     "design": "official-associate",
+     "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-enforcer",
+     "n": 4,
      "q": "regular"
     }
    ]

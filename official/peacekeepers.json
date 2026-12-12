@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "peacekeepers",
- "pack_version": 1,
- "changelog": "First release: 34 Peacekeeper classes from the Courier corvette to the Accord titan, with a sample fleet.",
+ "pack_version": 2,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +10, area shield projector +30, siege cannon 0.9 per AF, which took the old sample fleet to 1460. New sample fleet, chosen in the simulator against the other factions' five lists each: no matchup lost by more than 500 VP a game. Jurisdiction, Mandate, Legation, Emissary x6, Courier x2 (1474).",
  "order": 4,
  "name": "Peacekeepers",
  "rules_version": "1.7",
@@ -24,28 +24,23 @@
      "q": "regular"
     },
     {
-     "design": "official-magistrate",
+     "design": "official-mandate",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-guarantor",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-arbiter",
+     "design": "official-legation",
      "n": 1,
      "q": "regular"
     },
     {
      "design": "official-emissary",
-     "n": 5,
+     "n": 6,
      "q": "regular"
     },
     {
-     "design": "official-caveat",
-     "n": 4,
+     "design": "official-courier",
+     "n": 2,
      "q": "regular"
     }
    ]
