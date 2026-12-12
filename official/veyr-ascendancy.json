@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 9,
- "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1498 points: the Ssith squadron of 3 becomes 2.",
+ "pack_version": 10,
+ "changelog": "Rules 1.7 balance retune, second pass: thermal cannons go back to 1.25 per AF (the 1.35 tried earlier left the Veyr sample fleet about 8% weak in the simulator). Sample fleet 1484 points: the Ssith squadron of 2 becomes 3.",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.7",
@@ -55,7 +55,7 @@
     },
     {
      "design": "official-ssith",
-     "n": 2,
+     "n": 3,
      "q": "regular"
     }
    ]

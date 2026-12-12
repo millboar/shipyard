@@ -11,7 +11,7 @@ const BFC = (() => {
     ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.15, range: '24',    rule: 'Ionising' },
     disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 0.75, range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
-    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.35, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
+    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.25, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
     siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
     torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.05, range: '30',    rule: 'Reload, never combines' },
     swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.85, range: '18',    rule: 'x3 at any range; PD at half; reload' },

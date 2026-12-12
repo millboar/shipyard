@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 10,
- "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1478 points.",
+ "pack_version": 11,
+ "changelog": "Rules 1.7 balance retune, second pass: no design changed. Sample fleet 1480 points, retuned after a composition search in the simulator: 1 Aerie, 1 Talon, 3 Harrier, Corsair x5 and Swift x5 (it was about 8% strong with 2 Talon, 2 Harrier and Swift x4).",
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.7",
@@ -1703,7 +1703,7 @@
      "q": "regular"
     },
     {
-     "design": "official-talon",
+     "design": "official-harrier",
      "n": 1,
      "q": "regular"
     },
@@ -1724,7 +1724,7 @@
     },
     {
      "design": "official-swift",
-     "n": 4,
+     "n": 5,
      "q": "regular"
     }
    ]

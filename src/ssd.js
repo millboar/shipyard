@@ -74,13 +74,15 @@ const SSD = (() => {
     const bands = S <= 20 ? 1 : Math.ceil(S / 16);
     const per = Math.ceil(S / bands);
     const bs = S <= 12 ? 20 : S <= 16 ? 18 : 16;
+    /* three-digit firepower needs the tight numbers from 13 columns up */
+    const wide = S > 12 && rows.some(r => r.bands.some(bd => Math.max(...B.firepower(S, r.af, bd.mult * r.k)) >= 100));
     let out = '';
     for (let b = 0; b < bands; b++) {
       const cols = []; for (let i = b * per; i < Math.min(S, (b + 1) * per); i++) cols.push(i);
       const tmpl = `${labelW}px 36px 66px repeat(${per},minmax(0,1fr))`;
       const pad = per - cols.length;
       const fill = n => '<span></span>'.repeat(n);
-      out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
+      out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 || wide ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
       out += `<span class="sd-l">Weapon</span><span class="sd-l">Arc</span><span class="sd-l">Range</span>` + cols.map(i => `<span class="sd-colh">${S - i}</span>`).join('') + fill(pad);
       out += `<span class="sd-l" style="grid-column:span 3">Damage track</span>` + cols.map(() => `<span class="sd-af">${box(bs)}</span>`).join('') + fill(pad);
       for (const r of rows) {
