@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 8,
- "changelog": "Speed and armour from the rules 1.7 balance review: armour above 3 counts half again in the defence part of the points (each level above 3 adds 1.5), so armoured designs cost more; moving 8 to 11 inches is now fast (+1 defence) and 12 inches or more very fast (+2). Sample fleet 1488 points: the Tavrek squadron of 4 becomes 3.",
+ "pack_version": 9,
+ "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1498 points: the Ssith squadron of 3 becomes 2.",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.7",
@@ -50,12 +50,12 @@
     },
     {
      "design": "official-tavrek",
-     "n": 3,
+     "n": 4,
      "q": "regular"
     },
     {
      "design": "official-ssith",
-     "n": 3,
+     "n": 2,
      "q": "regular"
     }
    ]

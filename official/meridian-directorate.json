@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 10,
- "changelog": "Speed and armour from the rules 1.7 balance review: armour above 3 counts half again in the defence part of the points (each level above 3 adds 1.5), so armoured designs cost more; moving 8 to 11 inches is now fast (+1 defence) and 12 inches or more very fast (+2). Sample fleet 1479 points: one Picket squadron of 2 instead of two.",
+ "pack_version": 11,
+ "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1486 points: two Lancer squadrons of 2 and one Picket squadron of 6.",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.7",
@@ -1839,7 +1839,7 @@
     },
     {
      "design": "official-lancer",
-     "n": 3,
+     "n": 2,
      "q": "regular"
     },
     {
@@ -1849,7 +1849,7 @@
     },
     {
      "design": "official-picket",
-     "n": 2,
+     "n": 6,
      "q": "regular"
     }
    ]

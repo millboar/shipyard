@@ -8,10 +8,10 @@ const BFC = (() => {
     lance:    { name: 'Lance',           mass: 0.5,  value: 1.5,  range: '30',    rule: 'Armour -1' },
     plasma:   { name: 'Plasma cannon',   mass: 0.5,  value: 1.5,  range: '18',    rule: 'x6 at short range' },
     scatter:  { name: 'Scatter cannon',  mass: 0.5,  value: 0.75, range: '12',    rule: 'Ignores escort and fast bonuses' },
-    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.25, range: '24',    rule: 'Ionising' },
+    ion:      { name: 'Ion cannon',      mass: 0.5,  value: 1.15, range: '24',    rule: 'Ionising' },
     disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 0.75, range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
-    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.25, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
+    thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.35, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
     siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
     torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.05, range: '30',    rule: 'Reload, never combines' },
     swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.85, range: '18',    rule: 'x3 at any range; PD at half; reload' },
@@ -334,8 +334,7 @@ const BFC = (() => {
       if (h.prow) errors.push('A defence platform cannot have an armoured prow.');
       if (sys.thrusters) errors.push('A defence platform cannot have combat thrusters.');
     }
-    // armour above 3 counts half again (rules 1.7 balance review, 11 December 2026): it shuts out small attacks entirely
-    const dPer = A + 0.5 * Math.max(0, A - 3) + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
+    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
     const Seff = S + 0.75 * abl;
     return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }
