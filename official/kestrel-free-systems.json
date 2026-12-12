@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "kestrel-free-systems",
- "pack_version": 11,
- "changelog": "Rules 1.7 balance retune, second pass: no design changed. Sample fleet 1480 points, retuned after a composition search in the simulator: 1 Aerie, 1 Talon, 3 Harrier, Corsair x5 and Swift x5 (it was about 8% strong with 2 Talon, 2 Harrier and Swift x4).",
+ "pack_version": 12,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Haven, Petrel and Gannet cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Aerie, Talon, Harrier, Corsair x4, Swift x5, Swift x6 (1473).",
  "order": 2,
  "name": "Kestrel Free Systems",
  "rules_version": "1.7",
@@ -1698,33 +1698,28 @@
      "q": "regular"
     },
     {
+     "design": "official-harrier",
+     "n": 1,
+     "q": "regular"
+    },
+    {
      "design": "official-talon",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-harrier",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-harrier",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-harrier",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-corsair",
+     "design": "official-swift",
      "n": 5,
      "q": "regular"
     },
     {
      "design": "official-swift",
-     "n": 5,
+     "n": 6,
+     "q": "regular"
+    },
+    {
+     "design": "official-corsair",
+     "n": 4,
      "q": "regular"
     }
    ]

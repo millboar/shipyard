@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 10,
- "changelog": "Rules 1.7 balance retune, second pass: thermal cannons go back to 1.25 per AF (the 1.35 tried earlier left the Veyr sample fleet about 8% weak in the simulator). Sample fleet 1484 points: the Ssith squadron of 2 becomes 3.",
+ "pack_version": 11,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Ommeth and Sarrakh cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Khassur, Vrenhathra, Vrennath, Kaurath x5, Zhaal x4, Ssith x3, Ssith x5 (1478).",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.7",
@@ -24,38 +24,33 @@
      "q": "regular"
     },
     {
-     "design": "official-khaventh",
+     "design": "official-vrennath",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-khaventh",
+     "design": "official-vrenhathra",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-vethaar",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-vethaar",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-vrakkath",
-     "n": 3,
-     "q": "regular"
-    },
-    {
-     "design": "official-tavrek",
+     "design": "official-zhaal",
      "n": 4,
      "q": "regular"
     },
     {
      "design": "official-ssith",
      "n": 3,
+     "q": "regular"
+    },
+    {
+     "design": "official-kaurath",
+     "n": 5,
+     "q": "regular"
+    },
+    {
+     "design": "official-ssith",
+     "n": 5,
      "q": "regular"
     }
    ]

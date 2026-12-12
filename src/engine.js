@@ -12,7 +12,7 @@ const BFC = (() => {
     disruptor:{ name: 'Disruptor',       mass: 0.5,  value: 0.75, range: '24',    rule: 'Hull die hits weapons instead' },
     graviton: { name: 'Graviton projector', mass: 0.75, value: 1.1, range: '18',  rule: 'Damage pushes 2" or turns 45 degrees' },
     thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.25, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
-    siege:    { name: 'Siege cannon',    mass: 0.75, value: 1.1,  range: '18-60', rule: 'Blast, never combines' },
+    siege:    { name: 'Siege cannon',    mass: 0.75, value: 0.9,  range: '18-60', rule: 'Blast, never combines' },
     torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.05, range: '30',    rule: 'Reload, never combines' },
     swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.85, range: '18',    rule: 'x3 at any range; PD at half; reload' },
     missile:  { name: 'Missile launcher',mass: 0.5,  value: 1.0,  range: '48',    rule: 'Salvo' },
@@ -61,10 +61,10 @@ const BFC = (() => {
      big: cruisers and capitals only. cap: capitals and titans only. needs: what the hull must have.
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
   const SYSTEMS = {
-    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 60, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
+    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
     bridge:     { name: 'Command bridge',          pct: 0.10, pts: 60, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
     fdc:        { name: 'Fire-direction centre',   pct: 0.05, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
-    tender:     { name: 'Repair tender',           pct: 0.10, pts: 30, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
+    tender:     { name: 'Repair tender',           pct: 0.10, pts: 10, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
     lrs:        { name: 'Long-range sensors',      pct: 0.05, pts: 30, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
     hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.25', note: 'Shields do not drop under strain' },
     decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +10 points per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },

@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 8,
- "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1495 points, as it was before the surcharge.",
+ "pack_version": 9,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Almoner, Paladin and Constable cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Marquess, Count, Viscount, Paladin, 2 Cavalcade, Retinue, Banneret x6 (1490).",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.7",
@@ -19,12 +19,7 @@
    "morale": false,
    "units": [
     {
-     "design": "official-duke",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-marquess",
+     "design": "official-viscount",
      "n": 1,
      "q": "regular"
     },
@@ -34,28 +29,33 @@
      "q": "regular"
     },
     {
-     "design": "official-constable",
+     "design": "official-cavalcade",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-viscount",
+     "design": "official-paladin",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-champion",
-     "n": 2,
+     "design": "official-marquess",
+     "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-baron",
-     "n": 3,
+     "design": "official-retinue",
+     "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-squire",
-     "n": 2,
+     "design": "official-cavalcade",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-banneret",
+     "n": 6,
      "q": "regular"
     }
    ]

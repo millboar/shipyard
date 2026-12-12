@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 11,
- "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1486 points: two Lancer squadrons of 2 and one Picket squadron of 6.",
+ "pack_version": 12,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Steward, Rampart and Trebuchet cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Sovereign, Bastion, 3 Warden, Lancer x2, Lancer x5, Picket x2 (1497).",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.7",
@@ -1818,17 +1818,17 @@
      "q": "regular"
     },
     {
-     "design": "official-bastion",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-bastion",
+     "design": "official-warden",
      "n": 1,
      "q": "regular"
     },
     {
      "design": "official-warden",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-bastion",
      "n": 1,
      "q": "regular"
     },
@@ -1844,12 +1844,12 @@
     },
     {
      "design": "official-lancer",
-     "n": 2,
+     "n": 5,
      "q": "regular"
     },
     {
      "design": "official-picket",
-     "n": 6,
+     "n": 2,
      "q": "regular"
     }
    ]

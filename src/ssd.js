@@ -82,7 +82,7 @@ const SSD = (() => {
       const tmpl = `${labelW}px 36px 66px repeat(${per},minmax(0,1fr))`;
       const pad = per - cols.length;
       const fill = n => '<span></span>'.repeat(n);
-      out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 || wide ? ' sd-tight' : ''}" style="grid-template-columns:${tmpl}">`;
+      out += `<div class="sd-tbl${compact ? ' sd-tc' : ''}${S > 16 || wide ? ' sd-tight' : ''}${S > 16 && wide ? ' sd-tighter' : ''}" style="grid-template-columns:${tmpl}">`;
       out += `<span class="sd-l">Weapon</span><span class="sd-l">Arc</span><span class="sd-l">Range</span>` + cols.map(i => `<span class="sd-colh">${S - i}</span>`).join('') + fill(pad);
       out += `<span class="sd-l" style="grid-column:span 3">Damage track</span>` + cols.map(() => `<span class="sd-af">${box(bs)}</span>`).join('') + fill(pad);
       for (const r of rows) {
@@ -230,6 +230,7 @@ const SSD = (() => {
 .sd-band b{font-size:12.5px;font-weight:800;color:#111111;min-width:20px}
 .sd-af{justify-content:center;font-size:13.5px;font-weight:700}
 .sd-tight .sd-af{font-size:11.5px;letter-spacing:-0.02em}
+.sd-tighter .sd-af{font-size:10px;letter-spacing:-0.04em}
 .sd-colh{justify-content:center;font-size:11px;font-weight:700;color:#4A4A4A}
 .sd-wn{font-size:13.5px;font-weight:700;color:#111111;flex-direction:column;align-items:flex-start !important;justify-content:center;line-height:1.1}
 .sd-wsub{display:block;font-size:10.5px;font-weight:500;color:#4A4A4A;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}

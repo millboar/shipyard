@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "vantage-consortium",
- "pack_version": 8,
- "changelog": "Rules 1.7 balance retune: the armour surcharge is withdrawn, so armour above 3 is priced like any other level again; ion cannons fall in value from 1.25 to 1.15 and thermal cannons rise from 1.25 to 1.35. The fast (8 to 11 inches, +1 defence) and very fast (12 inches or more, +2) grades stay. Sample fleet 1490 points, as it was before the surcharge.",
+ "pack_version": 9,
+ "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Vendor and Underwriter cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Monopoly, Chairman, Leverage, two Externality pairs (1480).",
  "order": 12,
  "name": "Vantage Consortium",
  "rules_version": "1.7",
@@ -19,17 +19,7 @@
    "morale": false,
    "units": [
     {
-     "design": "official-executive",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-director",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-supervisor",
+     "design": "official-monopoly",
      "n": 1,
      "q": "regular"
     },
@@ -39,13 +29,13 @@
      "q": "regular"
     },
     {
-     "design": "official-associate",
-     "n": 4,
+     "design": "official-chairman",
+     "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-manager",
-     "n": 3,
+     "design": "official-externality",
+     "n": 2,
      "q": "regular"
     },
     {
