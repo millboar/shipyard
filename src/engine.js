@@ -56,27 +56,28 @@ const BFC = (() => {
   const HANDLING = { Escort: [4, 5], Cruiser: [3, 4], Capital: [2, 3], Titan: [1, 2] };
   // [name, mass multiplier, points multiplier]. Points: work out the design as usual, multiply, round up (rules 1.6).
   const TECH = { '-1': ['Primitive (-1)', 1.2, 0.85], '0': ['Standard (0)', 1, 1], '1': ['Advanced (+1)', 0.85, 1.1], '2': ['Exotic (+2)', 0.7, 1.25] };
-  /* Systems. pct of hull mass (rounded up to 0.5), plus flat pts or a points multiplier.
+  /* Systems. pct of hull mass (rounded up to 0.5), plus points per mass of the hull (ppm, rules 1.7 from 13 December 2026;
+     a titan section counts its own mass), flat pts or a points multiplier.
      big: cruisers and capitals only. cap: capitals and titans only. needs: what the hull must have.
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
   const SYSTEMS = {
-    asp:        { name: 'Area shield projector',   pct: 0.15, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
-    bridge:     { name: 'Command bridge',          pct: 0.10, pts: 60, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
-    fdc:        { name: 'Fire-direction centre',   pct: 0.05, pts: 30, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
-    tender:     { name: 'Repair tender',           pct: 0.10, pts: 10, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
-    lrs:        { name: 'Long-range sensors',      pct: 0.05, pts: 30, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
+    asp:        { name: 'Area shield projector',   pct: 0.15, ppm: 1, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
+    bridge:     { name: 'Command bridge',          pct: 0.10, ppm: 1, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
+    fdc:        { name: 'Fire-direction centre',   pct: 0.05, ppm: 0.5, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
+    tender:     { name: 'Repair tender',           pct: 0.10, ppm: 0.3, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
+    lrs:        { name: 'Long-range sensors',      pct: 0.05, ppm: 1, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
     hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.25', note: 'Shields do not drop under strain' },
     decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +10 points per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },
     overcharge: { name: 'Reactor overcharge',      pct: 0, calc: 'overcharge', needs: 'weapons', module: 'Core', hint: '0.1 mass per AF of the largest group; adds a sixth of that group\'s offence', note: 'Once a turn, one group fires at 1.5 x AF; on a d6 roll of 1, Power surge' },
-    thrusters:  { name: 'Combat thrusters',        pct: 0.03, pts: 10, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
+    thrusters:  { name: 'Combat thrusters',        pct: 0.03, ppm: 0.2, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
     pods:       { name: 'Escape pods',             pct: 0.02, mult: 1.03, module: 'Core', note: 'Destroyed, it gives up 75% of its points' },
-    catapults:  { name: 'Launch catapults',        pct: 0.03, pts: 20, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
+    catapults:  { name: 'Launch catapults',        pct: 0.03, ppm: 0.33, needs: 'bays', module: 'Core', note: 'Launch one extra bay each turn' },
     rearm:      { name: 'Rearming decks',          pct: 0.05, calc: 'rearm', perBay: 1, needs: 'bays', module: 'Core', hint: '5% mass; 1 offence per strike bay (bombers, torpedo bombers, assault boats, minelayers)', note: 'Spent strike craft rearm as soon as they land' },
-    sensors:    { name: 'Enhanced sensors',        pct: 0.03, pts: 20, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
+    sensors:    { name: 'Enhanced sensors',        pct: 0.03, ppm: 0.75, module: 'Electronic warfare', note: 'Scan numbers 1 lower' },
     stealth:    { name: 'Stealth',                 pct: 0.10, mult: 1.05, module: 'Electronic warfare', note: 'Scans +2, or +4 running dark; fades back into a blip beyond 24"' },
-    sfp:        { name: 'Stealth field projector', pct: 0.15, pts: 80, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
-    interdictor:{ name: 'Interdiction field',      pct: 0.10, pts: 30, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
-    tractor:    { name: 'Tractor beam',            pct: 0.05, pts: 30, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
+    sfp:        { name: 'Stealth field projector', pct: 0.15, ppm: 3, big: true, module: 'Electronic warfare', note: 'Friendly units within 6" count as stealthed when scanned' },
+    interdictor:{ name: 'Interdiction field',      pct: 0.10, ppm: 0.8, module: 'FTL arrivals and escapes', note: 'No ship may arrive or jump out within 36"' },
+    tractor:    { name: 'Tractor beam',            pct: 0.05, ppm: 0.8, module: 'Tractor beams', note: 'Lock on within 6" instead of firing one group' },
   };
   const ROLES = {
     interceptor: { name: 'Interceptor',    strike: 2,  dog: 8, icpt: 4, bayO: 2, op: 'Sustained', note: 'Dogfights within 6"' },
@@ -316,7 +317,7 @@ const BFC = (() => {
       } else {
         add('sys', s.name, up(s.pct * M));
         if (s.calc === 'decoy') extras += 10 * Math.max(1, Math.ceil(pd / 4));
-        if (s.pts) extras += s.pts;
+        if (s.ppm) extras += s.ppm * M; else if (s.pts) extras += s.pts;
         if (s.mult) mult *= s.mult;
       }
       if (s.big && !(ctx.group === 'Cruiser' || ctx.group === 'Capital')) errors.push(`${s.name}: cruisers and capitals only.`);

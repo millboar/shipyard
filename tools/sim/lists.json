@@ -55,14 +55,14 @@
     },
     {
      "design": "official-dirk",
-     "n": 4
+     "n": 3
     },
     {
      "design": "official-halberd",
      "n": 3
     }
    ],
-   "total": 1500
+   "total": 1489
   },
   {
    "name": "cruisers",
@@ -96,7 +96,7 @@
      "n": 5
     }
    ],
-   "total": 1477
+   "total": 1492
   },
   {
    "name": "escorts",
@@ -132,19 +132,7 @@
    "name": "carrier",
    "units": [
     {
-     "design": "official-sovereign",
-     "n": 1
-    },
-    {
      "design": "official-steward",
-     "n": 1
-    },
-    {
-     "design": "official-steward",
-     "n": 1
-    },
-    {
-     "design": "official-garrison",
      "n": 1
     },
     {
@@ -152,11 +140,23 @@
      "n": 1
     },
     {
+     "design": "official-gauntlet",
+     "n": 1
+    },
+    {
      "design": "official-dirk",
+     "n": 4
+    },
+    {
+     "design": "official-halberd",
+     "n": 2
+    },
+    {
+     "design": "official-ward",
      "n": 4
     }
    ],
-   "total": 1491
+   "total": 1474
   }
  ],
  "kestrel-free-systems": [
@@ -211,20 +211,20 @@
     },
     {
      "design": "official-swift",
-     "n": 4
+     "n": 5
     },
     {
      "design": "official-corsair",
-     "n": 5
+     "n": 4
     }
    ],
-   "total": 1480
+   "total": 1484
   },
   {
    "name": "cruisers",
    "units": [
     {
-     "design": "official-goshawk",
+     "design": "official-harrier",
      "n": 1
     },
     {
@@ -232,11 +232,7 @@
      "n": 1
     },
     {
-     "design": "official-talon",
-     "n": 1
-    },
-    {
-     "design": "official-petrel",
+     "design": "official-harrier",
      "n": 1
     },
     {
@@ -244,23 +240,19 @@
      "n": 1
     },
     {
-     "design": "official-harrier",
-     "n": 1
-    },
-    {
      "design": "official-talon",
      "n": 1
     },
     {
-     "design": "official-corsair",
-     "n": 4
+     "design": "official-sparrowhawk",
+     "n": 6
     },
     {
-     "design": "official-lanner",
-     "n": 2
+     "design": "official-swift",
+     "n": 6
     }
    ],
-   "total": 1480
+   "total": 1486
   },
   {
    "name": "escorts",
@@ -324,7 +316,7 @@
      "n": 2
     }
    ],
-   "total": 1474
+   "total": 1470
   }
  ],
  "veyr-ascendancy": [
@@ -356,7 +348,7 @@
      "n": 2
     }
    ],
-   "total": 1480
+   "total": 1474
   },
   {
    "name": "line",
@@ -366,6 +358,28 @@
      "n": 1
     },
     {
+     "design": "official-khassur",
+     "n": 1
+    },
+    {
+     "design": "official-ashkarr",
+     "n": 1
+    },
+    {
+     "design": "official-sarrakh",
+     "n": 1
+    },
+    {
+     "design": "official-tavrek",
+     "n": 5
+    }
+   ],
+   "total": 1486
+  },
+  {
+   "name": "cruisers",
+   "units": [
+    {
      "design": "official-orruneth",
      "n": 1
     },
@@ -374,54 +388,32 @@
      "n": 1
     },
     {
-     "design": "official-ssith",
-     "n": 6
+     "design": "official-sarrakh",
+     "n": 1
+    },
+    {
+     "design": "official-sarrakh",
+     "n": 1
+    },
+    {
+     "design": "official-khaventh",
+     "n": 1
+    },
+    {
+     "design": "official-khaventh",
+     "n": 1
+    },
+    {
+     "design": "official-vethaar",
+     "n": 1
     },
     {
      "design": "official-tavrek",
-     "n": 6
+     "n": 4
     },
     {
      "design": "official-ruusk",
-     "n": 2
-    }
-   ],
-   "total": 1477
-  },
-  {
-   "name": "cruisers",
-   "units": [
-    {
-     "design": "official-sarrakh",
-     "n": 1
-    },
-    {
-     "design": "official-vethaar",
-     "n": 1
-    },
-    {
-     "design": "official-sarrakh",
-     "n": 1
-    },
-    {
-     "design": "official-khaventh",
-     "n": 1
-    },
-    {
-     "design": "official-khaventh",
-     "n": 1
-    },
-    {
-     "design": "official-vethaar",
-     "n": 1
-    },
-    {
-     "design": "official-kaurath",
-     "n": 6
-    },
-    {
-     "design": "official-ruusk",
-     "n": 2
+     "n": 5
     }
    ],
    "total": 1476
@@ -458,7 +450,7 @@
      "n": 2
     }
    ],
-   "total": 1490
+   "total": 1498
   },
   {
    "name": "carrier",
@@ -492,7 +484,7 @@
      "n": 6
     }
    ],
-   "total": 1470
+   "total": 1471
   }
  ],
  "thalassan-communion": [
@@ -601,10 +593,10 @@
     },
     {
      "design": "official-kesso",
-     "n": 4
+     "n": 5
     }
    ],
-   "total": 1471
+   "total": 1494
   },
   {
    "name": "escorts",
@@ -668,7 +660,7 @@
      "n": 3
     }
    ],
-   "total": 1476
+   "total": 1480
   }
  ],
  "solarian-remnant": [
@@ -676,39 +668,35 @@
    "name": "sample",
    "units": [
     {
-     "design": "official-viscount",
-     "n": 1
-    },
-    {
-     "design": "official-host",
-     "n": 1
-    },
-    {
      "design": "official-almoner",
      "n": 1
     },
     {
-     "design": "official-viscount",
+     "design": "official-count",
      "n": 1
     },
     {
-     "design": "official-paladin",
+     "design": "official-duke",
      "n": 1
     },
     {
-     "design": "official-almoner",
+     "design": "official-cavalcade",
      "n": 1
     },
     {
-     "design": "official-squire",
-     "n": 5
+     "design": "official-armiger",
+     "n": 3
     },
     {
-     "design": "official-knight",
-     "n": 5
+     "design": "official-page",
+     "n": 4
+    },
+    {
+     "design": "official-page",
+     "n": 6
     }
    ],
-   "total": 1497
+   "total": 1492
   },
   {
    "name": "line",
@@ -738,7 +726,7 @@
      "n": 4
     }
    ],
-   "total": 1479
+   "total": 1482
   },
   {
    "name": "cruisers",
@@ -776,7 +764,7 @@
      "n": 6
     }
    ],
-   "total": 1499
+   "total": 1489
   },
   {
    "name": "escorts",
@@ -808,27 +796,31 @@
    "name": "carrier",
    "units": [
     {
-     "design": "official-duke",
+     "design": "official-marquess",
      "n": 1
     },
     {
-     "design": "official-provost",
+     "design": "official-count",
      "n": 1
     },
     {
-     "design": "official-host",
+     "design": "official-viscount",
      "n": 1
     },
     {
-     "design": "official-armiger",
-     "n": 3
+     "design": "official-chivalry",
+     "n": 1
     },
     {
-     "design": "official-squire",
-     "n": 6
+     "design": "official-baron",
+     "n": 5
+    },
+    {
+     "design": "official-knight",
+     "n": 4
     }
    ],
-   "total": 1486
+   "total": 1476
   }
  ],
  "vantage-consortium": [
@@ -898,7 +890,7 @@
      "n": 3
     }
    ],
-   "total": 1491
+   "total": 1493
   },
   {
    "name": "cruisers",
@@ -912,11 +904,11 @@
      "n": 1
     },
     {
-     "design": "official-vendor",
+     "design": "official-auditor",
      "n": 1
     },
     {
-     "design": "official-auditor",
+     "design": "official-vendor",
      "n": 1
     },
     {
@@ -924,15 +916,15 @@
      "n": 1
     },
     {
-     "design": "official-concierge",
+     "design": "official-enforcer",
      "n": 6
     },
     {
-     "design": "official-foreman",
-     "n": 6
+     "design": "official-associate",
+     "n": 5
     }
    ],
-   "total": 1485
+   "total": 1496
   },
   {
    "name": "escorts",
@@ -981,14 +973,14 @@
     },
     {
      "design": "official-intern",
-     "n": 6
+     "n": 5
     },
     {
      "design": "official-intern",
      "n": 6
     }
    ],
-   "total": 1494
+   "total": 1473
   }
  ],
  "peacekeepers": [
@@ -1020,7 +1012,7 @@
      "n": 2
     }
    ],
-   "total": 1488
+   "total": 1496
   },
   {
    "name": "line",
@@ -1054,7 +1046,7 @@
      "n": 5
     }
    ],
-   "total": 1473
+   "total": 1476
   },
   {
    "name": "cruisers",
@@ -1092,7 +1084,7 @@
      "n": 5
     }
    ],
-   "total": 1486
+   "total": 1476
   },
   {
    "name": "escorts",
@@ -1122,17 +1114,21 @@
      "n": 6
     }
    ],
-   "total": 1485
+   "total": 1484
   },
   {
    "name": "carrier",
    "units": [
     {
-     "design": "official-commissioner",
+     "design": "official-samaritan",
      "n": 1
     },
     {
-     "design": "official-guarantor",
+     "design": "official-verdict",
+     "n": 1
+    },
+    {
+     "design": "official-assembly",
      "n": 1
     },
     {
@@ -1140,19 +1136,11 @@
      "n": 1
     },
     {
-     "design": "official-consulate",
-     "n": 1
-    },
-    {
-     "design": "official-envoy",
-     "n": 3
-    },
-    {
-     "design": "official-emissary",
-     "n": 5
+     "design": "official-safeguard",
+     "n": 6
     }
    ],
-   "total": 1488
+   "total": 1470
   }
  ]
 }

@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 13,
- "changelog": "Design review (13 December 2026): weapon groups too small to matter merged into each ship's main battery, from a simulator test of every official design. Usher: broadside kinetic battery 1 merged into the spinal lance (4 to 6); Yeoman: three-arc kinetic battery 1 merged into the spinal lance (3 to 6).",
+ "pack_version": 14,
+ "changelog": "Rules 1.7 system points by hull mass (13 December 2026): systems cost points per mass of the hull that carries them instead of flat points (long-range sensors, command bridge and area shield projector 1 a mass, interdiction field and tractor beam 0.8, enhanced sensors 0.75, fire-direction centre 0.5, launch catapults 0.33, repair tender 0.3, combat thrusters 0.2, stealth field projector 3). Escorts with systems are cheaper, big hulls with several systems dearer. New sample fleet (the old one rose to 1509), chosen against the other six sample fleets: Almoner, Count, Duke, Cavalcade, Armiger x3, Page x4, Page x6 (1492).",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.7",
@@ -19,43 +19,38 @@
    "morale": false,
    "units": [
     {
-     "design": "official-viscount",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-host",
-     "n": 1,
-     "q": "regular"
-    },
-    {
      "design": "official-almoner",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-viscount",
+     "design": "official-count",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-paladin",
+     "design": "official-duke",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-almoner",
+     "design": "official-cavalcade",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-squire",
-     "n": 5,
+     "design": "official-armiger",
+     "n": 3,
      "q": "regular"
     },
     {
-     "design": "official-knight",
-     "n": 5,
+     "design": "official-page",
+     "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-page",
+     "n": 6,
      "q": "regular"
     }
    ]

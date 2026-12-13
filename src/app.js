@@ -260,7 +260,7 @@ function hullEditor(h, p, ctx) {
   for (const [k, s] of Object.entries(B.SYSTEMS)) {
     const capOk = ctx.group === 'Capital' || ctx.group === 'Titan';
     const dis = (s.big && !big) || (s.cap && !capOk) || (ctx.platform && k === 'thrusters');
-    const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
+    const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.ppm ? '+' + B.fmt(Math.round(s.ppm * M * 10) / 10) + ' pts (' + B.fmt(s.ppm) + ' per mass)' : s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
     o += chk(`${p}.sys.${k}`, h.sys[k], s.name + (s.module && s.module !== 'Core' ? ' ' + otag(s.module) : ''), `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}`, dis && !h.sys[k]);
   }
   o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 5 points each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
