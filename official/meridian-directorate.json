@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "meridian-directorate",
- "pack_version": 12,
- "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Steward, Rampart and Trebuchet cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Sovereign, Bastion, 3 Warden, Lancer x2, Lancer x5, Picket x2 (1497).",
+ "pack_version": 13,
+ "changelog": "Rules 1.7 hull factor (13 December 2026): the size factor by total structure is replaced by a hull factor by class (destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20, carriers, frigates, cruisers, titan sections and platforms 1.00), ablative plating counts 1.5 boxes of defence on escorts (0.75 elsewhere) and the armoured prow bonus rises from 0.4 to 0.6. Chosen after random-fleet regressions found escorts with ablative plating and big capitals underpriced, and destroyers too. New sample fleet, chosen in a round robin of the seven factions' candidates (no matchup lost by more than 450 VP a game): Warden, Sovereign, Bastion, Warden, Lancer x4, Lancer x4 (1481).",
  "order": 1,
  "name": "Meridian Directorate",
  "rules_version": "1.7",
@@ -1813,17 +1813,12 @@
    "morale": false,
    "units": [
     {
+     "design": "official-warden",
+     "n": 1,
+     "q": "regular"
+    },
+    {
      "design": "official-sovereign",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-warden",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-warden",
      "n": 1,
      "q": "regular"
     },
@@ -1839,17 +1834,12 @@
     },
     {
      "design": "official-lancer",
-     "n": 2,
+     "n": 4,
      "q": "regular"
     },
     {
      "design": "official-lancer",
-     "n": 5,
-     "q": "regular"
-    },
-    {
-     "design": "official-picket",
-     "n": 2,
+     "n": 4,
      "q": "regular"
     }
    ]

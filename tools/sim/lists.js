@@ -146,6 +146,8 @@ if (mode === 'build') {
   const BOOK = { 'meridian-directorate': ['Sovereign', 'Bastion', 'Warden', 'Lancer', 'Picket'], 'kestrel-free-systems': ['Aerie', 'Talon', 'Harrier', 'Corsair', 'Swift'] };
   const ds = p.designs.filter(d => usable(d) && (BOOK[id] ? BOOK[id].includes(d.name) : (id === 'veyr-ascendancy' || !B.optionalRules(d).length)));
   const pts = (d, n) => B.analyse(d, n).pts, isEsc = d => B.analyse(d, 2).escort;
+  // DDCAP=4 keeps destroyer squadrons (14 mass or more) to 4 ships, for a possible cap on squadron size
+  const maxN = d => (d.mass >= 14 && process.env.DDCAP ? +process.env.DDCAP : 6);
   const singles = ds.filter(d => !isEsc(d) && pts(d, 1) <= UNIT_MAX), escs = ds.filter(d => isEsc(d) && !d.hull.sys.lrs);
   const seen = new Set(), out = [];
   const key = units => units.map(u => u.design + ':' + u.n).sort().join(',');
@@ -156,10 +158,10 @@ if (mode === 'build') {
   for (let tries = 0; tries < 200000 && out.length < count; tries++) {
     const units = [], c = {};
     for (let i = range(3, 8); i > 0; i--) { const d = pick(singles); if ((c[d.id] || 0) < 3) { units.push({ design: d.id, n: 1 }); c[d.id] = (c[d.id] || 0) + 1; } }
-    for (let i = range(1, 4); i > 0; i--) { const d = pick(escs); if ((c[d.id] || 0) < 2) { units.push({ design: d.id, n: range(2, 6) }); c[d.id] = (c[d.id] || 0) + 1; } }
+    for (let i = range(1, 4); i > 0; i--) { const d = pick(escs); if ((c[d.id] || 0) < 2) { units.push({ design: d.id, n: range(2, maxN(d)) }); c[d.id] = (c[d.id] || 0) + 1; } }
     let T = units.reduce((a, u) => a + pts(ds.find(d => d.id === u.design), u.n), 0);
     for (let k = units.length - 1; k >= 0 && (T < LO || T > HI); k--) { const d = ds.find(x => x.id === units[k].design); if (!isEsc(d)) continue;
-      for (let n = 2; n <= 6; n++) { const T2 = T - pts(d, units[k].n) + pts(d, n); if (T2 >= LO && T2 <= HI) { units[k].n = n; T = T2; break; } } }
+      for (let n = 2; n <= maxN(d); n++) { const T2 = T - pts(d, units[k].n) + pts(d, n); if (T2 >= LO && T2 <= HI) { units[k].n = n; T = T2; break; } } }
     push(units);
   }
   for (const c of out) console.log(JSON.stringify(c));

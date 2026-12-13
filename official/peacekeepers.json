@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "peacekeepers",
- "pack_version": 2,
- "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +10, area shield projector +30, siege cannon 0.9 per AF, which took the old sample fleet to 1460. New sample fleet, chosen in the simulator against the other factions' five lists each: no matchup lost by more than 500 VP a game. Jurisdiction, Mandate, Legation, Emissary x6, Courier x2 (1474).",
+ "pack_version": 3,
+ "changelog": "Rules 1.7 hull factor (13 December 2026): the size factor by total structure is replaced by a hull factor by class (destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20, carriers, frigates, cruisers, titan sections and platforms 1.00), ablative plating counts 1.5 boxes of defence on escorts (0.75 elsewhere) and the armoured prow bonus rises from 0.4 to 0.6. Chosen after random-fleet regressions found escorts with ablative plating and big capitals underpriced, and destroyers too. New sample fleet, chosen in a round robin of the seven factions' candidates (no matchup lost by more than 450 VP a game): Commissioner, Verdict, Sanction, Magistrate, Sanction, Deterrent x2 (1488).",
  "order": 4,
  "name": "Peacekeepers",
  "rules_version": "1.7",
@@ -19,27 +19,32 @@
    "morale": false,
    "units": [
     {
-     "design": "official-jurisdiction",
+     "design": "official-commissioner",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-mandate",
+     "design": "official-verdict",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-legation",
+     "design": "official-sanction",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-emissary",
-     "n": 6,
+     "design": "official-magistrate",
+     "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-courier",
+     "design": "official-sanction",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-deterrent",
      "n": 2,
      "q": "regular"
     }

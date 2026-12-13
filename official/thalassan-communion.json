@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 9,
- "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Maelith, Ommelune and Velumae cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Thalvoren, Oruthal, Oruvel, Maressa, Korral x3, Korral x2, Seluun x2, Ilsi x3 (1470).",
+ "pack_version": 10,
+ "changelog": "Rules 1.7 hull factor (13 December 2026): the size factor by total structure is replaced by a hull factor by class (destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20, carriers, frigates, cruisers, titan sections and platforms 1.00), ablative plating counts 1.5 boxes of defence on escorts (0.75 elsewhere) and the armoured prow bonus rises from 0.4 to 0.6. Chosen after random-fleet regressions found escorts with ablative plating and big capitals underpriced, and destroyers too. New sample fleet, chosen in a round robin of the seven factions' candidates (no matchup lost by more than 450 VP a game): Maressa, Calameth, Esqualis, Korral x3, Seluun x5, Vaela x2, Saelun x3 (1481).",
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.7",
@@ -19,22 +19,17 @@
    "morale": false,
    "units": [
     {
-     "design": "official-oruvel",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-oruthal",
-     "n": 1,
-     "q": "regular"
-    },
-    {
      "design": "official-maressa",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-thalvoren",
+     "design": "official-calameth",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-esqualis",
      "n": 1,
      "q": "regular"
     },
@@ -45,17 +40,17 @@
     },
     {
      "design": "official-seluun",
+     "n": 5,
+     "q": "regular"
+    },
+    {
+     "design": "official-vaela",
      "n": 2,
      "q": "regular"
     },
     {
-     "design": "official-ilsi",
+     "design": "official-saelun",
      "n": 3,
-     "q": "regular"
-    },
-    {
-     "design": "official-korral",
-     "n": 2,
      "q": "regular"
     }
    ]

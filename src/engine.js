@@ -51,7 +51,6 @@ const BFC = (() => {
   const ARC_MASS = { 1: 1, 2: 1.25, 3: 1.5, 4: 1.75, spinal: 0.75, charged: 1 };
   const ARC_VALUE = { 1: 1, 2: 1.15, 3: 1.25, 4: 1.35, spinal: 0.85, charged: 1 };
   const SHIELD_VALUE = [0, 0.5, 1.5, 2.5];
-  const SIZE = [[2, 1.10], [3, 1.07], [4, 1.05], [5, 1.03], [7, 1.02], [9, 1.00], [12, 0.98], [15, 0.96], [20, 0.95], [27, 0.93], [36, 0.91], [50, 0.89], [Infinity, 0.87]];
   const CLASSES = [[10, 'Frigate', 'Escort', 1], [16, 'Destroyer', 'Escort', 1], [26, 'Light cruiser', 'Cruiser', 2], [38, 'Heavy cruiser', 'Cruiser', 2],
     [52, 'Battlecruiser', 'Capital', 3], [70, 'Battleship', 'Capital', 3], [92, 'Dreadnought', 'Capital', 3], [120, 'Superdreadnought', 'Capital', 3], [Infinity, 'Titan', 'Titan', 4]];
   const HANDLING = { Escort: [4, 5], Cruiser: [3, 4], Capital: [2, 3], Titan: [1, 2] };
@@ -192,7 +191,12 @@ const BFC = (() => {
     return { name: `${size} platform`, group: c.group, fc: c.fc, platform: true }; };
   const up = x => Math.ceil(x * 2 - 1e-9) / 2;
   const classOf = M => { for (const [top, name, group, fc] of CLASSES) if (M <= top) return { name, group, fc }; };
-  const sizeFactor = S => SIZE.find(([top]) => S <= top)[1];
+  /* Hull factor (rules 1.7, 13 December 2026), in place of the old size factor by total structure. The simulator
+     found destroyers and capitals over-delivering for their points and the size factor's discount for big units
+     the wrong way round: destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20.
+     Frigates, cruisers, carriers (capitals with 4 or more fighter bays), titan sections and platforms 1.00. */
+  const hullFactor = (c, M, platform, bays) => platform || !c ? 1 : c.name === 'Destroyer' ? 1.05
+    : c.group === 'Capital' ? (bays >= 4 ? 1 : c.name === 'Dreadnought' || c.name === 'Superdreadnought' ? 1.20 : 1.15) : 1;
   const speedFactor = E => 0.9 + 0.05 * E;
   const maxStructure = M => Math.floor(2 + M / 4);
   const marineBoxes = S => { let n = 0; for (let i = 1; i <= S; i++) if ((S - i) % 4 === 2) n++; return n; };
@@ -334,14 +338,14 @@ const BFC = (() => {
       if (h.prow) errors.push('A defence platform cannot have an armoured prow.');
       if (sys.thrusters) errors.push('A defence platform cannot have combat thrusters.');
     }
-    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.4 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
-    const Seff = S + 0.75 * abl;
+    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.6 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
+    const Seff = S + (ctx.group === 'Escort' && !ctx.platform ? 1.5 : 0.75) * abl;
     return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }
 
   /* Rules 1.7 (11 December 2026): points are on a scale ten times the old one (a 150-point game is now 1500),
      so the core is 5 x the square root and every flat extra is 10 times its old value. */
-  function priceCore(O, D, E, S) { return 5 * Math.sqrt(Math.max(0, O * D)) * speedFactor(E) * sizeFactor(S); }
+  function priceCore(O, D, E, F) { return 5 * Math.sqrt(Math.max(0, O * D)) * speedFactor(E) * F; }
 
   /* Full design. n = squadron size for escorts (ignored otherwise). */
   function analyse(d, n) {
@@ -356,9 +360,10 @@ const BFC = (() => {
       const E = d.hull.E | 0;
       const k = res.escort ? Math.max(1, n || d.squad || 2) : 1;
       const O = h.O * k, S = h.S * k, D = h.Seff * k * h.dPer;
-      const core = priceCore(O, D, E, S) * h.mult;
+      const hullF = hullFactor(c, M, platform, flightsBays(d.hull.craft));
+      const core = priceCore(O, D, E, hullF) * h.mult;
       const raw = core + h.extras * k;
-      Object.assign(res, { hulls: [h], E, used: h.used, capacity: M, n: k, O, D, S, speedF: speedFactor(E), sizeF: sizeFactor(S), core, extras: h.extras * k, raw, pts: Math.round(raw), FC: c.fc + h.fcx });
+      Object.assign(res, { hulls: [h], E, used: h.used, capacity: M, n: k, O, D, S, speedF: speedFactor(E), hullF, core, extras: h.extras * k, raw, pts: Math.round(raw), FC: c.fc + h.fcx });
       res.errors.push(...h.errors); res.warnings.push(...h.warnings);
       if (h.used > M + 1e-9) res.errors.unshift(`Over mass by ${fmt(h.used - M)}.`);
     } else {
@@ -366,8 +371,8 @@ const BFC = (() => {
       const secs = ARCS.map(a => ({ arc: a, ...hull(d.sections[a], { M: sm, engineMass: M, group: 'Titan', baseFC: 4, tech, section: a, titan: true }) }));
       let fcx = 0, asp = 0;
       for (const s of secs) {
-        s.core = priceCore(s.O, s.D, E, s.S) * s.mult; s.raw = s.core + s.extras; s.pts = Math.round(s.raw);
-        s.sizeF = sizeFactor(s.S); fcx += s.fcx;
+        s.core = priceCore(s.O, s.D, E, 1) * s.mult; s.raw = s.core + s.extras; s.pts = Math.round(s.raw);
+        s.hullF = 1; fcx += s.fcx;
         if (s.used > sm + 1e-9) res.errors.push(`${cap(ARC_NAMES[s.arc])} section is over mass by ${fmt(s.used - sm)}.`);
         res.errors.push(...s.errors.map(e => `${cap(ARC_NAMES[s.arc])} section: ${e}`)); res.warnings.push(...s.warnings.map(e => `${cap(ARC_NAMES[s.arc])}: ${e}`));
       }
@@ -389,6 +394,6 @@ const BFC = (() => {
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
   return { OPTIONAL, optionalRules, bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
-    up, classOf, sizeFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, strikeBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
+    up, classOf, hullFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, strikeBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;

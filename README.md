@@ -9,7 +9,7 @@ Live at https://shipyard.battlefleetcommander.com (GitHub Pages, published from 
 Players' designs are saved in their own browser for this address, so keep the address stable.
 
 ## Change it
-- `src/engine.js`: every rules value and formula (weapons, mounts, shields, size factors, systems, craft).
+- `src/engine.js`: every rules value and formula (weapons, mounts, shields, hull factors, systems, craft).
 - `official/`: the official Faction Packs (one JSON file each), built into the site and listed first on the Browse tab. See `official/README.md` to add one.
 - `src/ssd.js`: the ship display renderer (Figure 2-1 style).
 - `src/app.js`, `src/app.css`, `src/index.html`: the app itself.

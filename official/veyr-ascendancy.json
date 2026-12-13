@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 11,
- "changelog": "Rules 1.7 support ship prices (12 December 2026): repair tender +30 to +10, area shield projector +60 to +30, siege cannon 1.1 to 0.9 per AF (the simulator found all three earning well below their price in pitched battles against 30 fleet lists). Ommeth and Sarrakh cheaper. New sample fleet, chosen in the simulator against the other factions' five lists each: similar strength to the other sample fleets and no matchup lost by more than 500 VP a game. Khassur, Vrenhathra, Vrennath, Kaurath x5, Zhaal x4, Ssith x3, Ssith x5 (1478).",
+ "pack_version": 12,
+ "changelog": "Rules 1.7 hull factor (13 December 2026): the size factor by total structure is replaced by a hull factor by class (destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20, carriers, frigates, cruisers, titan sections and platforms 1.00), ablative plating counts 1.5 boxes of defence on escorts (0.75 elsewhere) and the armoured prow bonus rises from 0.4 to 0.6. Chosen after random-fleet regressions found escorts with ablative plating and big capitals underpriced, and destroyers too. New sample fleet, chosen in a round robin of the seven factions' candidates (no matchup lost by more than 450 VP a game): Orruneth, Vrenkesh, Khaventh, Ashkarr, Vrakkath x3, Ssith x6, Vrakkath x3 (1487).",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.7",
@@ -19,38 +19,38 @@
    "morale": false,
    "units": [
     {
-     "design": "official-khassur",
+     "design": "official-orruneth",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-vrennath",
+     "design": "official-vrenkesh",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-vrenhathra",
+     "design": "official-khaventh",
      "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-zhaal",
-     "n": 4,
+     "design": "official-ashkarr",
+     "n": 1,
      "q": "regular"
     },
     {
-     "design": "official-ssith",
+     "design": "official-vrakkath",
      "n": 3,
      "q": "regular"
     },
     {
-     "design": "official-kaurath",
-     "n": 5,
+     "design": "official-ssith",
+     "n": 6,
      "q": "regular"
     },
     {
-     "design": "official-ssith",
-     "n": 5,
+     "design": "official-vrakkath",
+     "n": 3,
      "q": "regular"
     }
    ]

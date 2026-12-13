@@ -202,7 +202,7 @@ function hullEditor(h, p, ctx) {
   const pct = (x, t) => `${B.fmt(B.up(x * M * (t ? tm : 1)))} mass`;
   let o = `<div class="blk"><h2>Hull<span class="lab">${sec ? `Section mass ${B.fmt(M)}` : ''}</span></h2><div class="in">`;
   o += stepper(p + '.S', h.S, 1, B.maxStructure(M), 'Structure', `2 boxes free, 1.5 mass each after. Limit ${B.maxStructure(M)}. Crew teams ${B.crewTeams(h.S)}`, 'f-s');
-  o += stepper(p + '.abl', h.abl | 0, 0, Math.floor(h.S / 2), 'Ablative plating', `1 mass per box, up to ${Math.floor(h.S / 2)}. Taken before structure; no crew, no repair; counts 0.75 of a box in defence`, 'f-abl');
+  o += stepper(p + '.abl', h.abl | 0, 0, Math.floor(h.S / 2), 'Ablative plating', `1 mass per box, up to ${Math.floor(h.S / 2)}. Taken before structure; no crew, no repair; counts 0.75 (1.5 on escorts) of a box in defence`, 'f-abl');
   o += stepper(p + '.A', h.A, 0, 6, 'Armour', `2 free, then ${pct(0.06, 1)} per level`, 'f-a');
   o += stepper(p + '.Sh', h.Sh, 0, 3, 'Shields', `${pct(0.04, 1)} per level`, 'f-sh');
   if ((!sec || sec === 'aft') && !ctx.platform) o += stepper(p + '.E', h.E, 0, 6, 'Engine rating', `${B.fmt(B.up(0.06 * ctx.engineMass * tm))} mass per point${sec ? ' (6% of the whole titan)' : ''}. Top speed ${4 * (h.E | 0)}"`, 'f-e');
@@ -327,12 +327,12 @@ function renderOut() {
   mt += `<tr class="tot"><td>Total</td><td class="r">${B.fmt(r.used)} of ${r.capacity}</td></tr></tbody></table>`;
   let pt = `<table class="t"><thead><tr><th>Points</th><th class="r">Value</th></tr></thead><tbody>`;
   if (r.sectioned) {
-    for (const h of r.hulls) pt += `<tr><td>${B.cap(B.ARC_NAMES[h.arc])}: offence ${B.fmt(h.O)}, defence ${B.fmt(h.D)}, size x${h.sizeF.toFixed(2)}${h.extras ? `, +${h.extras}` : ''}</td><td class="r">${h.pts}</td></tr>`;
+    for (const h of r.hulls) pt += `<tr><td>${B.cap(B.ARC_NAMES[h.arc])}: offence ${B.fmt(h.O)}, defence ${B.fmt(h.D)}${h.extras ? `, +${h.extras}` : ''}</td><td class="r">${h.pts}</td></tr>`;
     pt += `<tr><td>Speed factor (engine ${r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>`;
   } else {
-    pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.hulls[0].abl ? `(${r.S} structure + 0.75 x ${r.hulls[0].abl * r.n} ablative)` : `${r.S} structure`} x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
+    pt += `<tr><td>Offence${r.escort ? ` (${r.n} ships)` : ''}</td><td class="r">${B.fmt(r.O)}</td></tr><tr><td>Defence: ${r.hulls[0].abl ? `(${r.S} structure + ${r.escort ? '1.5' : '0.75'} x ${r.hulls[0].abl * r.n} ablative)` : `${r.S} structure`} x ${B.fmt(r.hulls[0].dPer)}</td><td class="r">${B.fmt(r.D)}</td></tr>
       <tr><td>Half the square root of offence x defence</td><td class="r">${(0.5 * Math.sqrt(r.O * r.D)).toFixed(2)}</td></tr><tr><td>Speed factor (${r.platform ? 'platform, engine 0' : 'engine ' + r.E})</td><td class="r">x${r.speedF.toFixed(2)}</td></tr>
-      <tr><td>Size factor (${r.S} structure)</td><td class="r">x${r.sizeF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Multiplier (stealth, escape pods)</td><td class="r">x${B.fmt(r.hulls[0].mult)}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines, torpedoes)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
+      <tr><td>Hull factor (${esc(r.cls.name)})</td><td class="r">x${r.hullF.toFixed(2)}</td></tr>${r.hulls[0].mult !== 1 ? `<tr><td>Multiplier (stealth, escape pods)</td><td class="r">x${B.fmt(r.hulls[0].mult)}</td></tr>` : ''}${r.extras ? `<tr><td>Extras (fire control, systems, marines, torpedoes)</td><td class="r">+${r.extras}</td></tr>` : ''}`;
   }
   if (r.techF && r.techF !== 1) pt += `<tr><td>Tech level x${r.techF} on ${r.basePts}, rounded up</td><td class="r">x${r.techF}</td></tr>`;
   pt += `<tr class="tot"><td>Points${r.sectioned ? ' (sum of sections' + (r.techF !== 1 ? ', then tech level' : '') + ')' : r.techF !== 1 ? '' : ` (${r.raw.toFixed(2)} rounded)`}</td><td class="r">${r.pts}</td></tr></tbody></table>`;
