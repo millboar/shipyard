@@ -5,8 +5,8 @@
                                                   one JSON line per pairing on stdout
    node tools/sim/lists.js report out1 out2 ...   faction and list averages from run output
 
-   Lists use only designs the simulator models fully: no optional rules except Boarding (marines and boarding
-   torpedoes are not played, so ships carrying them come out a little weak), no assault ships, no mine layers,
+   Lists use only designs the simulator models fully: no optional rules except Boarding (played since
+   13 December 2026; BOARD=0 turns it off), no assault ships (kept out so the lists stay as they were), no mine layers,
    no titans; escorts with long-range sensors only as cruisers' company, never as filler. Every list totals 1470 to 1500 with no unit over 600, like the sample fleets. */
 'use strict';
 const fs = require('fs'), path = require('path');

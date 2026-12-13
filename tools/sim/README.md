@@ -54,7 +54,7 @@ With one list per faction, a fleet's average depends mostly on which lopsided ma
 one sample fleet moves another faction's average. Faction balance is better judged across several lists.
 The builder draws each list from a template (capitals, cruisers, carriers, escort squadrons) with a fixed seed,
 then sizes the last escort squadron so the list totals 1470 to 1500 with no unit over 600. It leaves out what
-the simulator doesn't play: optional rules other than Boarding, assault ships, mine layers, titans, and escorts
+the simulator doesn't play: optional rules other than Boarding, mine layers, titans, and escorts
 with long-range sensors as filler. The 375 cross-faction pairings of the first six factions (525 with the Peacekeepers) at 20 games a seat take about 7 minutes on
 two cores.
 
@@ -130,7 +130,31 @@ point defence against craft, pooled strikes, spent strike craft landing and rear
 decoys, repair shuttles, recon and EW flights. Weapons boxes taking two hits, criticals, fires, damage
 control, repair tenders, area shield projectors, hardened shields, ablative plating, decoy launchers,
 reactor overcharge, escape pods, titan sections. VP with crippled and withdrawn units and hold the field.
-Combat thrusters, command bridges and the fire-direction centre.
+Combat thrusters, command bridges and the fire-direction centre. The optional boarding rules (below).
+
+## Boarding and crew
+
+On by default (rules of 13 December 2026); `BOARD=0` turns boarding actions off.
+
+- **Crew and marines live on the structure track.** Each row (each ship of a squadron) keeps its crew teams
+  (icons in the last box and every fourth box back) and marine teams (two boxes before the last, then every
+  fourth box back). A marked box takes its team with it. Damage control uses the crew left, and a repair tender
+  that restores a crew box brings that team back.
+- **Ships board** in the fire step: a ship ending within 2 inches of an enemy sends all its marines across
+  instead of firing one weapon group, when the chance of a capture is worth more than the attack it gives up.
+- **Boarding torpedoes:** one a turn at a ship within 12 inches, instead of a weapon group; the target and
+  friends within 6 inches fire point defence at it as a salvo, and any box rolled stops it.
+- **Assault boats** with a team fly to one boarding target a side and put their team aboard in the ordnance step
+  (point defence and flak may fire at them first; `BOARD_PD=0` stops that). **Marine gunships** board instead of
+  striking when that is worth more.
+- **Fights** come first in the End phase: every team aboard rolls, 5 or 6 removes an enemy team, and the
+  defender loses marines before crew. No defenders left means a capture: the ship counts as destroyed and gives
+  up all its points (escape pods don't help); in a squadron the lead ship is taken; on a titan, one section.
+- **The AI** values boarding with the exact chance of winning the fight in the turns left (`captureProb`). Ships
+  give a boarding chance at their end position a small weight (`BOARD_W`, default 0.2), and fear enemy marines
+  the same way. Letting the whole fleet pick its fighting range for boarding (`BOARD_RANGE=1`) made Veyr
+  fleets weaker, so it is off. `BOARD_OFF=ships,torp,gunship,move` switches single parts off for tests.
+- Not played: the Boarding doctrine and the Duelling code's boarding bonus (no doctrines in the simulator).
 
 ## How the ships are flown
 
@@ -182,8 +206,7 @@ These change the game in the simulator only; they are not rules.
 - **The players.** Ships plan one at a time, a turn ahead, against a fighting range for the whole fleet.
   Real players coordinate, screen and bait. Treat results as "worth it in a straightforward fight", and
   expect weapons that reward clever play to be undervalued.
-- Graviton pushes and turns, mines and mine layers, boarding and marines, assault boats, minelayer and
-  minesweeper flights, admirals, doctrines, crew quality, terrain and every optional module (EW, FTL,
+- Graviton pushes and turns, mines and mine layers, minelayer and minesweeper flights, admirals, doctrines, crew quality, terrain and every optional module (EW, FTL,
   tractor beams, morale).
 - Other scenarios. Everything is a pitched battle.
 

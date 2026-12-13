@@ -89,7 +89,16 @@ function makeSection(h, sectionArc) {
     arc: sectionArc, S: h.S, abl: h.abl || 0, ablMax: h.abl || 0, A: h.A, Sh: h.Sh, prow: !!h.prow, pd: h.pd || 0,
     groups: h.groups.filter(g => g.type !== 'mine').map(g => ({ type: g.type, af: g.af, arcs: g.arcs, spinal: g.spinal, cd: 0, shots: 0 })),
     sys: h.sys || {}, dmg: 0, wh: 0, crits: {}, dead: false, pdUsed: false,
+    mPer: h.marines | 0, btorp: h.btorp | 0, boarders: 0, bSide: -1, bRow: -1,
   };
+}
+// rows of the structure track: one per ship in an escort squadron, one for any other hull. Each row keeps its own
+// crew teams (icons in the last box and every fourth box back) and marine teams (icons two boxes before the last,
+// then every fourth box back); a marked box takes its icon's team with it, and teams lost in boarding fights or sent
+// across come off the row as well
+function initRows(u, s) {
+  const per = u.escort ? u.shipS : s.S, n = u.escort ? u.n : 1;
+  s.rows = Array.from({ length: n }, () => ({ S: per, crew: crewIcons(per, 0), m: Math.min(s.mPer, marineIcons(per, 0, s.mPer)) }));
 }
 function makeUnit(design, n, side) {
   const r = B.analyse(design, n), id = ++UID;
@@ -97,13 +106,13 @@ function makeUnit(design, n, side) {
   const sections = r.hulls.map(h => {
     const hd = r.sectioned ? design.sections[h.arc] : design.hull;
     const s = makeSection({ ...h, prow: !!hd.prow, sys: hd.sys || {} }, r.sectioned ? h.arc : null);
-    if (esc) { s.S *= k; s.abl *= k; s.ablMax *= k; s.pd *= k; s.groups.forEach(g => { g.af *= k; }); }
+    if (esc) { s.S *= k; s.abl *= k; s.ablMax *= k; s.pd *= k; s.btorp *= k; s.groups.forEach(g => { g.af *= k; }); }
     return s;
   });
   const hull = r.sectioned ? design.sections.aft : design.hull;
   const craft = [];
   for (const s of (r.sectioned ? ['fore', 'port', 'stbd', 'aft'].map(a => design.sections[a]) : [design.hull]))
-    for (const c of (s.craft || [])) for (let j = 0; j < k; j++) craft.push({ ...B.craftStats(c), role: c.kind === 'gunship' ? 'gunship' : c.role, kind: c.kind });
+    for (const c of (s.craft || [])) for (let j = 0; j < k; j++) craft.push({ ...B.craftStats(c), role: c.kind === 'gunship' ? 'gunship' : c.role, kind: c.kind, marine: !!c.marine && (c.kind === 'gunship' || c.role === 'assault') });
   const per = Math.floor(r.pts / k), extra = r.pts - per * k;
   return {
     id, side, name: design.name, design, pts: r.pts, n: k, escort: esc, titan: !!r.titan || r.cls && r.cls.group === 'Titan', platform: !!design.platform,
@@ -115,9 +124,10 @@ function makeUnit(design, n, side) {
     spares: (hull.spareFlights | 0) * k, spareTpl: craft.filter(c => c.kind !== 'gunship')[0] || null,
     x: 0, y: 0, hd: 90, v: 0, moved: 0, spare: 0, fast: false, slow: false, stat: false,
     dead: false, withdrawn: false, fired: false, attacks: 0, stun: 0, overUsed: false,
-    hidden: true, dark: false, revealNow: false,
+    hidden: true, dark: false, revealNow: false, captured: false,
   };
 }
+function makeUnitFull(design, n, side) { const u = makeUnit(design, n, side); for (const s of u.sections) initRows(u, s); return u; }
 
 // ---------- unit state helpers ----------
 const S = u => u.sections.reduce((a, s) => a + s.S, 0);
@@ -178,6 +188,7 @@ function crit(u, s, game) {
 function hullHit(u, s, n, game) {
   const ab = Math.min(s.abl, n); s.abl -= ab; n -= ab;
   s.dmg = Math.min(s.S, s.dmg + n);
+  if (s.rows) capRows(u, s);
   if (u.escort) {                       // a lost ship takes its guns with it
     const lost = u.n - shipsLeft(u);
     if (crossed(s) < lost * u.shipS) s.wh = Math.max(s.wh, lost * u.shipS * 2);
@@ -188,6 +199,83 @@ function hullHit(u, s, n, game) {
     if (u.sectioned && s.arc === 'aft') u.E = 0;
   }
 }
+// ---------- crew, marines and boarding (optional boarding rules; BOARD=0 turns boarding actions off) ----------
+const BOARD = process.env.BOARD !== '0';
+const BOARD_PD = process.env.BOARD_PD !== '0';
+const BOARD_W = +(process.env.BOARD_W || 0.2);   // how much the movement AI counts a boarding chance at its end position
+const BOFF = new Set((process.env.BOARD_OFF || '').split(',').filter(Boolean));   // test switches: move, ships, torp, gunship, boat   // point defence and flak may fire at assault boats about to board
+const crewIcons = (S, dmg) => { let n = 0; for (let b = S; b >= 1; b -= 4) if (b > dmg) n++; return n; };
+const marineIcons = (S, dmg, m) => { let n = 0; for (let k = 0, b = S - 2; k < m && b >= 1; k++, b -= 4) if (b > dmg) n++; return n; };
+const rowDmg = (u, s, j) => u.escort ? Math.max(0, Math.min(u.shipS, s.dmg - j * u.shipS)) : s.dmg;
+function capRows(u, s) {
+  s.rows.forEach((r, j) => { const d = rowDmg(u, s, j); r.crew = Math.min(r.crew, crewIcons(r.S, d)); r.m = Math.min(r.m, marineIcons(r.S, d, s.mPer)); });
+  const lead = leadRow(u, s);
+  if (s.boarders && (s.dead || lead !== s.bRow)) { s.boarders = 0; s.bSide = -1; }   // boarders die with the ship they were on
+}
+const leadRow = (u, s) => u.escort ? Math.min(u.n - 1, Math.floor(s.dmg / u.shipS)) : 0;
+const crewTeams = s => s.rows ? s.rows.reduce((a, r) => a + r.crew, 0) : Math.ceil(sLeft(s) / 4);
+const marinesHome = u => u.sections.reduce((a, s) => a + (s.dead || !s.rows ? 0 : s.rows.reduce((q, r) => q + r.m, 0)), 0);
+const defenders = (u, s) => { if (!s.rows) return Math.ceil(sLeft(s) / 4); const r = s.rows[leadRow(u, s)]; return r.crew + r.m; };
+// the chance that a boarders beat d defenders within T End phases (each team removes an enemy team on a 5 or 6)
+const CP = new Map(), BIN = [];
+function binom(n) {
+  if (BIN[n]) return BIN[n];
+  const p = 1 / 3, out = []; let c = 1;
+  for (let k = 0; k <= n; k++) { out.push(c * Math.pow(p, k) * Math.pow(1 - p, n - k)); c = c * (n - k) / (k + 1); }
+  return (BIN[n] = out);
+}
+function captureProb(a, d, T) {
+  a = Math.min(a, 30); d = Math.min(d, 30);
+  if (d <= 0) return 1; if (a <= 0 || T <= 0) return 0;
+  const key = a * 10000 + d * 100 + T; if (CP.has(key)) return CP.get(key);
+  const A = binom(a), D = binom(d); let p = 0;
+  for (let i = 0; i <= a; i++) if (A[i] > 1e-6) for (let j = 0; j <= d; j++) if (D[j] > 1e-6) p += A[i] * D[j] * (i >= d ? 1 : captureProb(a - j, d - i, T - 1));
+  CP.set(key, p); return p;
+}
+// what capturing the boarded part is worth to the captor, beyond what it has already scored
+function capVal(t, s) {
+  if (t.sectioned) return sLeft(s) * valuePerBox(t) * 1.2;
+  if (t.escort) { const k = leadRow(t, s), v = t.shipVals[k], d = rowDmg(t, s, k); return d * 2 >= t.shipS ? v - Math.ceil(v / 2) : v; }
+  return t.pts - vpOf(t);
+}
+const turnsLeft = game => game.turns - game.turn + 1;
+// expected value of putting n more teams aboard section s of t this turn
+function boardGain(game, side, t, s, n) {
+  const mine = s.bSide === side ? s.boarders : 0, T = turnsLeft(game), d = defenders(t, s);
+  return (captureProb(mine + n, d, T) - captureProb(mine, d, T)) * capVal(t, s);
+}
+const boardSection = (t, from) => t.sectioned ? t.sections.filter(x => !x.dead).sort((a, b) => defenders(t, a) - defenders(t, b))[0] : t.sections[0];
+function putAboard(game, side, t, s, n, how) {
+  if (!n || s.dead) return;
+  if (s.bSide !== side) { s.boarders = 0; s.bSide = side; }
+  s.boarders += n; s.bRow = leadRow(t, s);
+  game.stats[how] = (game.stats[how] || 0) + n; game.stats[how + side] = (game.stats[how + side] || 0) + n;
+}
+function capture(game, t, s) {
+  const by = s.bSide, cv = Math.round(capVal(t, s));
+  game.stats.captures = (game.stats.captures || 0) + 1; game.stats['captures' + by] = (game.stats['captures' + by] || 0) + 1;
+  game.stats.capturedPts = (game.stats.capturedPts || 0) + cv; game.stats['capturedPts' + by] = (game.stats['capturedPts' + by] || 0) + cv;
+  if (t.escort) {   // the lead ship is taken: it counts as lost, and its guns go with it
+    const k = leadRow(t, s); s.abl = 0; hullHit(t, s, (k + 1) * t.shipS - s.dmg, game);
+  } else { s.abl = 0; hullHit(t, s, sLeft(s), game); if (!t.sectioned) t.captured = true; }
+  s.boarders = 0; s.bSide = -1;
+}
+// End phase boarding fights: every team aboard rolls, attackers and defenders together; defenders lose marines first
+function boardingFights(game) {
+  for (const t of game.units) if (alive(t)) for (const s of t.sections) {
+    if (s.dead || !s.boarders || !s.rows) continue;
+    const r = s.rows[leadRow(t, s)];
+    let a = s.boarders, d = r.crew + r.m, hitD = 0, hitA = 0;
+    for (let i = 0; i < a; i++) if (d6() >= 5) hitD++;
+    for (let i = 0; i < d; i++) if (d6() >= 5) hitA++;
+    s.boarders = Math.max(0, a - hitA);
+    const fromM = Math.min(r.m, hitD); r.m -= fromM; r.crew = Math.max(0, r.crew - (hitD - fromM));
+    game.stats.boardKills = (game.stats.boardKills || 0) + Math.min(d, hitD);
+    if (r.crew + r.m <= 0) capture(game, t, s);
+    else if (!s.boarders) s.bSide = -1;
+  }
+}
+
 // one attack: returns hull boxes rolled
 function attack(u, attacker, fp, kind, game, opts = {}) {
   if (!alive(u)) return 0;
@@ -276,7 +364,7 @@ const offTable = pt => pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H;
 const predict = e => ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.sin(rad(e.hd)), hd: e.hd });
 function poseThreat(me, pose, st, enemies, game, opts = {}) {
   // what I can deal, and what can be dealt to me, if I end at pose
-  let off = 0, def = 0;
+  let off = 0, def = 0, board = 0;
   const fake = { ...me, x: pose.x, y: pose.y, hd: pose.hd, fast: st === 'fast', vfast: VFAST > 0 && (pose.v || 0) >= VFAST, mfast: MIDFAST > 0 && st === 'cruise' && (pose.v || 0) >= MIDFAST, slow: st === 'slow', stat: st === 'stat', agileNow: me.agileThr && pose.spare >= 1 };
   for (const e of enemies) {
     const ep = opts.noPredict ? e : { ...e, ...predict(e) };
@@ -299,8 +387,15 @@ function poseThreat(me, pose, st, enemies, game, opts = {}) {
       if (fp) inc += expBoxes(fp, defence(fake, sectionFacing(fake, ep), g.type, ep, game));
     }
     def += inc * valuePerBox(me);
+    // boarding: ending close to an enemy lets marines go across, and lets theirs come over
+    if (BOARD && !oldAI(me.side) && !BOFF.has('move') && r <= 6) {
+      const near = (r <= 2 ? 1 : (6 - r) / 8) * BOARD_W;
+      const mh = marinesHome(me), eh = marinesHome(e);
+      if (mh) { const sx = boardSection(e); if (sx && sx.rows) board = Math.max(board, boardGain(game, me.side, e, sx, mh) * near); }
+      if (eh) { const sx = boardSection(me); if (sx && sx.rows) def += boardGain(game, e.side, me, sx, eh) * near; }
+    }
   }
-  return { off, def };
+  return { off: off + board, def };
 }
 function wantRange(u) {
   let w = 0, tot = 0;
@@ -355,6 +450,10 @@ function pairGain(u, e, game) {
       g += b + (gr.type === 'thermal' && fp >= 5 && b > 0.3 ? 0.5 : 0);
     }
     X[r] = Math.min(g, remaining(e)) * vE;
+  }
+  if (BOARD && !oldAI(u.side) && process.env.BOARD_RANGE === '1') {   // test: the whole fleet counts boarding when picking its range (hurt Veyr fleets)
+    const mh = marinesHome(u), sx = mh ? boardSection(e) : null;
+    if (sx && sx.rows) { const bg = boardGain(game, u.side, e, sx, mh); for (let r = 0; r <= 4; r++) X[r] += bg * (r <= 2 ? 0.5 : 0.25); }
   }
   game.xcache.set(key, X);
   return X;
@@ -473,7 +572,9 @@ function launchCraft(game, u) {
   for (const c of u.hangar) {
     if (allowance <= 0) break;
     if (c.state !== 'aboard' || !c.ready) continue;
-    if (['assault', 'layer', 'sweeper'].includes(c.role)) continue;   // not modelled
+    if (c.role === 'assault') {   // assault boats go only when they carry a team and an enemy ship is within reach
+      if (!BOARD || !c.marine || !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= c.move + 6)) continue;
+    } else if (['layer', 'sweeper'].includes(c.role)) continue;   // not modelled
     const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
     allowance -= w;
     game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.outAt = game.turn; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
@@ -485,7 +586,9 @@ function craftMove(game, c) {
   const foes = game.units.filter(e => e.side !== c.side && alive(e));
   const friends = game.units.filter(e => e.side === c.side && alive(e));
   let goal = null;
-  if (c.spent || (c.role !== 'swarm' && !c.home) ) {
+  if (c.role === 'assault' && c.marine && !c.spent && game.boardT && game.boardT[c.side]) {
+    goal = game.boardT[c.side];
+  } else if (c.spent || (c.role !== 'swarm' && !c.home) || (c.role === 'assault' && !c.marine)) {
     const carriers = friends.filter(f => f.maxBays > 0);
     goal = c.home && alive(c.home) ? c.home : carriers.sort((a, b) => dist(a, c) - dist(b, c))[0];
   } else if (['interceptor', 'decoy', 'repair', 'ew'].includes(c.role)) {
@@ -513,6 +616,19 @@ function craftMove(game, c) {
   const d = dist(c, goal), step = Math.min(c.move, Math.max(0, d - (standoff !== null ? standoff : goal.state ? 0 : 1)));
   if (d > 0) { c.x += (goal.x - c.x) / d * step; c.y += (goal.y - c.y) / d * step; }
   c.target = goal.state ? null : goal;
+}
+function boardTarget(game, side) {
+  const boats = game.craft.filter(c => c.side === side && c.state === 'out' && c.role === 'assault' && c.marine && !c.spent);
+  if (!boats.length) return null;
+  const cx = boats.reduce((a, c) => a + c.x, 0) / boats.length, cy = boats.reduce((a, c) => a + c.y, 0) / boats.length;
+  let best = null, bv = -Infinity;
+  for (const t of game.units.filter(e => e.side !== side && alive(e))) {
+    const s = boardSection(t); if (!s || !s.rows) continue;
+    const d = Math.hypot(t.x - cx, t.y - cy), reach = boats.filter(b => Math.hypot(t.x - b.x, t.y - b.y) <= b.move + 2).length;
+    const v = boardGain(game, side, t, s, Math.max(1, reach)) - d * 0.5;
+    if (v > bv) { bv = v; best = t; }
+  }
+  return best;
 }
 function strikeTarget(game, side) {
   // one target for the whole strike force: valuable, close to the craft, and lightly defended against craft
@@ -570,11 +686,12 @@ function ordnance(game) {
   // point defence and flak against craft about to strike. A group is the craft of one type attacking one ship;
   // each roll removes that many hits from the group.
   const G = [];
-  for (const k of out().filter(k => k.strike && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
+  const boarding = k => BOARD && k.role === 'assault' && k.marine && !k.spent;
+  for (const k of out().filter(k => (k.strike || (BOARD_PD && boarding(k))) && !k.spent && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
     const type = k.kind === 'gunship' ? 'g' + k.size : k.role + (k.weight || '');
     let g = G.find(x => x.t === k.target && x.type === type);
     if (!g) G.push(g = { t: k.target, type, craft: [], def: k.def, torp: k.role === 'torpedo', threat: 0 });
-    g.craft.push(k); g.threat += k.strike;
+    g.craft.push(k); g.threat += k.strike || 2;
   }
   const live = g => g.craft.some(k => k.state !== 'lost');
   const shoot = (g, fp, src) => {
@@ -608,6 +725,15 @@ function ordnance(game) {
     if (sv.nuke) for (const o of game.units) if (o !== sv.t && alive(o) && dist(o, sv.t) <= 2) attack(o, null, Math.floor(af / 2) * 3, 'salvo', game);
   }
   game.salvos = [];
+  // assault boats put their teams aboard; a marine gunship may board instead of attacking when that is worth more
+  if (BOARD) for (const c of out().filter(k => !k.spent && k.marine && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
+    const t = c.target, sx = boardSection(t, c); if (!sx || !sx.rows) continue;
+    if (c.role === 'assault') { putAboard(game, c.side, t, sx, 1, 'boatBoard'); c.spent = true; c.marine = false; continue; }
+    if (c.kind === 'gunship' && c.strike && !BOFF.has('gunship')) {
+      const strikeV = expBoxes(c.strike * 3, defence(t, sx, 'craft', null, game)) * valuePerBox(t);
+      if (boardGain(game, c.side, t, sx, 1) > strikeV) { putAboard(game, c.side, t, sx, 1, 'gunshipBoard'); c.marine = false; c.acted = true; }
+    }
+  }
   // craft attacks: pool per target, at most one craft per structure box left
   const pools = new Map();
   for (const c of out().filter(k => k.strike && !k.spent && !k.acted && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
@@ -674,8 +800,9 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
       const extra = Math.min(expBoxes(Math.floor(best.fp * 1.5) * best.mult, best.d), remaining(best.t)) - Math.min(best.e, remaining(best.t));
       if (extra * valuePerBox(best.t) > (2 / 6) * valuePerBox(u)) { best.fp = Math.floor(best.fp * 1.5); u.overNow = true; game.stats.overUses = (game.stats.overUses || 0) + 1; }
     }
-    plan.get(best.t).push({ s, g, fp: best.fp, r: best.r });
+    plan.get(best.t).push({ s, g, fp: best.fp, r: best.r, v: bv });
   }
+  if (BOARD && !oldAI(u.side)) boardActions(u, game, foes, plan);
   if (over && plan.size && (oldAI(u.side) || OFF.has('ocharge') || u.overNow)) { u.overNow = false; if (d6() === 1) hullHit(u, over[0], d3(), game); }
   for (const [t, list] of plan) {
     const byType = {};
@@ -724,6 +851,52 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
   }
   if (plan.size) u.shot = true;
   u.fired = true;
+}
+
+// boarding in the ship fire step: send marines across to an enemy ship within 2 inches, or launch a boarding torpedo
+// at one within 12 inches, each instead of firing one weapon group (the AI gives up its least useful planned attack)
+function dropCheapest(plan) {
+  let best = null;
+  for (const [t, list] of plan) for (const it of list) if (!best || it.v < best.it.v) best = { t, it };
+  if (!best) return 0;
+  const list = plan.get(best.t); list.splice(list.indexOf(best.it), 1); if (!list.length) plan.delete(best.t);
+  return best.it.v;
+}
+const cheapest = plan => { let v = Infinity, n = 0; for (const list of plan.values()) for (const it of list) { n++; v = Math.min(v, it.v); } return n ? v : 0; };
+const pdKillP = fp => { const c = Math.floor(fp / 2); if (c < 1) return 0; let k = 0; for (let d = 1; d <= 6; d++) if (chart(c, d) > 0) k++; return k / 6; };
+function boardActions(u, game, foes, plan) {
+  if (u.dark) return;
+  const mh = marinesHome(u);
+  if (mh > 0 && !BOFF.has('ships')) {
+    let best = null, bv = 0;
+    for (const t of foes) { if (!alive(t) || dist(u, t) > 2) continue; const s = boardSection(t, u); if (!s || !s.rows) continue; const g = boardGain(game, u.side, t, s, mh); if (g > bv) { bv = g; best = { t, s }; } }
+    if (best && bv > cheapest(plan)) {
+      dropCheapest(plan);
+      for (const sx of u.sections) if (sx.rows && !sx.dead) for (const r of sx.rows) r.m = 0;
+      putAboard(game, u.side, best.t, best.s, mh, 'marinesSent');
+    }
+  }
+  const ts = u.sections.find(x => !x.dead && x.btorp > 0);
+  if (ts && !BOFF.has('torp')) {
+    let best = null, bv = 0;
+    for (const t of foes) {
+      if (!alive(t) || dist(u, t) > 12) continue; const s = boardSection(t, u); if (!s || !s.rows) continue;
+      const pk = pdKillP(pdFire(t, 1, true));
+      const g = boardGain(game, u.side, t, s, 1) * (1 - pk);
+      if (g > bv) { bv = g; best = { t, s }; }
+    }
+    if (best && bv > cheapest(plan)) {
+      dropCheapest(plan); ts.btorp--;
+      game.stats.torpLaunched = (game.stats.torpLaunched || 0) + 1;
+      // the target and friends within 6 inches may fire point defence at it as if it were a salvo
+      for (const f of [best.t, ...pdPool(game, best.t).filter(x => x !== best.t)]) {
+        const fp = pdFire(f, 1); if (!fp) continue;
+        const c = Math.floor(fp / 2);
+        if (c >= 1 && chart(c, d6()) > 0) { game.stats.torpStopped = (game.stats.torpStopped || 0) + 1; return; }
+      }
+      putAboard(game, u.side, best.t, best.s, 1, 'torpBoard');
+    }
+  }
 }
 
 // ---------- electronic warfare ----------
@@ -783,12 +956,13 @@ function scanPhase(game) {
 
 // ---------- End phase ----------
 function endPhase(game) {
+  if (BOARD) boardingFights(game);
   for (const u of game.units) {
     if (!alive(u)) continue;
     for (const s of u.sections) {
       if (s.dead) continue;
       if (s.crits.fire) hullHit(u, s, 1, game);
-      let teams = Math.ceil(sLeft(s) / 4);
+      let teams = crewTeams(s);
       if (game.craft.some(c => c.side === u.side && c.state === 'out' && c.role === 'repair' && dist(c, u) <= 2)) teams++;
       for (const k of Object.keys(s.crits)) if (d6() + teams >= 6) delete s.crits[k];
       for (const g of s.groups) if (g.cd > 0) g.cd--;
@@ -803,7 +977,11 @@ function endPhase(game) {
   }
   for (const u of game.units) if (alive(u) && u.sys.tender) {
     const w = game.units.filter(f => f !== u && f.side === u.side && alive(f) && dist(f, u) <= 3).map(f => [f, f.sections.find(s => !s.dead && s.dmg > 0)]).filter(x => x[1]).sort((a, b) => b[1].dmg - a[1].dmg)[0];
-    if (w) w[1].dmg--;
+    if (w) {
+      const [f, sx] = w, j = f.escort ? Math.floor((sx.dmg - 1) / f.shipS) : 0, box = sx.dmg - (f.escort ? j * f.shipS : 0);
+      sx.dmg--;
+      if (sx.rows) { const r = sx.rows[j]; if ((r.S - box) % 4 === 0) r.crew++; }   // a crew icon in the restored box returns to service
+    }
   }
   // craft: swarms expire, spent craft land and rearm
   for (const c of game.craft) {
@@ -841,7 +1019,7 @@ function crippled(u) {
 function vpOf(u) {
   const half = x => Math.ceil(x / 2);
   if (!u.escort) {
-    if (u.dead) return u.sys.pods ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
+    if (u.dead) return u.sys.pods && !u.captured ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
     if (u.withdrawn) return half(u.pts);
     return crippled(u) ? half(u.pts) : 0;
   }
@@ -861,7 +1039,7 @@ function play(fleetA, fleetB, opts = {}) {
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
-    const us = fl.map(e => makeUnit(e.design, e.n || 1, side));
+    const us = fl.map(e => makeUnitFull(e.design, e.n || 1, side));
     us.forEach((u, i) => {
       const fx = 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1));
       u.x = side === 0 ? fx : W - fx;   // 180-degree symmetry between the two sides
@@ -908,6 +1086,7 @@ function play(fleetA, fleetB, opts = {}) {
       if (us.length && them.length) { const k = 'd' + side + 't' + game.turn; game.stats[k] = us.reduce((a, u) => a + Math.min(...them.map(e => dist(u, e))), 0) / us.length; }
     }
     game.strikeT = [0, 1].map(side => strikeTarget(game, side));
+    game.boardT = BOARD ? [0, 1].map(side => boardTarget(game, side)) : null;
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
     // Fire phase
     game.salvos = game.next; game.next = [];
