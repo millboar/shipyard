@@ -194,9 +194,12 @@ const BFC = (() => {
   /* Hull factor (rules 1.7, 13 December 2026), in place of the old size factor by total structure. The simulator
      found destroyers and capitals over-delivering for their points and the size factor's discount for big units
      the wrong way round: destroyers 1.05, battlecruisers and battleships 1.15, dreadnoughts and superdreadnoughts 1.20.
-     Frigates, cruisers, carriers (capitals with 4 or more fighter bays), titan sections and platforms 1.00. */
-  const hullFactor = (c, M, platform, bays) => platform || !c ? 1 : c.name === 'Destroyer' ? 1.05
-    : c.group === 'Capital' ? (bays >= 4 ? 1 : c.name === 'Dreadnought' || c.name === 'Superdreadnought' ? 1.20 : 1.15) : 1;
+     Frigates, cruisers, titan sections and platforms 1.00. Since 13 December 2026 the class factor applies only to the
+     share of offence that comes from guns and point defence, not from craft bays and rearming decks: a carrier pays
+     close to 1.00 and a gunship with a few token bays pays nearly its full class factor. */
+  const classFactor = (c, platform) => platform || !c ? 1 : c.name === 'Destroyer' ? 1.05
+    : c.name === 'Dreadnought' || c.name === 'Superdreadnought' ? 1.20 : c.group === 'Capital' ? 1.15 : 1;
+  const hullFactor = (c, M, platform, gunShare = 1) => 1 + (classFactor(c, platform) - 1) * Math.max(0, Math.min(1, gunShare));
   const speedFactor = E => 0.9 + 0.05 * E;
   const maxStructure = M => Math.floor(2 + M / 4);
   const marineBoxes = S => { let n = 0; for (let i = 1; i <= S; i++) if ((S - i) % 4 === 2) n++; return n; };
@@ -295,7 +298,8 @@ const BFC = (() => {
     if (fcx) add('fc', `Extra fire control +${fcx}`, fcx * 1);
     if (fcx > 2) errors.push('Fire control can be raised by at most 2 above the class base.');
     const bays = flightsBays(h.craft);
-    if (bays) { const bc = (h.craft || []).map(bayCost); add('bays', `Fighter bays ${bays}`, bc.reduce((s, x) => s + x.mass, 0)); O += bc.reduce((s, x) => s + x.O, 0); }
+    let craftO = 0;
+    if (bays) { const bc = (h.craft || []).map(bayCost); add('bays', `Fighter bays ${bays}`, bc.reduce((s, x) => s + x.mass, 0)); craftO = bc.reduce((s, x) => s + x.O, 0); O += craftO; }
     if ((h.craft || []).some(c => c.kind !== 'gunship' && ROLES[c.role] && ROLES[c.role].noHeavy && c.weight === 'heavy')) errors.push('Torpedo bombers can be light or medium only.');
     if (h.agile) add('agile', 'Agile thrusters', up(0.05 * M));
     let extras = 10 * fcx, mult = 1;
@@ -305,7 +309,7 @@ const BFC = (() => {
       if (s.calc === 'hardened') { /* priced in the shields item and the defence value */ }
       else if (s.calc === 'rearm') {
         const sb = strikeBays(h.craft);
-        add('sys', s.name, up(s.pct * M), `${s.perBay} offence for each of ${sb} strike bay${sb === 1 ? '' : 's'}`); O += s.perBay * sb;
+        add('sys', s.name, up(s.pct * M), `${s.perBay} offence for each of ${sb} strike bay${sb === 1 ? '' : 's'}`); O += s.perBay * sb; craftO += s.perBay * sb;
         if (!sb && bays) warnings.push('Rearming decks do nothing without strike craft (bombers, torpedo bombers, assault boats or minelayers).');
       } else if (s.calc === 'overcharge') {
         if (top && top.af > 0) { add('sys', s.name, up(0.1 * top.af), `0.1 per AF of ${top.W.name.toLowerCase()} ${top.af}`); O += top.value / 6; }
@@ -340,7 +344,7 @@ const BFC = (() => {
     }
     const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.6 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
     const Seff = S + (ctx.group === 'Escort' && !ctx.platform ? 1.5 : 0.75) * abl;
-    return { items, used, O, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
+    return { items, used, O, craftO, gunShare: O > 0 ? (O - craftO) / O : 1, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }
 
   /* Rules 1.7 (11 December 2026): points are on a scale ten times the old one (a 150-point game is now 1500),
@@ -360,7 +364,7 @@ const BFC = (() => {
       const E = d.hull.E | 0;
       const k = res.escort ? Math.max(1, n || d.squad || 2) : 1;
       const O = h.O * k, S = h.S * k, D = h.Seff * k * h.dPer;
-      const hullF = hullFactor(c, M, platform, flightsBays(d.hull.craft));
+      const hullF = hullFactor(c, M, platform, h.gunShare);
       const core = priceCore(O, D, E, hullF) * h.mult;
       const raw = core + h.extras * k;
       Object.assign(res, { hulls: [h], E, used: h.used, capacity: M, n: k, O, D, S, speedF: speedFactor(E), hullF, core, extras: h.extras * k, raw, pts: Math.round(raw), FC: c.fc + h.fcx });
@@ -394,6 +398,6 @@ const BFC = (() => {
   function blankHull() { return { S: 2, A: 2, prow: false, Sh: 0, E: 0, fcx: 0, agile: false, pd: 0, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }; }
 
   return { OPTIONAL, optionalRules, bands, firepower, RULES_VERSION, DOCTRINES, doctrineCost, admiralCost, PLATFORM_MAX, platformClass, WEAPONS, NO_CHARGE, ARC_MASS, ARC_VALUE, SHIELD_VALUE, CLASSES, HANDLING, TECH, SYSTEMS, ROLES, WEIGHTS, GUNSHIPS, VARIANTS, QUALITY, ARCS, ARC_NAMES,
-    up, classOf, hullFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, strikeBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
+    up, classOf, classFactor, hullFactor, speedFactor, maxStructure, marineBoxes, crewTeams, mountInfo, flightsBays, strikeBays, bayCost, craftStats, hull, analyse, blankHull, fmt, cap };
 })();
 if (typeof module !== 'undefined') module.exports = BFC;
