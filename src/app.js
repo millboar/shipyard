@@ -248,7 +248,7 @@ function hullEditor(h, p, ctx) {
     o += `<button type="button" class="btn ghost sm" data-act="delc" data-i="${i}" aria-label="Remove flight ${i + 1}">&times;</button></div>`;
     if (c.kind === 'gunship') o += `<select data-k="${cp}.variant" aria-label="Gunship variant">${Object.entries(B.VARIANTS).map(([k, v]) => `<option value="${k}"${(c.variant || 'standard') === k ? ' selected' : ''}>${v.name}</option>`).join('')}</select>`;
     if (c.kind !== 'gunship') o += `<select data-k="${cp}.role" aria-label="Role">${Object.entries(B.ROLES).map(([k, r]) => `<option value="${k}"${c.role === k ? ' selected' : ''}>${r.name}${k === 'assault' ? ' (optional: Boarding)' : ''}</option>`).join('')}</select>`;
-    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '10 points');
+    if (c.kind === 'gunship' || c.role === 'assault') o += chk(`${cp}.marine`, c.marine, 'Marine team aboard ' + otag('Boarding'), '5 points');
     const st = B.craftStats(c);
     const cost = B.bayCost(c);
     o += `<div class="wro">${cost.mass} mass, offence ${cost.O} · Move ${st.move}", defence ${st.def}, hits ${st.hits}, strike ${st.strike ?? '-'}, dogfight ${st.dog}, intercept ${st.icpt}${st.note ? ' · ' + esc(st.note) : ''}</div></div>`;
@@ -263,8 +263,8 @@ function hullEditor(h, p, ctx) {
     const cost = s.hint || `${Math.round(s.pct * 100)}% mass (${B.fmt(B.up(s.pct * M))}), ${s.pts ? '+' + s.pts + ' pts' : 'points x' + s.mult}`;
     o += chk(`${p}.sys.${k}`, h.sys[k], s.name + (s.module && s.module !== 'Core' ? ' ' + otag(s.module) : ''), `${cost}${s.big ? ', cruisers and capitals only' : ''}${s.cap ? ', capitals and titans only' : ''}. ${s.note}`, dis && !h.sys[k]);
   }
-  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 10 points each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
-  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', `${otag('Boarding')} 1 mass and 20 points each, marine team included; one shot, 12"`, 'f-bt');
+  o += stepper(p + '.marines', h.marines, 0, B.marineBoxes(h.S), 'Marine teams', `${otag('Boarding')} 0.5 mass and 5 points each, up to ${B.marineBoxes(h.S)} on this track`, 'f-mar');
+  o += stepper(p + '.btorp', h.btorp | 0, 0, 4, 'Boarding torpedoes', `${otag('Boarding')} 1 mass and 10 points each, marine team included; one shot, 12"`, 'f-bt');
   o += '</div></div>';
   return o;
 }

@@ -14,7 +14,7 @@ const BFC = (() => {
     thermal:  { name: 'Thermal cannon',  mass: 0.5,  value: 1.25, range: '24',    rule: 'Hull die 5 or 6 starts a fire' },
     siege:    { name: 'Siege cannon',    mass: 0.75, value: 0.9,  range: '18-60', rule: 'Blast, never combines' },
     torpedo:  { name: 'Torpedo',         mass: 0.5,  value: 1.05, range: '30',    rule: 'Reload, never combines' },
-    swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.85, range: '18',    rule: 'x3 at any range; PD at half; reload' },
+    swarm:    { name: 'Swarm rockets',   mass: 0.5,  value: 0.65, range: '18',    rule: 'x3 at any range; PD at half; reload' },
     missile:  { name: 'Missile launcher',mass: 0.5,  value: 1.0,  range: '48',    rule: 'Salvo' },
     smart:    { name: 'Smart missile',   mass: 0.75, value: 1.2,  range: '48',    rule: 'Homing salvo' },
     nuclear:  { name: 'Nuclear missile', mass: 0.5,  value: 1.0,  range: '48',    rule: 'One shot, never combines' },
@@ -328,11 +328,11 @@ const BFC = (() => {
       if (s.needs === 'engine' && ctx.section == null && !(h.E | 0)) errors.push(`${s.name} needs an engine rating.`);
     }
     const marines = h.marines | 0;
-    if (marines) { add('marines', `Marines ${marines} team${marines > 1 ? 's' : ''}`, marines * 0.5); extras += 10 * marines; }
+    if (marines) { add('marines', `Marines ${marines} team${marines > 1 ? 's' : ''}`, marines * 0.5); extras += 5 * marines; }
     if (marines > marineBoxes(S)) errors.push(`Only ${marineBoxes(S)} marine box${marineBoxes(S) === 1 ? '' : 'es'} on a ${S}-box track.`);
-    for (const c of h.craft || []) if (c.marine && (c.kind === 'gunship' || c.role === 'assault')) extras += 10;
+    for (const c of h.craft || []) if (c.marine && (c.kind === 'gunship' || c.role === 'assault')) extras += 5;
     const btorp = Math.max(0, h.btorp | 0);
-    if (btorp) { add('btorp', `Boarding torpedoes ${btorp}`, btorp * 1, 'marine team included'); extras += btorp * 20; }
+    if (btorp) { add('btorp', `Boarding torpedoes ${btorp}`, btorp * 1, 'marine team included'); extras += btorp * 10; }
     if (btorp > 4) errors.push('A ship may carry at most 4 boarding torpedoes.');
     const used = items.reduce((s, x) => s + x.mass, 0);
     const shV = SHIELD_VALUE[Math.min(3, Sh)] || 0;

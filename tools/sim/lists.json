@@ -332,41 +332,37 @@
    "name": "sample",
    "units": [
     {
-     "design": "official-orruneth",
+     "design": "official-varrakhai",
      "n": 1
     },
     {
-     "design": "official-vrenkesh",
+     "design": "official-thaalvex",
      "n": 1
     },
     {
-     "design": "official-khaventh",
+     "design": "official-vethaar",
      "n": 1
     },
     {
-     "design": "official-ashkarr",
+     "design": "official-ommeth",
      "n": 1
+    },
+    {
+     "design": "official-zhaal",
+     "n": 2
     },
     {
      "design": "official-vrakkath",
-     "n": 3
-    },
-    {
-     "design": "official-ssith",
-     "n": 6
-    },
-    {
-     "design": "official-vrakkath",
-     "n": 3
+     "n": 2
     }
    ],
-   "total": 1490
+   "total": 1480
   },
   {
    "name": "line",
    "units": [
     {
-     "design": "official-varrakhai",
+     "design": "official-thaalvex",
      "n": 1
     },
     {
@@ -387,24 +383,20 @@
     },
     {
      "design": "official-ruusk",
-     "n": 3
+     "n": 2
     }
    ],
-   "total": 1493
+   "total": 1477
   },
   {
    "name": "cruisers",
    "units": [
     {
-     "design": "official-orruneth",
+     "design": "official-sarrakh",
      "n": 1
     },
     {
      "design": "official-vethaar",
-     "n": 1
-    },
-    {
-     "design": "official-sarrakh",
      "n": 1
     },
     {
@@ -422,61 +414,61 @@
     {
      "design": "official-vethaar",
      "n": 1
+    },
+    {
+     "design": "official-kaurath",
+     "n": 6
+    },
+    {
+     "design": "official-ruusk",
+     "n": 2
+    }
+   ],
+   "total": 1476
+  },
+  {
+   "name": "escorts",
+   "units": [
+    {
+     "design": "official-ashkarr",
+     "n": 1
+    },
+    {
+     "design": "official-ruusk",
+     "n": 4
+    },
+    {
+     "design": "official-ssith",
+     "n": 3
     },
     {
      "design": "official-tavrek",
      "n": 2
     },
     {
-     "design": "official-ruusk",
-     "n": 5
-    }
-   ],
-   "total": 1485
-  },
-  {
-   "name": "escorts",
-   "units": [
-    {
-     "design": "official-sarrakh",
-     "n": 1
-    },
-    {
-     "design": "official-ssith",
-     "n": 5
+     "design": "official-kaurath",
+     "n": 6
     },
     {
      "design": "official-zhaal",
-     "n": 6
+     "n": 4
     },
     {
-     "design": "official-venthi",
-     "n": 5
-    },
-    {
-     "design": "official-kharsa",
+     "design": "official-vrakkath",
      "n": 2
-    },
-    {
-     "design": "official-ruusk",
-     "n": 6
-    },
-    {
-     "design": "official-ruusk",
-     "n": 3
     }
    ],
-   "total": 1498
+   "total": 1490
   },
   {
    "name": "carrier",
    "units": [
     {
-     "design": "official-varrakhai",
+     "design": "official-ashkarr",
      "n": 1
     },
     {
-     "design": "official-khaventh",
+     "design": "official-sarrakh",
      "n": 1
     },
     {
@@ -484,19 +476,23 @@
      "n": 1
     },
     {
+     "design": "official-vrenkesh",
+     "n": 1
+    },
+    {
      "design": "official-kaurath",
      "n": 3
     },
     {
-     "design": "official-ssith",
-     "n": 2
+     "design": "official-ruusk",
+     "n": 3
     },
     {
-     "design": "official-tavrek",
-     "n": 3
+     "design": "official-ssith",
+     "n": 6
     }
    ],
-   "total": 1489
+   "total": 1470
   }
  ],
  "thalassan-communion": [
