@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 12,
- "changelog": "Rules 1.7 boarding and swarm rocket prices (13 December 2026): marine teams 10 to 5 points, marine teams on assault boats and gunships 10 to 5, boarding torpedoes 20 to 10, swarm rockets 0.85 to 0.65 per AF. With boarding played in the simulator, boarding gear and swarm rockets earned well under their price in pitched battles.",
+ "pack_version": 13,
+ "changelog": "Design review (13 December 2026): weapon groups too small to matter merged into each ship's main battery, from a simulator test of every official design. Usher: broadside kinetic battery 1 merged into the spinal lance (4 to 6); Yeoman: three-arc kinetic battery 1 merged into the spinal lance (3 to 6).",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.7",
@@ -973,18 +973,9 @@
     "weapons": [
      {
       "type": "lance",
-      "af": 4,
+      "af": 6,
       "spinal": "spinal",
       "arcs": []
-     },
-     {
-      "type": "kinetic",
-      "af": 1,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
-      ]
      }
     ],
     "craft": [],
@@ -1617,19 +1608,9 @@
     "weapons": [
      {
       "type": "lance",
-      "af": 3,
+      "af": 6,
       "spinal": "spinal",
       "arcs": []
-     },
-     {
-      "type": "kinetic",
-      "af": 1,
-      "spinal": "none",
-      "arcs": [
-       "fore",
-       "port",
-       "stbd"
-      ]
      }
     ],
     "craft": [],

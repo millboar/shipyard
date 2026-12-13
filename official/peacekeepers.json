@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "peacekeepers",
- "pack_version": 5,
- "changelog": "Rules 1.7 boarding and swarm rocket prices (13 December 2026): marine teams 10 to 5 points, marine teams on assault boats and gunships 10 to 5, boarding torpedoes 20 to 10, swarm rockets 0.85 to 0.65 per AF. With boarding played in the simulator, boarding gear and swarm rockets earned well under their price in pitched battles.",
+ "pack_version": 6,
+ "changelog": "Design review (13 December 2026): weapon groups too small to matter merged into each ship's main battery, from a simulator test of every official design. Moratorium: three-arc disruptor 1 replaced by a fore ion cannon 2.",
  "order": 4,
  "name": "Peacekeepers",
  "rules_version": "1.7",
@@ -661,13 +661,11 @@
     "pd": 4,
     "weapons": [
      {
-      "type": "disruptor",
-      "af": 1,
+      "type": "ion",
+      "af": 2,
       "spinal": "none",
       "arcs": [
-       "fore",
-       "port",
-       "stbd"
+       "fore"
       ]
      }
     ],

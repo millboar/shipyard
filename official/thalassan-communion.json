@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 13,
- "changelog": "Rules 1.7 boarding and swarm rocket prices (13 December 2026): marine teams 10 to 5 points, marine teams on assault boats and gunships 10 to 5, boarding torpedoes 20 to 10, swarm rockets 0.85 to 0.65 per AF. With boarding played in the simulator, boarding gear and swarm rockets earned well under their price in pitched battles.",
+ "pack_version": 14,
+ "changelog": "Design review (13 December 2026): weapon groups too small to matter merged into each ship's main battery, from a simulator test of every official design. Calameth: smart missile pair dropped, fore ion cannon 8 to 11; Maressa: broadside ion cannon 3 merged into the fore battery (ion 6 to 10); Nylvane: smart missile pair dropped, fore ion cannon 6 to 9; Lissameth: broadside ion cannon 2 merged into the fore battery (ion 5 to 8).",
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.7",
@@ -907,7 +907,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 8,
+      "af": 11,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -920,14 +920,6 @@
       "arcs": [
        "port",
        "stbd"
-      ]
-     },
-     {
-      "type": "smart",
-      "af": 2,
-      "spinal": "none",
-      "arcs": [
-       "fore"
       ]
      }
     ],
@@ -1234,19 +1226,10 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 6,
+      "af": 10,
       "spinal": "none",
       "arcs": [
        "fore"
-      ]
-     },
-     {
-      "type": "ion",
-      "af": 3,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
       ]
      }
     ],
@@ -1278,15 +1261,7 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 6,
-      "spinal": "none",
-      "arcs": [
-       "fore"
-      ]
-     },
-     {
-      "type": "smart",
-      "af": 2,
+      "af": 9,
       "spinal": "none",
       "arcs": [
        "fore"
@@ -1303,7 +1278,7 @@
    },
    "sectioned": false,
    "tech": 0,
-   "notes": "Stealth cruiser. \"Lightless hunter.\" A hunter of the deep dark. Opens with seeker spores from hiding, then closes to discharge."
+   "notes": "Stealth cruiser. \"Lightless hunter.\" A hunter of the deep dark. Closes from hiding, then strikes with one great discharge."
   },
   {
    "id": "official-oruen",
@@ -1482,19 +1457,10 @@
     "weapons": [
      {
       "type": "ion",
-      "af": 5,
+      "af": 8,
       "spinal": "none",
       "arcs": [
        "fore"
-      ]
-     },
-     {
-      "type": "ion",
-      "af": 2,
-      "spinal": "none",
-      "arcs": [
-       "port",
-       "stbd"
       ]
      },
      {

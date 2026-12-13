@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "vantage-consortium",
- "pack_version": 12,
- "changelog": "Rules 1.7 boarding and swarm rocket prices (13 December 2026): marine teams 10 to 5 points, marine teams on assault boats and gunships 10 to 5, boarding torpedoes 20 to 10, swarm rockets 0.85 to 0.65 per AF. With boarding played in the simulator, boarding gear and swarm rockets earned well under their price in pitched battles.",
+ "pack_version": 13,
+ "changelog": "Design review (13 December 2026): weapon groups too small to matter merged into each ship's main battery, from a simulator test of every official design. Conglomerate: three-arc beam 2 replaced by a fore lance 3.",
  "order": 12,
  "name": "Vantage Consortium",
  "rules_version": "1.7",
@@ -611,13 +611,11 @@
     "pd": 12,
     "weapons": [
      {
-      "type": "beam",
-      "af": 2,
+      "type": "lance",
+      "af": 3,
       "spinal": "none",
       "arcs": [
-       "fore",
-       "port",
-       "stbd"
+       "fore"
       ]
      }
     ],

@@ -528,7 +528,7 @@
      "n": 3
     }
    ],
-   "total": 1481
+   "total": 1487
   },
   {
    "name": "line",
@@ -562,7 +562,7 @@
      "n": 3
     }
    ],
-   "total": 1470
+   "total": 1472
   },
   {
    "name": "cruisers",
@@ -601,10 +601,10 @@
     },
     {
      "design": "official-kesso",
-     "n": 5
+     "n": 4
     }
    ],
-   "total": 1494
+   "total": 1471
   },
   {
    "name": "escorts",
@@ -634,7 +634,7 @@
      "n": 2
     }
    ],
-   "total": 1497
+   "total": 1499
   },
   {
    "name": "carrier",
