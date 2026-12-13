@@ -572,18 +572,22 @@ function applyMove(u, m) {
 }
 
 // ---------- small craft ----------
+const rk = c => c.kind === 'gunship' ? 'gunship' + (c.label || '').split(' ')[0] : c.role;
+function RS(game, c, f, n = 1) { const R = game.stats.roles || (game.stats.roles = {}); const k = rk(c) + ':' + c.side; const o = R[k] || (R[k] = {}); o[f] = (o[f] || 0) + n; }
 function launchCraft(game, u) {
   if (!alive(u) || !u.hangar.length) return;
   let allowance = Math.ceil(u.hangar.filter(c => c.state === 'aboard').reduce((a, c) => a + (c.kind === 'gunship' ? 2 : 1), 0) / 2) + (u.sys.catapults ? 1 : 0);
   for (const c of u.hangar) {
     if (allowance <= 0) break;
     if (c.state !== 'aboard' || !c.ready) continue;
+    // drone swarms last three turns: hold them until an enemy ship is close enough for two strikes (CRAFT_AI=old: launch at once)
+    if (c.role === 'swarm' && CRAFT_AI !== 'old' && !OFF.has('swarmhold') && !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= 2 * c.move)) continue;
     if (c.role === 'assault') {   // assault boats go only when they carry a team and an enemy ship is within reach
       if (!BOARD || !c.marine || !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= c.move + 6)) continue;
     } else if (['layer', 'sweeper'].includes(c.role)) continue;   // not modelled
     const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
     allowance -= w;
-    game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.outAt = game.turn; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0;
+    game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.outAt = game.turn; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0; RS(game, c, 'launch');
     game.craft.push(c);
   }
 }
@@ -602,6 +606,10 @@ function craftMove(game, c) {
     const eCraft = game.craft.filter(k => k.side !== c.side && k.state === 'out');
     const close = c.role === 'interceptor' && eCraft.filter(k => friends.some(f => dist(f, k) < 14)).sort((a, b) => dist(a, c) - dist(b, c))[0];
     goal = close || (c.role === 'repair' ? friends.filter(f => f.sections.some(s => Object.keys(s.crits).length)).sort((a, b) => b.pts - a.pts)[0] : null) || friends.sort((a, b) => b.pts - a.pts)[0];
+    // interceptors with nothing to intercept (no enemy craft out, none left aboard enemy carriers, no missile ships) join the strike
+    if (c.role === 'interceptor' && !close && CRAFT_AI !== 'old' && !OFF.has('icptstrike') && !eCraft.length
+        && !foes.some(e => e.hangar.some(k => k.state === 'aboard' && k.strike) || e.sections.some(x => x.groups.some(gr => LAUNCHERS.includes(gr.type)))))
+      { goal = (game.strikeT && game.strikeT[c.side]) || foes.sort((a, b) => dist(a, c) - dist(b, c))[0]; }
   } else if (c.role === 'recon') {
     goal = foes.sort((a, b) => dist(a, c) - dist(b, c))[0];
     if (goal) { const d = dist(goal, c); if (d < 10) goal = null; }
@@ -667,7 +675,7 @@ function interceptSalvo(game, sv) {
     for (const f of game.units) if (f.side === t.side && alive(f) && dist(f, t) <= 6)
       for (const s of f.sections) for (const g of s.groups) if (g.type === 'flak' && !s.dead) { const ffp = Math.floor(g.af * boxesLeft(f, s) / s.S) * 3; if (ffp >= 2) af -= 3 * chart(Math.floor(ffp / 2), d6()); }
     // escorting craft give up their attack to intercept
-    for (const c of game.craft) if (c.side === t.side && c.state === 'out' && c.icpt && !c.acted && dist(c, t) <= 6 && af > 0 && c.role !== 'decoy') { af -= c.icpt; c.acted = true; }
+    for (const c of game.craft) if (c.side === t.side && c.state === 'out' && c.icpt && !c.acted && dist(c, t) <= 6 && af > 0 && c.role !== 'decoy') { RS(game, c, 'icptAF', Math.min(af, c.icpt)); af -= c.icpt; c.acted = true; }
   }
   // decoy drones within 2 inches, and decoy launchers (once a turn, half PD) work on smart missiles too
   for (const c of game.craft) if (c.side === t.side && c.state === 'out' && c.role === 'decoy' && !c.acted && dist(c, t) <= 2 && af > 0) { af -= 6; c.acted = true; }
@@ -684,11 +692,11 @@ function ordnance(game) {
       const foe = out().find(k => k.side !== side && dist(k, c) <= r);
       if (!foe || (c.role !== 'interceptor' && c.strike && c.target)) continue;
       const fp = c.dog * 3, col = Math.floor(fp / foe.def);
-      if (col >= 1) { const h = chart(col, d6()); foe.loss = (foe.loss || 0) + h; if (h) game.stats.dogHits = (game.stats.dogHits || 0) + 1; }   // both sides roll before losses come off
+      if (col >= 1) { const h = chart(col, d6()); foe.loss = (foe.loss || 0) + h; RS(game, c, 'dogHits', h); if (h) game.stats.dogHits = (game.stats.dogHits || 0) + 1; }   // both sides roll before losses come off
       c.acted = true;
     }
   }
-  for (const c of out()) if (c.loss) { c.hp -= c.loss; c.loss = 0; if (c.hp <= 0) c.state = 'lost'; }
+  for (const c of out()) if (c.loss) { c.hp -= c.loss; c.loss = 0; if (c.hp <= 0) { c.state = 'lost'; RS(game, c, 'lost'); } }
   // point defence and flak against craft about to strike. A group is the craft of one type attacking one ship;
   // each roll removes that many hits from the group.
   const G = [];
@@ -704,7 +712,7 @@ function ordnance(game) {
     const col = Math.floor(fp / g.def) + (g.torp ? 1 : 0); if (col < 1) return;
     for (let n = chart(col, d6()); n > 0; n--) {
       const v = g.craft.filter(k => k.state !== 'lost').sort((a, b) => a.hp - b.hp)[0]; if (!v) break;
-      if (--v.hp <= 0) { v.state = 'lost'; game.stats[src] = (game.stats[src] || 0) + 1; }
+      if (--v.hp <= 0) { v.state = 'lost'; RS(game, v, 'lost'); game.stats[src] = (game.stats[src] || 0) + 1; }
     }
   };
   if (G.length) {
@@ -756,7 +764,7 @@ function ordnance(game) {
       cs = cs.filter(c => c.state !== 'lost');
     }
     let room = remaining(t), af = 0, bombers = true;
-    for (const c of cs) { const w = c.kind === 'gunship' ? 2 : 1; if (room < w) break; room -= w; af += c.strike; if (c.role !== 'bomber') bombers = false; if (c.op === 'Strike') c.spent = true; }
+    for (const c of cs) { const w = c.kind === 'gunship' ? 2 : 1; if (room < w) break; room -= w; af += c.strike; RS(game, c, 'strikeAF', c.strike); if (c.role !== 'bomber') bombers = false; if (c.op === 'Strike') c.spent = true; }
     for (const d of out()) if (d.side === t.side && d.role === 'decoy' && !d.acted && dist(d, t) <= 2) { af -= 6; d.acted = true; break; }
     if (af <= 0) continue;
     const jam = game.craft.some(c => c.side === t.side && c.state === 'out' && c.role === 'ew' && dist(c, t) <= 6);
@@ -999,7 +1007,7 @@ function endPhase(game) {
   // craft: swarms expire, spent craft land and rearm
   for (const c of game.craft) {
     if (c.state !== 'out') continue;
-    c.turnsOut++;
+    c.turnsOut++; RS(game, c, 'turnsOut');
     if (c.role === 'swarm' && c.turnsOut >= 3) { c.state = 'lost'; continue; }
     if (c.spent && c.home && alive(c.home) && dist(c, c.home) <= 2) { c.state = 'aboard'; c.spent = false; c.ready = !!c.home.sys.rearm; c.rearmAt = game.turn + 1; }
   }

@@ -132,6 +132,19 @@ control, repair tenders, area shield projectors, hardened shields, ablative plat
 reactor overcharge, escape pods, titan sections. VP with crippled and withdrawn units and hold the field.
 Combat thrusters, command bridges and the fire-direction centre. The optional boarding rules (below).
 
+## Craft AI fixes (13 December 2026)
+
+Two changes after a per-role count of what each flight does (`game.stats.roles`: launches, turns out, strike AF,
+dogfight hits, AF intercepted and losses per role and side):
+
+- **Drone swarms** wait aboard until an enemy ship is within two moves (36 inches for a swarm). Launched at once,
+  they spent most of their three turns flying and struck for about 2.6 AF a launch; held, about 6.8.
+- **Interceptors** with nothing to intercept (no enemy craft out, none ready aboard an enemy carrier, no enemy
+  missile ships) join the strike instead of circling the flagship.
+
+`CRAFT_AI=old` restores both; `AI_OFF=swarmhold` or `AI_OFF=icptstrike` turns one off. Carriers with defensive
+wings gained most (Vantage Subsidiary about 0 to 0.74 VP a point in the design test, Thalassan Orumaren 0.78 to 1.32).
+
 ## Boarding and crew
 
 On by default (rules of 13 December 2026); `BOARD=0` turns boarding actions off.
