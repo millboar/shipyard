@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "thalassan-communion",
- "pack_version": 11,
- "changelog": "Rules 1.7 carrier hull factor (13 December 2026): the hull factor now applies only to the share of offence from guns and point defence, not from craft bays or rearming decks. Carriers pay close to 1.00 and a gunship with a few token bays pays nearly its full class factor (before, any capital with 4 or more bays paid 1.00). Carriers 1.5 to 5% dearer; ships with one or two bays slightly cheaper.",
+ "pack_version": 12,
+ "changelog": "Quellis assault boats now carry their marine teams (10 points each, Riley 13 December 2026): without them the boats could not board. Rules 1.7 carrier hull factor (13 December 2026) also applies: the hull factor counts only the share of offence from guns and point defence.",
  "order": 11,
  "name": "Thalassan Communion",
  "rules_version": "1.7",
@@ -1102,13 +1102,13 @@
       "kind": "flight",
       "role": "assault",
       "weight": "medium",
-      "marine": false
+      "marine": true
      },
      {
       "kind": "flight",
       "role": "assault",
       "weight": "medium",
-      "marine": false
+      "marine": true
      }
     ],
     "sys": {},

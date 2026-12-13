@@ -156,6 +156,10 @@ On by default (rules of 13 December 2026); `BOARD=0` turns boarding actions off.
   fleets weaker, so it is off. `BOARD_OFF=ships,torp,gunship,move` switches single parts off for tests.
 - Not played: the Boarding doctrine and the Duelling code's boarding bonus (no doctrines in the simulator).
 
+Damage control follows the rules since 13 December 2026: each crew team works on one critical hit a turn (fires
+first, up to 5 teams on one), and a thermal cannon's Fire on a ship already burning costs a structure box instead.
+Before, every team worked on every critical hit, so fires went out too fast. `OLD_DC=1` restores the old way.
+
 ## How the ships are flown
 
 Each turn every ship plots its move from the plans its engine allows. A plan scores what the ship can hit

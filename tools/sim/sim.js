@@ -199,6 +199,9 @@ function hullHit(u, s, n, game) {
     if (u.sectioned && s.arc === 'aft') u.E = 0;
   }
 }
+// OLD_DC=1: every crew team worked on every critical hit and a second thermal fire did nothing (before 13 December 2026)
+const OLD_DC = process.env.OLD_DC === '1';
+const DC_ORDER = ['fire', 'shields', 'targeting', 'drives', 'command'];
 // ---------- crew, marines and boarding (optional boarding rules; BOARD=0 turns boarding actions off) ----------
 const BOARD = process.env.BOARD !== '0';
 const BOARD_PD = process.env.BOARD_PD !== '0';
@@ -293,7 +296,10 @@ function attack(u, attacker, fp, kind, game, opts = {}) {
     let hb = chart(c, a), wb = chart(c, b);
     if (kind === 'disruptor') { wb += hb; hb = 0; }
     if (hb + wb > 0 && a === b) crit(u, s, game);
-    if (kind === 'thermal' && hb + wb > 0 && a >= 5) s.crits.fire = 1;
+    if (kind === 'thermal' && hb + wb > 0 && a >= 5) {   // a Fire critical hit: one already burning costs a box instead
+      game.stats.thermalFires = (game.stats.thermalFires || 0) + 1;
+      if (s.crits.fire && !OLD_DC) hullHit(u, s, 1, game); else s.crits.fire = 1;
+    }
     if (hb) hullHit(u, s, hb, game);
     s.wh += wb;
     hullTot += hb;
@@ -961,10 +967,17 @@ function endPhase(game) {
     if (!alive(u)) continue;
     for (const s of u.sections) {
       if (s.dead) continue;
-      if (s.crits.fire) hullHit(u, s, 1, game);
+      if (s.crits.fire) { hullHit(u, s, 1, game); game.stats.fireBoxes = (game.stats.fireBoxes || 0) + 1; }
       let teams = crewTeams(s);
       if (game.craft.some(c => c.side === u.side && c.state === 'out' && c.role === 'repair' && dist(c, u) <= 2)) teams++;
-      for (const k of Object.keys(s.crits)) if (d6() + teams >= 6) delete s.crits[k];
+      if (OLD_DC) { for (const k of Object.keys(s.crits)) if (d6() + teams >= 6) delete s.crits[k]; }
+      else {   // each team works on one critical hit a turn: the most urgent first, up to 5 teams on one (6 or more always works)
+        let left = teams;
+        for (const k of Object.keys(s.crits).sort((a, b) => DC_ORDER.indexOf(a) - DC_ORDER.indexOf(b))) {
+          if (left <= 0) break; const n = Math.min(left, 5); left -= n;
+          if (d6() + n >= 6) delete s.crits[k];
+        }
+      }
       for (const g of s.groups) if (g.cd > 0) g.cd--;
       s.pdUsed = false;
     }
