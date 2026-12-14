@@ -355,6 +355,7 @@ function groupFP(u, s, g, r, turn) {
   const half = g.cd === 1 && g.type === 'torpedo' && u.doc === 'torpedo';   // Torpedo doctrine: the turn after firing, at half
   if (g.cd > 0 && !half) return 0;
   if (u.doc === 'carrier' && u.launched && !['flak', 'mine'].includes(g.type)) return 0;   // Carrier doctrine: no fire the turn it launches
+  if (u.noFire) return 0;   // rammed or rammer: no fire this turn
   if (LAUNCHERS.includes(g.type) && u.doc === 'missile' && r <= 12) return 0;   // Missile doctrine: no salvos within 12 inches
   if (g.type === 'siege' && u.doc === 'siege') { if (u.fast) return 0; if (r >= 12 && r < 18) r = 18; }   // Siege doctrine: from 12 inches, not when very fast
   if (g.type === 'nuclear' && g.shots) return 0;
@@ -389,10 +390,12 @@ function plans(u, extra = 0) {
   for (const f of [1, 0.5]) { dvs.add(Math.round(E * f)); dvs.add(-Math.round(E * f)); }
   if (extra) { dvs.add(u.E); dvs.add(-u.E); }
   if (u.doc === 'line') { for (const d of [...dvs]) if (Math.abs(d) > 2) dvs.delete(d); dvs.add(Math.min(2, E)); dvs.add(-Math.min(2, E)); }   // Line discipline
+  if (u.held && u._game && u.held === u._game.turn) { dvs.clear(); dvs.add(-u.v); }   // held by a tractor beam: speed 0
   if (u.platform) return [{ dv: 0, k: 0, dir: 0, rot: 0 }, { dv: 0, k: 0, dir: 0, rot: 45 }, { dv: 0, k: 0, dir: 0, rot: -45 }];
   for (const dv of dvs) {
     const v = u.v + dv; if (v < 0 || v > max) continue;
     if (u.v > max && dv >= 0) continue;
+    if (u.held && u._game && u.held === u._game.turn && v !== 0) continue;
     const st = moveState(v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
     for (let k = 0; k <= lim; k++) {
       const cost = Math.abs(dv) + k * turnCost(st);
@@ -414,6 +417,7 @@ function checkPlot(u, plot) {
   else {
     if (v < 0) out.errors.push('Speed cannot go below 0.');
     if (u.doc === 'line' && Math.abs(dv) > 2) out.errors.push('Line discipline: speed changes by at most 2 inches a turn.');
+    if (u.held && u._game && u.held === u._game.turn && v !== 0) out.errors.push('Held by a tractor beam: speed 0 this turn.');
     if (v > max && dv >= 0) out.errors.push(`Top speed is ${max} inches.`);
     if (u.v > max && dv > -Math.min(E, u.v - max)) out.errors.push('Over top speed: it must slow down.');
     if (turns.length > lim) out.errors.push(`At most ${lim} turns at this speed.`);
@@ -981,6 +985,10 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
     plan.get(best.t).push({ s, g, fp: best.fp, r: best.r, v: bv });
   }
   if (BOARD && !oldAI(u.side)) boardActions(u, game, foes, plan);
+  if (game.tractor) {   // the computer holds the most valuable ship it can, giving up its least useful attack
+    const tt = tractorTargets(u, game).map(id => game.units.find(x => x.id === id)).sort((a, b) => b.pts - a.pts)[0];
+    if (tt && 0.5 * valuePerBox(tt) * (tt.fast || tt.mfast ? 2 : 1) > cheapest(plan)) { dropCheapest(plan); doTractor(u, tt.id, game); }
+  }
   if (over && plan.size && (oldAI(u.side) || OFF.has('ocharge') || u.overNow)) { u.overNow = false; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, over[0], d3(), game); } }
   resolveFire(u, game, plan, pool, foes);
 }
@@ -1002,7 +1010,7 @@ function fireOrders(u, game, orders, over, extra = {}) {
   // boarding actions each take the place of one weapon group: fire at most (groups - actions) groups
   const bd = BOARD ? (extra.board || {}) : {};
   const nGroups = u.sections.reduce((a, s) => a + (s.dead ? 0 : s.groups.filter(g => !['flak', 'mine'].includes(g.type)).length), 0);
-  let slots = nGroups - (bd.marines ? 1 : 0) - (bd.torp ? 1 : 0);
+  let slots = nGroups - (bd.marines ? 1 : 0) - (bd.torp ? 1 : 0) - (extra.tractor != null ? 1 : 0);
   for (const [k, list] of byGroup) {
     const [sec, grp] = k.split(':').map(Number), s = u.sections[sec], g = s && s.groups[grp];
     if (!s || !g || s.dead || ['flak', 'mine'].includes(g.type)) continue;
@@ -1029,6 +1037,7 @@ function fireOrders(u, game, orders, over, extra = {}) {
     if (any) slots--;
   }
   if (u.overNow && plan.size) { u.overNow = false; const s = over && u.sections[over.sec]; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, s || u.sections[0], d3(), game); } }
+  if (extra.tractor != null && tractorTargets(u, game).includes(extra.tractor)) doTractor(u, extra.tractor, game);
   if (bd.marines) {   // send teams across to an enemy ship within 2 inches
     const t = foes.find(e => e.id === bd.marines.target), mh = marinesHome(u);
     if (t && mh > 0 && dist(u, t) <= 2) {
@@ -1086,7 +1095,7 @@ function fireView(u, sec, grp, t, game) {
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
   if (ew.some(c => dist(c, t) <= 12) && r > 24 && r <= 36 && !LAUNCHERS.includes(g.type)) r = 24;
   const fp = groupFP(u, s, g, r);
-  if (!fp) return { ok: false, why: u.doc === 'carrier' && u.launched ? 'Carrier doctrine: no fire the turn it launches' : LAUNCHERS.includes(g.type) && u.doc === 'missile' && r <= 12 ? 'Missile doctrine: no salvos within 12"' : g.cd > 0 ? 'Recharging' : 'Out of range', r };
+  if (!fp) return { ok: false, why: u.noFire ? 'A ram this turn: no fire' : u.doc === 'carrier' && u.launched ? 'Carrier doctrine: no fire the turn it launches' : LAUNCHERS.includes(g.type) && u.doc === 'missile' && r <= 12 ? 'Missile doctrine: no salvos within 12"' : g.cd > 0 ? 'Recharging' : 'Out of range', r };
   const kind = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 'smart' : 'salvo') : g.type;
   const d = defence(t, sectionFacing(t, u), kind, LAUNCHERS.includes(g.type) ? null : u, game);
   return { ok: true, r, fp, def: d, col: LAUNCHERS.includes(g.type) ? null : Math.max(0, Math.floor(fp / d) + colShift(u, r, u.fast)), launcher: LAUNCHERS.includes(g.type) };
@@ -1296,6 +1305,7 @@ function endPhase(game) {
       if (u.sys.stealth) { game.stats.stealthTurns = (game.stats.stealthTurns || 0) + 1; if (u.hidden) game.stats.stealthHidden = (game.stats.stealthHidden || 0) + 1; if (u.dark) game.stats.stealthDark = (game.stats.stealthDark || 0) + 1; }
       if (game.ew.fade && u.sys.stealth && u.dark && !u.hidden && game.units.every(e => e.side === u.side || !alive(e) || dist(e, u) > 24)) { u.hidden = true; game.stats.fades = (game.stats.fades || 0) + 1; }
     }
+    u.noFire = false;
     u.attacks = 0; u.stun = 0; u.fired = false; u.decoyUsed = false; u.dark = false; u.shot = false; u.launched = false; u.torpHalf = false;
   }
   for (const u of game.units) if (alive(u) && u.sys.tender) {
@@ -1377,6 +1387,51 @@ const DOC_PLAYED = new Set(['line', 'carrier', 'raider', 'missile', 'boarding', 
 const WEAPON_KINDS = new Set(['beam', 'kinetic', 'massdriver', 'lance', 'plasma', 'ion', 'thermal', 'scatter', 'disruptor', 'graviton', 'siege', 'torpedo', 'swarm']);
 // Line discipline: another covered friendly ship within 3 inches
 const lineMate = (u, game) => u.doc === 'line' && game.units.some(f => f !== u && f.side === u.side && alive(f) && f.doc === 'line' && dist(f, u) <= 3);
+// ---------- ramming (optional rule) ----------
+// declared when a ship activates, naming an enemy ship its move passes within 1 inch of. The target evades on a d6 of 4+
+// (3+ if its engine rating is higher; platforms never evade). Otherwise each ship suffers one attack with AF equal to the
+// other ship's starting structure x the rammer's speed / 4, multiplier 3, armour only, and neither may fire this turn.
+const pathNear = (path, t, r) => { for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.y - ay) * dy) / L)) : 0; if (Math.hypot(ax + dx * k - t.x, ay + dy * k - t.y) <= r) return true; } return path.length === 1 && Math.hypot(path[0][0] - t.x, path[0][1] - t.y) <= r; };
+function ramTargets(u, path, game) { if (!game.ram || u.platform || !path) return []; return game.units.filter(t => t.side !== u.side && alive(t) && pathNear(path, t, 1 + baseR(t))).map(t => t.id); }
+const ramS = u => u.escort ? u.shipS : S(u);   // a squadron rams with one ship (its lead), and is hit as one ship
+function doRam(u, t, game) {
+  if (!alive(u) || !alive(t)) return;
+  const evadeOn = t.platform ? 7 : t.E > u.E ? 3 : 4, roll = d6(), evaded = roll >= evadeOn;
+  LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded });
+  if (evaded) return;
+  const v = u.v;
+  attack(t, u, Math.floor(ramS(u) * v / 4) * 3, 'ram', game);
+  attack(u, t, Math.floor(ramS(t) * v / 4) * 3, 'ram', game);
+  u.noFire = true; t.noFire = true;
+}
+// the computer rams only when the trade (with the chance the target evades) beats the fire it gives up
+function aiRam(u, path, game) {
+  let best = null, bv = 0;
+  for (const id of ramTargets(u, path, game)) {
+    const t = game.units.find(x => x.id === id), pHit = t.platform ? 1 : t.E > u.E ? 1 / 3 : 1 / 2;
+    const dealt = Math.min(expBoxes(Math.floor(ramS(u) * u.v / 4) * 3, Math.max(1, t.sections[0].A || 0)), remaining(t)) * valuePerBox(t);
+    const taken = Math.min(expBoxes(Math.floor(ramS(t) * u.v / 4) * 3, Math.max(1, u.sections[0].A || 0)), remaining(u)) * valuePerBox(u);
+    // a ram that lands stops both ships firing this turn: the rammer loses its own fire and denies the target's
+    const mine = poseThreat(u, u, moveState(u.v), game.units.filter(e => e.side !== u.side && alive(e)), game, { noPredict: true }).off;
+    const theirs = poseThreat(t, t, moveState(t.v), game.units.filter(e => e.side === u.side && alive(e)), game, { noPredict: true }).off;
+    const v = pHit * (dealt - taken + theirs - mine);
+    if (v > bv) { bv = v; best = t; }
+  }
+  return best;
+}
+// ---------- tractor beams (optional rule) ----------
+// in the ship fire step, instead of firing one weapon group, lock on to an enemy ship of lower mass (not a platform) or a
+// small craft within 6 inches: on a 4+ the ship must move at speed 0 next turn and counts as stationary; a craft is captured
+function tractorTargets(u, game) {
+  if (!u.sys.tractor || u.dark || u.noFire) return [];
+  return game.units.filter(t => t.side !== u.side && alive(t) && !t.platform && !(game.ew && t.hidden) && (t.design.mass | 0) < (u.design.mass | 0) && dist(u, t) <= 6).map(t => t.id);
+}
+function doTractor(u, tid, game) {
+  const t = game.units.find(x => x.id === tid); if (!t) return;
+  const roll = d6(), ok = roll >= 4;
+  LOG(game, { t: 'tractor', u: u.id, tgt: t.id, roll, ok });
+  if (ok) t.held = game.turn + 1;
+}
 // ---------- mines ----------
 // a mine layer group drops one marker on the path its ship just moved, with the group's current AF; an escort squadron
 // lays one a turn. Each group keeps at most 3 on the table (the oldest goes). A player picks the point ('start', 'mid',
@@ -1543,6 +1598,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.morale = !!opts.morale;
   game.mines = [];
   game.precision = !!opts.precision;
+  game.ram = !!opts.ram; game.tractor = opts.tractor !== false;
   // fleet doctrines: each unit the fleet's doctrine covers carries it as u.doc (Duelling code and Stealth doctrine are
   // not played yet); game.docSide for the "your" drawbacks that reach the whole fleet
   game.docSide = [0, 1].map(x => (opts.doctrine && opts.doctrine[x] && B.DOCTRINES[opts.doctrine[x]] && DOC_PLAYED.has(opts.doctrine[x])) ? opts.doctrine[x] : null);
@@ -1589,8 +1645,14 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       for (const u of game.units) u.movedNow = false;
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
       const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
-      const finish = (u, m, mine) => { const path = m && m.pose && m.pose.path; applyMove(u, m); layMines(u, game, path, mine); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
-      const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m); };
+      const finish = (u, m, mine, ram) => {
+        const path = m && m.pose && m.pose.path;
+        const tgt = ram === undefined ? (game.ram && !u.routing ? aiRam({ ...u, x: m ? m.pose.x : u.x, y: m ? m.pose.y : u.y, hd: m ? m.pose.hd : u.hd, v: m && m.p ? m.p.v : u.v }, path, game) : null) : (ram != null && ramTargets(u, path, game).includes(ram) ? game.units.find(x => x.id === ram) : null);
+        applyMove(u, m); layMines(u, game, path, mine);
+        if (tgt) doRam(u, tgt, game);
+        u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1;
+      };
+      const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m, undefined, (human[u.side] || !game.ram) ? null : undefined); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
         const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
@@ -1607,7 +1669,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         u.dark = !!game.ew && !!dec.dark;   // running dark: no firing, launching or shields this turn
         if (dec.launch && !u.dark) launchNow(u);
         if (dec.strike != null) strikeOverride[s] = dec.strike;
-        finish(u, m, dec.mine);
+        finish(u, m, dec.mine, dec.ram != null ? dec.ram : null);
         return u;
       };
       for (const u of game.units) if (alive(u) && u.platform && !human[u.side]) activate(u);   // computer platforms only turn: they count as moved
@@ -1710,7 +1772,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
           owe[1 - s] += fired.length - 1;
           yield { phase: 'fire', game, unit: u, group: fired };
         } else {
-          if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over, { board: dec.board });
+          if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over, { board: dec.board, tractor: dec.tractor });
           yield { phase: 'fire', game, unit: u };
         }
         if (owe[s] > 0) { owe[s]--; continue; }
@@ -1785,4 +1847,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

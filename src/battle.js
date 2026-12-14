@@ -4,9 +4,9 @@
 const TOKENS = /*TOKENS*/null;
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false, ew: false },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false, ew: false, ram: false },
   arcOn: true, arcHide: new Set(), tdeg: 45,
-  plots: {}, launch: {}, strike: null, ent: {}, mine: {}, dark: {}, fsel: null, forders: {}, fover: null, psel: null,
+  plots: {}, launch: {}, strike: null, ent: {}, mine: {}, dark: {}, ram: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
 };
 const BTW = 72, BTH = 48;
@@ -87,7 +87,7 @@ function runBattle() {
 const BSAVE = 'bfc-battle-v1';
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
 const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
-function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, ew: bt.cfg.ew ? 'rules' : null, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, ew: bt.cfg.ew ? 'rules' : null, ram: !!bt.cfg.ram, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
@@ -150,7 +150,7 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, hid: !!(g.ew && u.hidden), dark: !!(g.ew && u.dark), q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, hid: !!(g.ew && u.hidden), dark: !!(g.ew && u.dark), held: !!(u.held && u.held >= g.turn), noFire: !!u.noFire, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
@@ -218,7 +218,7 @@ function prepDecision() {
       bt.scans[u.id] = order.slice(0, o.n).map(c => c.t); bt.scans[u.id].forEach(t => taken.add(t));
     }
   }
-  if (n.need === 'move') { bt.mine = {}; bt.dark = {}; if (g.ew && g.turn === 1) for (const id of n.ready) { const u = liveUnit(id); if (u && u.sys.stealth) bt.dark[id] = true; } }
+  if (n.need === 'move') { bt.mine = {}; bt.ram = {}; bt.dark = {}; if (g.ew && g.turn === 1) for (const id of n.ready) { const u = liveUnit(id); if (u && u.sys.stealth) bt.dark[id] = true; } }
   // the ship panel and its arcs follow the unit you are giving orders to
   if (['move', 'plot', 'entry'].includes(n.need) && bt.psel != null) bt.sel = bt.psel;
   if (n.need === 'fire' && bt.fsel != null) bt.sel = bt.fsel;
@@ -255,7 +255,7 @@ function autoOrdersFor(u) {
 }
 function autoOrders() {
   bt.forders = autoOrdersFor(liveUnit(bt.fsel)); bt.fover = null;
-  bt.fsplit = {}; bt.fboard = { marines: null, torp: null }; bt.fdcOn = false; bt.gord = {}; bt.fgrav = {};
+  bt.fsplit = {}; bt.fboard = { marines: null, torp: null }; bt.fdcOn = false; bt.gord = {}; bt.fgrav = {}; bt.ftractor = null;
 }
 // fire-direction centre group the unit being fired can fire with (members other than itself), or null
 function fdcGroup(u) {
@@ -313,6 +313,8 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  ram: ['Ramming', 'Declare a ram when the ship activates, naming an enemy ship its move passes within 1 inch of. The target evades on a d6 of 4+, or 3+ if its engine rating is higher. Otherwise each ship takes one attack: AF = the other ship\'s starting structure x the rammer\'s speed / 4, multiplier 3, armour only. Neither ship may fire that turn.'],
+  tractor: ['Tractor beam', 'Instead of firing one weapon group, lock on to an enemy ship of lower mass (or a small craft) within 6 inches. On a 4+ the ship must move at speed 0 next turn and counts as stationary.'],
   mines: ['Mines', 'A mine layer group drops one marker on the path its ship moved, with its current AF (an escort squadron one a turn); each group keeps up to 3. In the ordnance step point defence and flak may sweep enemy mines within 6" and minesweepers within 2"; then each mine attacks the nearest enemy ship within 2" at multiplier 3 and is removed.'],
   ew: ['Electronic warfare', 'Units start as blips. At the start of the Fire phase each unit may scan one enemy blip within 72" (an escort squadron scans once, from its lead ship): a d6 of the scan number or more identifies it. Only identified ships can be fired at. A blip that fires or launches is revealed at the end of the Fire phase. Recon flights reveal every blip within 12".'],
   dark: ['Running dark', 'A unit that runs dark when it activates can\'t fire, launch or use shields that turn, and scans against it need 2 more (4 with stealth). A stealth ship that ran dark and is more than 24" from every enemy becomes a blip again in the End phase.'],
@@ -411,6 +413,7 @@ function renderDecision0() {
         <div class="bpinfo">${rt('legs', c.v + '"')} · ${rt('state', `${stName} (defence ${def})`)} · ${ent ? '' : `${rt('turncost', `engine ${c.cost} of ${c.E}`)} · `}${rt('handling', `turns ${pl.turns.length} of ${c.lim}`)}${c.spare >= 1 && u.agileThr ? ' · ' + rt('agile', 'agile +1') : ''}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
         ${u.sections.some(sc => !sc.dead && (sc.layers || []).length) ? `<label class="lab2">${rt('mines', 'Lay a mine')} on this move<select data-mine="${u.id}">${MINE_OPTS.map(([k, l]) => `<option value="${k}"${(bt.mine[u.id] || 'auto') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+        ${g.ram && !u.platform ? (() => { const rts = BFCSIM.ramTargets(u, c.pose.path, g).filter(id => enemiesOf(n.side).some(e => e.id === id)); return rts.length ? `<label class="lab2">${rt('ram', 'Ram')} an enemy this move passes within 1" of<select data-ram="${u.id}"><option value="">No ram</option>${rts.map(id => `<option value="${id}"${bt.ram[u.id] === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>` : ''; })() : ''}
         ${g.ew ? `<label class="chk sm"><input type="checkbox" data-dark="${u.id}"${bt.dark && bt.dark[u.id] ? ' checked' : ''}><span>${rt('dark', 'Run dark')} this turn: harder to scan, but no firing, launching or shields${u.sys.stealth ? ' (stealth)' : ''}</span></label>` : ''}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
         ${c.errors.map(e => `<div class="bcrit">${esc(e)}</div>`).join('')}${c.off ? `<div class="bcrit">This move leaves the table: the unit withdraws.</div>` : ''}</div>`;
@@ -454,7 +457,7 @@ function renderDecision0() {
   if (n.need === 'fire') {
     const u = liveUnit(bt.fsel), m = R.meta[bt.fsel];
     const foes = enemiesOf(n.side), fc = fcOf(u), use = fireUse(u, bt.forders, bt.fsplit, bt.fboard);
-    const fg = fdcGroup(u), bo = BFCSIM.boardOptions(u, R.game), nb = (bt.fboard.marines ? 1 : 0) + (bt.fboard.torp ? 1 : 0);
+    const fg = fdcGroup(u), bo = BFCSIM.boardOptions(u, R.game), tts = BFCSIM.tractorTargets(u, R.game), nb = (bt.fboard.marines ? 1 : 0) + (bt.fboard.torp ? 1 : 0) + (bt.ftractor != null ? 1 : 0);
     const nGroups = u.sections.reduce((a, s) => a + (s.dead ? 0 : s.groups.filter(g => !['flak', 'mine'].includes(g.type)).length), 0);
     const tooMany = nb && use.groups > nGroups - nb;
     const opt = (e, v, sel, dis) => `<option value="${e.id}"${sel ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[e.id]))}: ${v.launcher ? `salvo ${v.fp} AF, strikes next turn` : `firepower ${v.fp} vs defence ${v.def}, column ${v.col}`} (${Math.round(v.r)}")${dis ? ', fire control is full' : ''}</option>`;
@@ -462,6 +465,7 @@ function renderDecision0() {
       ${bo.inMarines.length ? `<label class="lab2">Send marines across (${bo.marines} team${bo.marines > 1 ? 's' : ''} aboard)<select data-bm="t"><option value="">No</option>${bo.inMarines.map(id => `<option value="${id}"${bt.fboard.marines && bt.fboard.marines.target === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>${bt.fboard.marines ? `<label class="lab2">Teams <input type="number" min="1" max="${bo.marines}" value="${bt.fboard.marines.n}" data-bm="n" style="width:4em"></label>` : ''}` : ''}
       ${bo.inTorp.length ? `<label class="lab2">Launch a boarding torpedo (${bo.torps} left)<select data-btp="1"><option value="">No</option>${bo.inTorp.map(id => { const dis = !use.used.has(id) && use.used.size >= fc && !(bt.fboard.torp && bt.fboard.torp.target === id); return `<option value="${id}"${bt.fboard.torp && bt.fboard.torp.target === id ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[id]))}${dis ? ', fire control is full' : ''}</option>`; }).join('')}</select></label>` : ''}
       ${tooMany ? `<div class="bcrit">Set ${use.groups - (nGroups - nb)} weapon group${use.groups - (nGroups - nb) > 1 ? 's' : ''} to Hold fire to make room for boarding.</div>` : ''}</div>` : '';
+    const tractorHtml = tts.length ? `<div class="bgrp"><label class="lab2"><span><b>${rt('tractor', 'Tractor beam')}</b> <span class="muted">instead of one weapon group; holds on a 4+</span></span><select data-tractor="1"><option value="">Don't use it</option>${tts.map(id => `<option value="${id}"${bt.ftractor === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>${tooMany && !boardHtml ? `<div class="bcrit">Set a weapon group to Hold fire to make room for the tractor beam.</div>` : ''}</div>` : '';
     let mem = '';
     if (fg) {
       mem = `<label class="chk sm bfdc"><input type="checkbox" data-fdc="1"${bt.fdcOn ? ' checked' : ''}><span>Fire as a ${rt('fdc', 'fire-direction centre')} group with ${fg.members.map(x => esc(unitLabel(R.meta[x.id]))).join(', ')}</span></label>`;
@@ -473,7 +477,7 @@ function renderDecision0() {
     const rows = fireRows(u, bt.forders, bt.fsplit, '', fc, use.used, foes, opt);
     el.innerHTML = `<h2>Turn ${R.game.turn}: your fire</h2><p class="muted bhelp">Pick a unit to fire next. Each group fires once, into one arc; it may ${rt('split', 'split')} its AF between targets in that arc. This unit can engage ${rt('fc', `${fc} target${fc > 1 ? 's' : ''}`)}. ${rt('firepower', 'Firepower')} divided by ${rt('defence', 'defence')} gives the ${rt('column', 'column')}. ${rt('pd', 'Point defence')} fires on its own at ships within 6".</p>
       <div class="bulist">${n.ready.map(id => `<button type="button" class="bud${bt.fsel === id ? ' on' : ''}" data-b="fsel" data-id="${id}">${esc(unitLabel(R.meta[id]))}</button>`).join('')}</div>
-      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('fc', `targets ${use.used.size} of ${fc}`)}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}${boardHtml}${whyNot(u, foes)}</div>
+      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('fc', `targets ${use.used.size} of ${fc}`)}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}${boardHtml}${tractorHtml}${whyNot(u, foes)}</div>
       ${mem}
       <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-fire"${tooMany ? ' disabled' : ''}>${bt.fdcOn && fg ? `Fire all ${fg.members.length + 1}` : 'Fire'}</button><button class="btn" data-b="go-auto" title="Let the computer choose this unit's targets">Choose for me</button></div>`;
   }
@@ -559,9 +563,10 @@ function renderBattle() {
       ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
         return `<div class="bopt"><label class="chk"><input type="checkbox" id="bmor"${mor ? ' checked' : ''}><span>${rt('nerve', 'Morale and withdrawal')}: crew quality, nerve tests and fleet break${A && A.morale || Bf && Bf.morale ? '' : ' (every unit Regular)'}</span></label>
         <label class="chk"><input type="checkbox" id="bew"${bt.cfg.ew ? ' checked' : ''}><span>${rt('ew', 'Electronic warfare')}: blips, scans, running dark and stealth</span></label>
+        <label class="chk"><input type="checkbox" id="bram"${bt.cfg.ram ? ' checked' : ''}><span>${rt('ram', 'Ramming')}: ships may ram an enemy their move passes within 1" of</span></label>
         <label class="chk"><input type="checkbox" id="bprec"${bt.cfg.precision ? ' checked' : ''}><span>${rt('precision', 'Precision strikes')}: small craft criticals hit Shields or Command</span></label>
         <span class="muted">${adm.length ? `Admirals: ${adm.join(' and ')} (from the fleet). ` : ''}${doc.map(f => { const D = B.DOCTRINES[f.doctrine]; return D ? `${f === A ? 'Your' : 'The opponent\'s'} doctrine: ${rt('doc:' + f.doctrine, D.name)}${['duel', 'stealth'].includes(f.doctrine) ? ' (not played yet, ignored)' : ''}. ` : ''; }).join('')}</span></div>`; })()}
-      <p class="muted bnote">Not played yet: scenarios other than Pitched battle, terrain, ramming, tractor beams, FTL reserves and the Duelling code doctrine. Line discipline ships don't yet combine fire as a squadron. With electronic warfare, dummy blips are counted for scans but not shown.</p>
+      <p class="muted bnote">Not played yet: scenarios other than Pitched battle, terrain, FTL reserves and the Duelling code doctrine. Line discipline ships don't yet combine fire as a squadron. With electronic warfare, dummy blips are counted for scans but not shown.</p>
     </section>`;
     view.innerHTML = o; return;
   }
@@ -775,6 +780,8 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'ram') return `${nm(e.u)} rams ${nm(e.tgt)}: ${e.evaded ? `evaded (${e.roll}, needed ${e.need}+)` : `<b>it hits</b> (evade roll ${e.roll}, needed ${e.need}+); neither ship fires this turn`}.`;
+  if (e.t === 'tractor') return `${nm(e.u)}'s tractor beam ${e.ok ? `<b>holds ${nm(e.tgt)}</b>: speed 0 next turn` : `misses ${nm(e.tgt)}`} (rolled ${e.roll}).`;
   if (e.t === 'mine') return e.craft ? `A minelayer flight drops a ${e.af} AF mine.` : `${nm(e.u)} lays a ${e.af} AF mine.`;
   if (e.t === 'sweep') return `${e.by === 'sweeper' ? 'A minesweeper' : nm(e.by)} clears ${e.af} AF from a mine${e.left ? ` (${e.left} left)` : ', removing it'}.`;
   if (e.t === 'scan') return e.need != null ? `${nm(e.from)} scans blip ${blipLetter(e.u)}: needs ${e.need}+, rolls ${e.roll}${e.ok ? `, <b>identified as ${nm(e.u)}</b>` : ', no contact'}.` : `${nm(e.from)} identifies ${nm(e.u)}.`;
@@ -951,6 +958,7 @@ function drawUnit(x, v, R, u, wreck, ghost) {
     x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(cx - w / 2, cy, w, 4);
     x.fillStyle = fr > 0.5 ? '#46C26B' : fr > 0.25 ? '#E0A82E' : '#E5483B'; x.fillRect(cx - w / 2, cy, w * fr, 4);
     if (u.stun) { x.fillStyle = '#7FD8FF'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'left'; x.fillText('ion ' + u.stun, cx + w / 2 + 3, cy + 5); }
+    if (u.held) { x.fillStyle = '#C8A2FF'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('held', cx, cy - m.base / 2 * v.ppi - 14); }
     if (u.hid || u.dark) { x.fillStyle = '#B9C3D6'; x.font = '600 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText([u.hid ? 'blip' : '', u.dark ? 'dark' : ''].filter(Boolean).join(', '), cx, cy + (u.rout ? 26 : 15)); }
     if (u.rout) { x.fillStyle = '#FFB86B'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('withdrawing', cx, cy + 15); }
     if (u.flag) { x.fillStyle = '#FFE08A'; x.font = '700 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('★', cx, sy(v, u.y) - m.base / 2 * v.ppi - 4); }
@@ -1040,13 +1048,14 @@ view.addEventListener('click', e => {
     const u = liveUnit(bt.psel), c = u && previewMove(u);
     if (!u || c.errors.length) { toast('Fix this unit\'s move first.'); return; }
     const e = bt.ent[u.id];
-    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, dark: !!(bt.dark && bt.dark[u.id]), ...(bt.mine[u.id] && bt.mine[u.id] !== 'auto' ? { mine: bt.mine[u.id] } : {}), ...(e ? { x: e.x, v: e.v } : {}) });
+    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, dark: !!(bt.dark && bt.dark[u.id]), ...(bt.mine[u.id] && bt.mine[u.id] !== 'auto' ? { mine: bt.mine[u.id] } : {}), ...(bt.ram[u.id] != null ? { ram: bt.ram[u.id] } : {}), ...(e ? { x: e.x, v: e.v } : {}) });
   }
   else if (a === 'fsel') { bt.fsel = +t.dataset.id; bt.sel = bt.fsel; autoOrders(); battleUpdate(); }
   else if (a === 'go-fire' || a === 'go-auto') {
     if (a === 'go-auto') { liveAdvance({ unit: bt.fsel, auto: true }); return; }
     const over = bt.fover ? { sec: +bt.fover.split(':')[0], grp: +bt.fover.split(':')[1] } : null;
     const dec = { unit: bt.fsel, orders: ordersOf(bt.forders, bt.fsplit, bt.fgrav), over };
+    if (bt.ftractor != null) dec.tractor = bt.ftractor;
     const b = bt.fboard || {}; if (b.marines || b.torp) dec.board = { ...(b.marines ? { marines: b.marines } : {}), ...(b.torp ? { torp: b.torp } : {}) };
     const fg = bt.fdcOn && fdcGroup(liveUnit(bt.fsel));
     if (fg) dec.fdc = fg.members.map(m => ({ unit: m.id, orders: ordersOf(bt.gord[m.id] || {}) }));
@@ -1100,6 +1109,9 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
   else if (e.target.id === 'bprec') bt.cfg.precision = e.target.checked;
   else if (e.target.id === 'bew') bt.cfg.ew = e.target.checked;
+  else if (e.target.id === 'bram') bt.cfg.ram = e.target.checked;
+  else if (e.target.dataset.ram) { bt.ram[e.target.dataset.ram] = e.target.value ? +e.target.value : null; }
+  else if (e.target.dataset.tractor) { bt.ftractor = e.target.value ? +e.target.value : null; renderDecision(); drawBattle(); }
   else if (e.target.dataset.mine) { bt.mine[e.target.dataset.mine] = e.target.value; drawBattle(); }
   else if (e.target.dataset.dark) { bt.dark[e.target.dataset.dark] = e.target.checked; renderDecision(); }
   else if (e.target.dataset.scan) { const [uid, k] = e.target.dataset.scan.split('|'); const l = bt.scans[uid] = bt.scans[uid] || []; l[+k] = e.target.value ? +e.target.value : null; bt.scans[uid] = l.filter(x => x != null); renderDecision(); drawBattle(); }
