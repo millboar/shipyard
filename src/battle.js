@@ -236,6 +236,18 @@ function autoOrders() {
   opts.sort((a, b) => b.score - a.score);
   for (const o of opts) { if (bt.forders[o.key] !== undefined) continue; if (!used.has(o.e) && used.size >= fc) continue; bt.forders[o.key] = o.e; used.add(o.e); }
 }
+// the site header wraps to two rows on narrow screens: the pinned battle table sits just below it
+// the battle page in portrait pins the table to the top of the screen and lets the site header scroll away;
+// --pinh (the pinned height) keeps focused controls from scrolling in under it
+(() => {
+  const set = () => {
+    document.body.classList.toggle('rbattle', route() === 'battle');
+    const t = document.querySelector('.btable'), pinned = t && getComputedStyle(t).position === 'sticky';
+    document.documentElement.style.setProperty('--pinh', pinned ? t.offsetHeight + 'px' : '0px');
+  };
+  window.addEventListener('resize', set); window.addEventListener('hashchange', () => setTimeout(set, 0)); setTimeout(set, 0);
+  bt.pinSet = set;
+})();
 /* ---------- rule reminders: hover, focus or tap a dotted term ---------- */
 const RULE = {
   engine: ['Engine rating', 'The engine points a ship can spend each turn, on speed changes (1 point an inch) and turns. Top speed is 4 inches per point.'],
@@ -440,7 +452,7 @@ function renderBattle() {
         <button class="btn sm" data-b="last" aria-label="End" title="End">&#9654;|</button>
       </div>
       <div class="bstep" id="bstep"></div>
-      <div class="bzoom"><button class="btn sm" data-b="zin" aria-label="Zoom in">+</button><button class="btn sm" data-b="zout" aria-label="Zoom out">&minus;</button><button class="btn sm" data-b="zfit">Fit</button></div>
+      <div class="bzoom"><button class="btn sm${bt.measure ? ' pri' : ''}" data-b="measure" aria-pressed="${!!bt.measure}" title="Measure: drag across the table">Measure</button><button class="btn sm" data-b="zin" aria-label="Zoom in">+</button><button class="btn sm" data-b="zout" aria-label="Zoom out">&minus;</button><button class="btn sm" data-b="zfit">Fit</button></div>
     </div>
     <div class="btray" id="btray1" hidden></div>
     <div class="bcanvas"><canvas id="bcv" aria-label="Battle table"></canvas></div>
@@ -452,6 +464,7 @@ function renderBattle() {
   view.innerHTML = o;
   battleUpdate();
   const cv = $('#bcv'); new ResizeObserver(() => drawBattle()).observe(cv.parentElement);
+  new ResizeObserver(() => bt.pinSet && bt.pinSet()).observe($('.btable'));
 }
 function battleUpdate() {
   const R = bt.rep; if (!R || !$('#bcv')) return;
@@ -463,11 +476,42 @@ function battleUpdate() {
   const vp = done ? res.vp : f.vp;
   $('#bvp').innerHTML = `<div class="bvpr"><span style="--c:${R.col[0]}">${esc(R.names[0])}</span><b>${vp[0]}</b></div><div class="bvpr"><span style="--c:${R.col[1]}">${esc(R.names[1])}</span><b>${vp[1]}</b></div>
     <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + ' · includes holding the field' : 'Victory points so far'} · seed ${R.seed}</div>`;
-  renderUnitPanel(); renderRoster(); renderTray(f); renderLog(); renderDecision(); drawBattle();
+  renderUnitPanel(); renderRoster(); renderTray(f); renderLog(); renderDecision(); renderTape(); drawBattle();
   const bp = $('#bplay'); if (bp) bp.textContent = bt.playing ? 'Pause' : 'Play';
 }
 const unitLabel = m => (m.escort && m.n > 1 ? `${m.name} x${m.n}` : m.name) + (m.tag ? ` (${m.tag})` : '');
 // units that have not entered yet wait beyond their own edge: the computer's above the table, the player's below
+// the tape's reading: length, and when it starts on a unit, which of its arcs the far end lies in
+function tapeInfo() {
+  const T = bt.tape; if (!T) return null;
+  const d = Math.hypot(T.b.x - T.a.x, T.b.y - T.a.y), f = btFrame(bt.i), R = bt.rep;
+  let arc = '';
+  const from = T.a.id != null ? f.units.find(u => u.id === T.a.id) : null;
+  if (from && d > 0.05) {
+    const rel = ((Math.atan2(T.b.y - T.a.y, T.b.x - T.a.x) * 180 / Math.PI - from.hd) % 360 + 540) % 360 - 180;
+    arc = (Math.abs(rel) <= 45 ? 'fore' : Math.abs(rel) >= 135 ? 'aft' : rel > 0 ? 'port' : 'starboard') + ' arc' + (Math.abs(rel) <= 22.5 ? ', in the spinal cone' : '');
+    arc = `${unitLabel(R.meta[from.id])}'s ${arc}`;
+  }
+  const to = T.b.id != null && T.b.id !== T.a.id ? unitLabel(R.meta[T.b.id]) : '';
+  return { d, arc, to };
+}
+function renderTape() {
+  let el = $('#btape'); const info = bt.measure ? tapeInfo() : null;
+  if (!bt.measure) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'btape'; el.className = 'btape'; el.setAttribute('aria-live', 'polite'); const c = $('.bcanvas'); if (!c) return; c.appendChild(el); }
+  el.innerHTML = info ? `<b>${(Math.round(info.d * 10) / 10).toFixed(1)}"</b>${info.to ? ' to ' + esc(info.to) : ''}${info.arc ? ` · ${esc(info.arc)}` : ''}` : 'Drag across the table to measure. Ends snap to a ship\'s centre.';
+}
+function drawTape(x, v) {
+  const T = bt.tape; if (!bt.measure || !T) return;
+  const ax = sx(v, T.a.x), ay = sy(v, T.a.y), bx = sx(v, T.b.x), by = sy(v, T.b.y), d = Math.hypot(T.b.x - T.a.x, T.b.y - T.a.y);
+  x.save(); x.strokeStyle = '#FFD84D'; x.lineWidth = 2; x.setLineDash([]); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+  // inch ticks along the tape, longer every 6"
+  const ux = (T.b.x - T.a.x) / (d || 1), uy = (T.b.y - T.a.y) / (d || 1);
+  for (let i = 1; i < d; i++) { const px = sx(v, T.a.x + ux * i), py = sy(v, T.a.y + uy * i), L = i % 6 ? 3 : 7; x.beginPath(); x.moveTo(px - uy * L, py - ux * L); x.lineTo(px + uy * L, py + ux * L); x.stroke(); }
+  x.fillStyle = '#FFD84D'; for (const [px, py] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(px, py, 4, 0, 7); x.fill(); }
+  if (d > 0.3) { x.font = '700 13px Figtree, sans-serif'; x.textAlign = 'center'; const tx = (ax + bx) / 2, ty = (ay + by) / 2 - 10, txt = (Math.round(d * 10) / 10).toFixed(1) + '"', w = x.measureText(txt).width + 10; x.fillStyle = 'rgba(5,7,12,0.85)'; x.fillRect(tx - w / 2, ty - 14, w, 19); x.fillStyle = '#FFD84D'; x.fillText(txt, tx, ty); }
+  x.restore();
+}
 function renderTray(f) {
   const R = bt.rep;
   for (const side of [0, 1]) {
@@ -679,6 +723,7 @@ function drawBattle() {
     }
   }
   if (btLive()) drawDecision(x, v, R, f);
+  drawTape(x, v);
   if (tw < 1) requestAnimationFrame(drawBattle);
 }
 // the player's plans on the table: ghost moves while plotting, target lines while firing, entry points
@@ -768,6 +813,7 @@ view.addEventListener('click', e => {
   else if (a === 'again') { bt.cfg.seed = 1 + Math.floor(Math.random() * 99999); runBattle(); }
   else if (a === 'setup') { stopPlay(); bt.setup = true; renderBattle(); }
   else if (a === 'undo') { if (canUndo()) undoLast(); }
+  else if (a === 'measure') { bt.measure = !bt.measure; if (!bt.measure) bt.tape = null; t.classList.toggle('pri', bt.measure); t.setAttribute('aria-pressed', bt.measure); renderTape(); drawBattle(); }
   else if (a === 'savefile') saveFile();
   else if (a === 'resume') { const sv = loadSave(); if (sv) { bt.setup = false; bt.zoom = 1; bt.panX = bt.panY = 0; bt.sel = null; startLive(sv); renderBattle(); } }
   else if (a === 'discard') confirmBox('Discard the saved game?', 'It cannot be brought back unless you saved it to a file.', 'Discard', () => { localStorage.removeItem(BSAVE); renderBattle(); });
@@ -865,8 +911,14 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
 (() => {
   let drag = null; const pts = new Map();
   const tableAt = (cv, ev) => { const v = bview(), r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left - v.ox) / v.ppi, y: BTH - (ev.clientY - r.top - v.oy) / v.ppi, v }; };
-  view.addEventListener('pointerdown', e => { if (e.target.id !== 'bcv') return; pts.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, px: bt.panX, py: bt.panY, moved: false, d0: null, z0: bt.zoom }; e.target.setPointerCapture(e.pointerId); });
+  // measuring tape: with Measure on, drag from one point to another (ends snap to a unit's centre)
+  const snapEnd = p => { const f = btFrame(bt.i); for (const u of f.units) { if (u.wd || u.res || u.dead) continue; if (Math.hypot(u.x - p.x, u.y - p.y) <= Math.max(bt.rep.meta[u.id].base / 2, 0.6)) return { x: u.x, y: u.y, id: u.id }; } return { x: Math.max(0, Math.min(BTW, p.x)), y: Math.max(0, Math.min(BTH, p.y)), id: null }; };
+  view.addEventListener('pointerdown', e => {
+    if (e.target.id === 'bcv' && bt.measure && bt.rep && !pts.size) { const p = snapEnd(tableAt(e.target, e)); bt.tape = { a: p, b: { ...p }, live: true }; e.target.setPointerCapture(e.pointerId); pts.set(e.pointerId, e); drawBattle(); return; }
+  }, true);
+  view.addEventListener('pointerdown', e => { if (e.target.id !== 'bcv' || (bt.measure && bt.tape && bt.tape.live)) return; pts.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY, px: bt.panX, py: bt.panY, moved: false, d0: null, z0: bt.zoom }; e.target.setPointerCapture(e.pointerId); });
   view.addEventListener('pointermove', e => {
+    if (e.target.id === 'bcv' && bt.tape && bt.tape.live) { bt.tape.b = snapEnd(tableAt(e.target, e)); drawBattle(); renderTape(); return; }
     if (!drag || e.target.id !== 'bcv') return; pts.set(e.pointerId, e);
     const v = bview();
     if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (!drag.d0) drag.d0 = d; bt.zoom = Math.max(1, Math.min(6, drag.z0 * d / drag.d0)); drag.moved = true; clampPan(); drawBattle(); return; }
@@ -876,6 +928,7 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
   });
   view.addEventListener('pointerup', e => {
     if (e.target.id !== 'bcv') return; pts.delete(e.pointerId);
+    if (bt.tape && bt.tape.live) { bt.tape.live = false; drawBattle(); renderTape(); return; }
     if (drag && !drag.moved && bt.rep && btLive() && (bt.rep.need.need === 'entry' || (bt.rep.need.need === 'move' && bt.ent[bt.psel])) && bt.psel != null) {
       const p = tableAt(e.target, e), hit = btFrame(bt.i).units.find(u => !u.res && Math.hypot(u.x - p.x, u.y - p.y) < 2 && bt.rep.meta[u.id].side === bt.rep.need.side);
       if (hit && (bt.rep.need.need !== 'move' || bt.plots[hit.id])) { bt.psel = hit.id; bt.sel = hit.id; }

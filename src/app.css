@@ -433,3 +433,32 @@ button.sqc:hover i{color:var(--actink)}
 .bwhy summary{cursor:pointer;font-weight:600}
 .bwhy ul{margin:6px 0 0;padding-left:18px}
 .bwhy li{margin:2px 0}
+/* tablets and phones held upright: the table stays pinned under the site header while the orders scroll beneath it */
+@media (max-width:960px) and (orientation:portrait){
+  body.rbattle .bar{position:static}
+  html:has(body.rbattle){scroll-padding-top:calc(var(--pinh,0px) + 8px)}
+  .btable{position:sticky;top:0;z-index:6;background:var(--bg,#F3F3F1);padding-bottom:6px;box-shadow:0 8px 10px -10px rgba(0,0,0,.35)}
+  .btable .bscrub{margin-bottom:0}
+  .btray{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  .btray>*{flex:0 0 auto}
+}
+/* touch screens: bigger targets for the battle controls */
+@media (pointer:coarse){
+  .bmain .btn.sm{min-height:42px;min-width:42px}
+  .bmain .bud{min-height:48px}
+  .bturn input,.btc input,.bord input,.bmain select{min-height:42px}
+  .btc button{min-width:36px;min-height:36px}
+  .bmain .chk input[type=checkbox],.bunit .chk input[type=checkbox]{width:24px;height:24px}
+  .btc2{min-height:38px;padding:4px 10px}
+  .bscrub{height:30px}
+}
+@media (max-width:600px){
+  .bbar [data-b=first],.bbar [data-b=last]{display:none}
+  .bctl{flex-wrap:nowrap;flex:0 0 100%}
+  .bbar .bstep{flex:1 1 0;order:3;font-size:12px;min-width:0}
+  .bbar .bzoom{order:4}
+  .btl2{font-size:11px}
+}
+.btape{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);background:rgba(5,7,12,0.85);color:#FFE9A0;font-size:13px;padding:5px 9px;pointer-events:none;border-left:3px solid #FFD84D}
+.btape b{color:#FFD84D}
+.bmain [data-b=measure]{margin-right:4px}
