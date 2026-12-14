@@ -324,7 +324,7 @@ const RULE = {
   thrusters: ['Combat thrusters', 'Once a game, 2 extra engine points in one move, for speed or turns. They cannot take the ship past its top speed or its handling limit.'],
   entry: ['Entering the table', 'A unit enters as its first move: anywhere on its own edge, at a starting speed from 1 inch to its top speed, in place of a speed change.'],
   launch: ['Launching small craft', 'When it activates, before it moves, a carrier may launch up to half its loaded bays, rounding up. A gunship uses two bays of that. Not on the turn it arrives.'],
-  initiative: ['Initiative', 'Each player rolls a d6 at the start of the turn; the winner chooses who moves first, and fires first in the ship fire step.'],
+  initiative: ['Initiative', 'Each player rolls a d6 at the start of the turn; a tie goes to the player with fewer units left (reroll if equal). The winner chooses who moves first, and fires first in the ship fire step.'],
   bridge: ['Command bridge', 'After the flagship\'s unit or a unit within 12" of it moves, another unit within 12" of the bridge may move straight away.'],
   fc: ['Fire control', 'The number of different targets a ship can engage in one turn. An escort squadron engages up to one target per ship left.'],
   column: ['Column', 'Firepower divided by the target\'s defence, rounded down, picks the column of the damage chart. Column 0 does nothing.'],

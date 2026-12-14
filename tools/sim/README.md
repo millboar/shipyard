@@ -174,6 +174,14 @@ Damage control follows the rules since 13 December 2026: each crew team works on
 first, up to 5 teams on one), and a thermal cannon's Fire on a ship already burning costs a structure box instead.
 Before, every team worked on every critical hit, so fires went out too fast. `OLD_DC=1` restores the old way.
 
+## Initiative ties (13 December 2026)
+
+Each side rolls a d6 and the higher roll wins. A tie goes to the player with fewer units left (not destroyed, captured or
+withdrawn); with equal numbers, reroll. `INIT=coin` restores the old even toss. Same 35 lists, 6 games a seat: each unit
+more than the opponent is worth 50 VP a game (±9.5) with the even toss and 45.5 (±9.4) with the tie rule. Ties come up
+one roll in six, so the side with fewer units wins initiative about 58% of the time instead of 50%; faction margins
+moved by 17 VP at most. It is a light touch on the activation lever, not a fix.
+
 ## How the ships are flown
 
 Players take turns moving one unit at a time (13 December 2026). The initiative winner makes the other player go first,

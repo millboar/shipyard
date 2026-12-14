@@ -229,6 +229,7 @@ const DC_ORDER = ['fire', 'shields', 'targeting', 'drives', 'command'];
 // has already moved where it is. A command bridge lets its side move a second unit straight after the first, once a
 // turn. Rules from 13 December 2026; MOVE=plot brings back secret simultaneous plotting with opening orders.
 const MOVE = process.env.MOVE || 'alt';
+const INIT = process.env.INIT || 'tie';   // tie: ties go to the player with fewer units; coin: the old even toss
 const MOVE_ORDER = process.env.MOVE_ORDER || 'cheap';   // which own unit an AI moves next: cheap first, or far (furthest from the enemy first)
 const BOARD = process.env.BOARD !== '0';
 const BOARD_PD = process.env.BOARD_PD !== '0';
@@ -1891,7 +1892,17 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
-    let first = d6() > 3 ? 0 : 1;
+    // initiative: each side rolls a d6, high roll wins. A tie goes to the player with fewer units left (not destroyed,
+    // captured or withdrawn); with equal numbers, reroll. INIT=coin restores the old even toss
+    let first;
+    if (INIT === 'coin') first = d6() > 3 ? 0 : 1;
+    else for (;;) {
+      const r0 = d6(), r1 = d6();
+      if (r0 !== r1) { first = r0 > r1 ? 0 : 1; break; }
+      const n0 = game.units.filter(u => u.side === 0 && !u.dead && !u.withdrawn).length,
+        n1 = game.units.filter(u => u.side === 1 && !u.dead && !u.withdrawn).length;
+      if (n0 !== n1) { first = n0 < n1 ? 0 : 1; game.initTie = (game.initTie || 0) + 1; break; }
+    }
     if (game.scen === 'anchor' && game.turn === 1) { first = game.attacker; for (const u of game.units) if (u.side !== game.attacker && !u.platform) { u.Ecold = u.E; u.E = Math.floor(u.E / 2); } }   // cold drives
     for (const u of game.units) u.hitBy = null;
     // admiral: once a game, seize the initiative after the roll. The computer does it the first turn the fleets are
