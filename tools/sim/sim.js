@@ -294,6 +294,7 @@ function boardingFights(game) {
 // one attack: returns hull boxes rolled
 function attack(u, attacker, fp, kind, game, opts = {}) {
   if (!alive(u)) return 0;
+  if (attacker && attacker.id != null && attacker.sections) (u.hitBy = u.hitBy || new Set()).add(attacker.id);   // for withdrawing units' fire
   const s = sectionFacing(u, attacker || { x: u.x + Math.cos(rad(u.hd)), y: u.y + Math.sin(rad(u.hd)) });
   if (!s) return 0;
   const dfn = defence(u, s, kind, attacker, game, opts);
@@ -893,7 +894,7 @@ function ordnance(game) {
 
 // ---------- ship fire ----------
 function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's combined attacks (target -> type -> fp)
-  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
+  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden) && (!u.routing || (u.hitBy && u.hitBy.has(e.id))));
   u.fired = true;
   if (u.dark || !foes.length) return;
   const targets = new Set(); const plan = new Map();   // target -> {type -> fp}
@@ -1036,6 +1037,7 @@ function fireView(u, sec, grp, t, game) {
   const s = u.sections[sec], g = s && s.groups[grp];
   if (!s || !g || s.dead || !alive(t)) return { ok: false, why: 'gone' };
   if (['flak', 'mine'].includes(g.type)) return { ok: false, why: 'Fires only at ordnance' };
+  if (u.routing && !(u.hitBy && u.hitBy.has(t.id))) return { ok: false, why: 'Withdrawing: fires only at ships that attacked it this turn' };
   if (!bears(u, s, g, t)) return { ok: false, why: 'Out of arc' };
   let r = dist(u, t);
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
@@ -1261,6 +1263,31 @@ function endPhase(game) {
 }
 
 // ---------- victory points ----------
+// morale: the nerve test target by crew quality, and whether a unit has lost half its structure
+const QUAL_PASS = { green: 4, regular: 3, veteran: 2 };
+function halfLost(u) {
+  if (u.sectioned) return u.sections.reduce((a, s) => a + s.dmg, 0) * 2 >= S(u);
+  const s = u.sections[0]; return s.dmg * 2 >= s.S;
+}
+// an admiral who can still act: unused, the flagship on the table and its Command not knocked out
+function admReady(game, side) {
+  const A = game.adm && game.adm[side];
+  if (!A || A.used || !A.flag || !alive(A.flag) || A.flag.sections.some(x => x.crits.command)) return null;
+  return A;
+}
+// a withdrawing unit: full speed (as fast as its engine allows) for the nearest table edge, leaving it if it can
+function routeMove(u) {
+  if (u.platform) return null;
+  const goals = [[u.x, 'x0'], [W - u.x, 'xW'], [u.y, 'y0'], [H - u.y, 'yH']].sort((a, b) => a[0] - b[0]), g = goals[0][1];
+  const left = p => g === 'x0' ? p.x : g === 'xW' ? W - p.x : g === 'y0' ? p.y : H - p.y;
+  let best = null, bs = Infinity;
+  for (const p of plans(u)) {
+    const pose = simulateMove(u, p), off = pose.path.some(offTable);
+    const sc = (off ? -100 : left(pose)) - p.v * 0.01;
+    if (sc < bs) { bs = sc; best = { p, pose, st: p.rot != null ? 'stat' : moveState(p.v) }; }
+  }
+  return best;
+}
 function crippled(u) {
   if (u.sectioned) return u.sections.reduce((a, s) => a + s.dmg, 0) * 2 >= S(u) || u.sections.every(s => s.dead || crossed(s) >= s.S);
   const s = u.sections[0];
@@ -1270,13 +1297,13 @@ function vpOf(u) {
   const half = x => Math.ceil(x / 2);
   if (!u.escort) {
     if (u.dead) return u.sys.pods && !u.captured ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
-    if (u.withdrawn) return half(u.pts);
+    if (u.withdrawn || u.routing) return half(u.pts);
     return crippled(u) ? half(u.pts) : 0;
   }
   const s = u.sections[0], lost = u.n - shipsLeft(u); let v = 0;
   for (let k = 0; k < u.n; k++) {
     if (k < lost) v += u.shipVals[k];
-    else if (u.withdrawn) v += half(u.shipVals[k]);
+    else if (u.withdrawn || u.routing) v += half(u.shipVals[k]);
     else if (k === lost && !u.dead) { const d = s.dmg - lost * u.shipS; if (d * 2 >= u.shipS || crossed(s) >= s.S) v += half(u.shipVals[k]); }
   }
   return v;
@@ -1308,7 +1335,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
-    const us = fl.map(e => makeUnitFull(e.design, e.n || 1, side));
+    const us = fl.map(e => { const u = makeUnitFull(e.design, e.n || 1, side); u.q = QUAL_PASS[e.q] ? e.q : 'regular'; u.flag = !!e.flag; return u; });
     // entry points: a concentrated line (13 December 2026), the most valuable units in the centre and the rest
     // alternating outwards, 5 inches apart (OLD_DEPLOY=1: spread evenly along the whole edge, 2 inches in)
     const slots = entrySlots(us, opts.entry && opts.entry[side] && opts.entry[side].x);
@@ -1335,12 +1362,26 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       if (v != null) u.v = Math.max(0, Math.min(4 * u.E, v | 0));
     }
   }
+  // optional rules from the fleets (Battle page): morale and withdrawal for the whole game, an admiral per side
+  game.morale = !!opts.morale;
+  game.startPts = [0, 1].map(x => game.units.filter(u => u.side === x).reduce((a, u) => a + u.pts, 0));
+  game.adm = [0, 1].map(x => { const a = opts.admiral && opts.admiral[x]; if (!a) return null; const f = game.units.find(u => u.side === x && u.flag) || null; return { flag: f, used: false, cost: B.admiralCost(game.limit) }; });
   game.asp = game.units.filter(u => u.sys.asp);
   game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 500) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
-    const first = d6() > 3 ? 0 : 1;
+    let first = d6() > 3 ? 0 : 1;
+    for (const u of game.units) u.hitBy = null;
+    // admiral: once a game, seize the initiative after the roll. The computer does it the first turn the fleets are
+    // within 36 inches of each other; a player is asked
+    { const lo = 1 - first, A = admReady(game, lo);
+      if (A) {
+        let take = false;
+        if ((opts.human || [])[lo]) { const dec = (yield { phase: 'move', need: 'seize', side: lo, game }) || {}; take = !!dec.seize; }
+        else take = game.turn >= 2 && Math.min(99, ...game.units.filter(u => u.side === lo && alive(u)).flatMap(u => game.units.filter(e => e.side !== lo && alive(e)).map(e => dist(u, e)))) <= 36;
+        if (take) { A.used = true; first = lo; LOG(game, { t: 'seize', side: lo }); }
+      } }
     game.first = first;
     // Move phase: launch, plot simultaneously, move
     const plansNow = new Map();
@@ -1365,7 +1406,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
       const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
       const finish = (u, m) => { applyMove(u, m); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
-      const activate = u => { game.xcache = new Map(); const m = pick(u); u.dark = decideDark(game, u, m); launchNow(u); finish(u, m); };
+      const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
         const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
@@ -1401,14 +1442,16 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       while (pending(0).length || pending(1).length) {
         if (!pending(s).length) s = 1 - s;
         let u;
-        if (human[s]) u = yield* humanMove(s, pending(s), false);
+        // a withdrawing unit moves itself (full speed for the nearest edge): a player's go once they have no other
+        if (human[s] && pending(s).some(x => !x.routing)) u = yield* humanMove(s, pending(s).filter(x => !x.routing), false);
+        else if (human[s]) { u = pending(s)[0]; activate(u); }
         else { u = nextOf(s); activate(u); }
         if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: u };
         // command bridge: once a turn, straight after a unit within 12 inches of a bridge ship moves, a second one may
         if (!bridgeUsed[s] && !oldAI(s) && !OFF.has('bridge')) {
           const br = bridgeOf(s);
           const near = f => br.some(b => dist(b, f) <= 12);
-          const cand = br.length && near(u) ? pending(s).filter(near) : [];
+          const cand = br.length && near(u) ? pending(s).filter(f => near(f) && !f.routing) : [];
           if (cand.length) {
             let v = null;
             if (human[s]) v = yield* humanMove(s, cand, true);
@@ -1502,7 +1545,31 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
     endPhase(game);
+    if (game.morale) {
+      // nerve tests: every unit that has lost at least half its structure rolls a d6 (Green 4+, Regular 3+, Veteran 2+);
+      // on a failure it withdraws. An admiral may re-roll one failed test (the computer saves its most valuable units)
+      for (const u of game.units) {
+        if (!alive(u) || u.platform || u.routing || !halfLost(u)) continue;
+        let r = d6(); const need = QUAL_PASS[u.q] || 3;
+        if (r < need) {
+          const A = admReady(game, u.side);
+          if (A) {
+            let again = false;
+            if ((opts.human || [])[u.side]) { const dec = (yield { phase: 'end', need: 'reroll', side: u.side, game, unit: u.id, roll: r, pass: need }) || {}; again = !!dec.reroll; }
+            else again = u.pts >= 0.15 * game.startPts[u.side];
+            if (again) { A.used = true; const r0 = r; r = d6(); LOG(game, { t: 'reroll', u: u.id, from: r0, to: r }); }
+          }
+        }
+        LOG(game, { t: 'nerve', u: u.id, roll: r, pass: need, ok: r >= need });
+        if (r < need) { u.routing = true; game.stats.routed = (game.stats.routed || 0) + 1; }
+      }
+      // fleet break: a fleet that has lost half its starting points to destruction or withdrawal ends the battle
+      const lost = [0, 1].map(x => game.units.filter(u => u.side === x && (u.dead || u.withdrawn)).reduce((a, u) => a + u.pts, 0));
+      game.broken = [0, 1].filter(x => lost[x] * 2 >= game.startPts[x]);
+      for (const x of game.broken) LOG(game, { t: 'break', side: x });
+    }
     yield { phase: 'end', game };
+    if (game.broken && game.broken.length) break;
     if (SCEN === 'obj' && game.turn >= 3) for (const o of OBJS()) {
       const h = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, o) <= 6).reduce((a, u) => a + u.pts, 0));
       if (h[0] !== h[1]) { game.objVP = game.objVP || [0, 0]; game.objVP[h[0] > h[1] ? 0 : 1] += Math.round(game.limit * 0.02); }
@@ -1511,6 +1578,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   const vp = [0, 0];
   for (const u of game.units) vp[1 - u.side] += vpOf(u);
+  for (const x of [0, 1]) { const A = game.adm && game.adm[x]; if (A && A.flag && A.flag.dead) vp[1 - x] += A.cost; }
   if (game.objVP) { vp[0] += game.objVP[0]; vp[1] += game.objVP[1]; }
   // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
   const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));
@@ -1526,4 +1594,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

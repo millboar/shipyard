@@ -4,7 +4,7 @@
 const TOKENS = /*TOKENS*/null;
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play' },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null },
   arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
@@ -12,13 +12,14 @@ const bt = {
 const BTW = 72, BTH = 48;
 window.__bfcBattle = () => bt;   // for automated tests
 const CRAFT_TOKEN = { fbomber: 'fighter-bomber', repair: 'shuttle', layer: 'minelayer' };
-const PHASE_NAME = { entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
+const PHASE_NAME = { seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
 const KIND_NAME = { salvo: 'missile salvo', smart: 'smart missiles', craft: 'small craft strike', bomber: 'bomber strike', pd: 'point defence', massdriver: 'mass driver', ion: 'ion cannon', siege: 'siege cannon', swarm: 'swarm rockets', plasma: 'plasma cannon', kinetic: 'kinetic battery', thermal: 'thermal cannon', scatter: 'scatter cannon', graviton: 'graviton projector' };
 
 /* ---------- fleets that can play ---------- */
 function battleFleets() {
   const out = [];
-  for (const f of store.fleets) out.push({ key: 'my:' + f.id, name: f.name || 'Untitled fleet', group: 'Your fleets', limit: f.limit || 1500, units: () => f.units.map(u => ({ design: byId(u.design), n: u.n || 1 })).filter(u => u.design) });
+  for (const f of store.fleets) out.push({ key: 'my:' + f.id, name: f.name || 'Untitled fleet', group: 'Your fleets', limit: f.limit || 1500, morale: !!f.morale, admiral: !!f.admiral && f.units.some(u => u.flag), doctrine: f.doctrine || null,
+    units: () => f.units.map(u => ({ design: byId(u.design), n: u.n || 1, q: f.morale ? (u.q || 'regular') : 'regular', flag: !!(f.admiral && u.flag) })).filter(u => u.design) });
   for (const p of officialPacks()) (p.fleets || []).forEach((f, i) => out.push({ key: 'off:' + p.id + ':' + i, name: f.name, group: 'Official sample fleets', limit: f.limit || 1500,
     units: () => f.units.map(u => ({ design: normDesign(clone(p.designs.find(d => d.id === u.design))), n: u.n || 1 })).filter(u => u.design) }));
   return out;
@@ -65,11 +66,11 @@ function runBattle() {
   BFCSIM.setSeed(bt.cfg.seed);
   const limit = Math.max(A.limit, Bf.limit);
   if (bt.cfg.mode === 'play') {
-    startLive({ v: 1, names: [A.name, Bf.name], col: bt.cfg.col.slice(), seed: bt.cfg.seed, limit, fa: clone(fa), fb: clone(fb), decs: [] });
+    startLive({ v: 1, names: [A.name, Bf.name], col: bt.cfg.col.slice(), seed: bt.cfg.seed, limit, fa: clone(fa), fb: clone(fb), rules: gameRules(A, Bf), decs: [] });
     bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0;
     renderBattle(); return;
   }
-  const gen = BFCSIM.playSteps(fa, fb, { log: true, limit });
+  const gen = BFCSIM.playSteps(fa, fb, { log: true, limit, ...gameRules(A, Bf) });
   const frames = []; let meta = null, r, li = 0;
   while (!(r = gen.next()).done) {
     const st = r.value, g = st.game;
@@ -84,10 +85,13 @@ function runBattle() {
    A game against the computer is its fleets, its dice seed and the player's decisions in order: replaying the
    decisions rebuilds every frame exactly, so the same record gives autosave, save files and undo. */
 const BSAVE = 'bfc-battle-v1';
+// optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
+const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)] }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
-  const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true });
+  const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true, ...(sv.rules || {}) });
   bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: sv.names, limit: sv.limit, seed: sv.seed, col: sv.col.slice(), save: { ...sv, decs: [] } };
   bt.replaying = true;
   try {
@@ -146,7 +150,7 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
@@ -172,7 +176,7 @@ function liveAdvance(dec, first) {
   while (!r.done) {
     const st = r.value, g = st.game; R.game = g;
     if (!R.meta) R.meta = battleMeta(g);
-    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : 'fire' }, g, []); R.now.need = st.need; break; }
+    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
     R.frames.push(battleSnap(st, g, g.log.slice(R.li))); R.li = g.log.length;
     r = R.gen.next();
   }
@@ -297,6 +301,8 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  nerve: ['Morale and withdrawal', 'In the End phase every unit that has lost at least half its structure rolls a d6: Green passes on 4+, Regular 3+, Veteran 2+. On a failure it withdraws: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. A fleet that has lost half its starting points to destruction or withdrawal breaks, and the battle ends.'],
+  admiral: ['Admiral', 'Once a game, the admiral may re-roll one roll for the fleet or seize the initiative after it is rolled. A Command critical on the flagship stops the admiral until repaired; if the flagship is destroyed or captured, the enemy scores the admiral\'s cost.'],
   split: ['Splitting fire', 'A group may divide its firepower between several targets in the same arc. Each target uses one fire control, and each portion is a separate attack.'],
   fdc: ['Fire-direction centre', 'Every friendly ship within 6 inches of the centre ship may combine fire with it and each other as if one squadron. Each ship still uses one fire control on a target. The group fires as one turn of the fire step; the other player may then fire that many units in a row.'],
   boarding: ['Boarding', 'Instead of firing one weapon group, a ship within 2 inches of an enemy ship may send marine teams across, or launch a boarding torpedo at one within 12 inches (one fire control; point defence may shoot it down). Teams fight in the End phase.'],
@@ -338,6 +344,18 @@ function renderDecision0() {
         <label>Entry <input type="number" min="0" max="72" step="1" value="${o.x}" data-ent="x" data-id="${u.id}" aria-label="${esc(m.name)} entry point">"</label>
         <label>Speed <input type="number" min="0" max="${4 * u.E}" step="1" value="${o.v}" data-ent="v" data-id="${u.id}" aria-label="${esc(m.name)} starting speed">" <small class="muted">(top ${4 * u.E})</small></label></div>`; }).join('')}</div>
       <button class="btn pri" data-b="go-entry">Start the battle</button>`;
+    return;
+  }
+  if (n.need === 'seize') {
+    const A = g.adm[n.side], fl = A && A.flag;
+    el.innerHTML = `<h2>Turn ${g.turn}: the computer won the initiative</h2><p class="muted bhelp">Your ${rt('admiral', 'admiral')} aboard ${fl ? esc(unitLabel(R.meta[fl.id])) : 'the flagship'} can seize it for this turn, as if you had won the roll. Once a game: it can't then re-roll a nerve test.</p>
+      <div class="row"><button class="btn pri" data-b="seize-yes">Seize the initiative</button><button class="btn" data-b="seize-no">Not now</button></div>`;
+    return;
+  }
+  if (n.need === 'reroll') {
+    const m = R.meta[n.unit];
+    el.innerHTML = `<h2>${esc(unitLabel(m))} fails its nerve test</h2><p class="muted bhelp">It rolled ${n.roll} and needed ${n.pass} or more. On a failure it ${rt('nerve', 'withdraws')}: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. Your ${rt('admiral', 'admiral')} can re-roll it, once a game.</p>
+      <div class="row"><button class="btn pri" data-b="reroll-yes">Re-roll</button><button class="btn" data-b="reroll-no">Let it withdraw</button></div>`;
     return;
   }
   if (n.need === 'first') {
@@ -496,7 +514,10 @@ function renderBattle() {
         <div><label class="lab" for="bseed">Dice seed</label><br><input id="bseed" type="number" min="1" max="999999" value="${bt.cfg.seed}" style="width:9em"> <button type="button" class="btn sm" data-b="reseed">New</button></div>
         <div style="align-self:flex-end"><button class="btn pri" data-b="run">Start battle</button></div>
       </div>
-      <p class="muted bnote">Not played by the computer yet: scenarios other than Pitched battle, terrain, mines and mine layers, graviton pushes, morale and crew quality, fleet doctrines, admirals and precision strikes. Electronic warfare is off.</p>
+      ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
+        return `<div class="bopt"><label class="chk"><input type="checkbox" id="bmor"${mor ? ' checked' : ''}><span>${rt('nerve', 'Morale and withdrawal')}: crew quality, nerve tests and fleet break${A && A.morale || Bf && Bf.morale ? '' : ' (every unit Regular)'}</span></label>
+        <span class="muted">${adm.length ? `Admirals: ${adm.join(' and ')} (from the fleet). ` : ''}${doc.length ? 'Fleet doctrines are not played yet: they are ignored in this game.' : ''}</span></div>`; })()}
+      <p class="muted bnote">Not played by the computer yet: scenarios other than Pitched battle, terrain, mines and mine layers, graviton pushes, fleet doctrines and precision strikes. Electronic warfare is off.</p>
     </section>`;
     view.innerHTML = o; return;
   }
@@ -598,7 +619,7 @@ function renderUnitPanel() {
   if (bt.sel == null) { el.innerHTML = `<p class="muted" style="margin:0">Tap a ship on the table or in the lists below to see its state.</p>`; return; }
   const u = f.units.find(x => x.id === bt.sel), m = R.meta[bt.sel];
   const boxes = s => { let h = ''; const crossedW = Math.min(s.S, Math.floor(s.wh / 2)); for (let b = 0; b < s.S; b++) h += `<i class="${b < s.dmg ? 'x' : ''}"></i>`; return `<div class="bbox" title="Structure">${h}</div><div class="muted" style="font-size:12px">${s.S - Math.min(s.S, s.dmg)} of ${s.S} structure left${s.ablMax ? ` · ablative ${s.abl}/${s.ablMax}` : ''} · ${rt('weapbox', `${crossedW} weapons box${crossedW === 1 ? '' : 'es'} crossed out`)}</div>${s.crits.length ? `<div class="bcrit">Critical hits: ${s.crits.map(esc).join(', ')}</div>` : ''}${s.boarders ? `<div class="bcrit">${s.boarders} enemy team${s.boarders > 1 ? 's' : ''} aboard</div>` : ''}`; };
-  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
+  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.q ? ' · ' + rt('nerve', { green: 'Green', regular: 'Regular', veteran: 'Veteran' }[u.q]) : ''}${u.flag ? ' · ' + rt('admiral', 'flagship') : ''}${u.rout ? ' · ' + rt('nerve', 'withdrawing') : ''}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
   el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">${esc(unitLabel(m))}</h2><span class="muted">${esc(m.type)} · ${m.pts} pts</span></div>
     <div class="muted" style="margin:2px 0 8px">${state}${m.escort ? ` · ${u.ships} of ${m.n} ships` : ''}${u.craft ? ` · ${u.craft} flight${u.craft > 1 ? 's' : ''} aboard` : ''}</div>
     ${u.sec.map(s => `${u.sec.length > 1 ? `<div class="lab" style="margin-top:6px">${esc(s.arc)} section${s.dead ? ' (destroyed)' : ''}</div>` : ''}${boxes(s)}`).join('')}
@@ -706,6 +727,10 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'nerve') return `${nm(e.u)} takes a nerve test: ${e.roll} against ${e.pass}+, ${e.ok ? 'it holds' : '<b>it withdraws</b>'}.`;
+  if (e.t === 'reroll') return `The admiral re-rolls ${nm(e.u)}'s nerve test: ${e.from} becomes ${e.to}.`;
+  if (e.t === 'seize') return `<b>${esc(bt.rep.names[e.side])}'s admiral seizes the initiative.</b>`;
+  if (e.t === 'break') return `<b>${esc(bt.rep.names[e.side])} has lost half its fleet and breaks. The battle ends.</b>`;
   if (e.t === 'torpstop') return `Point defence from ${nm(e.by)} destroys a boarding torpedo aimed at ${nm(e.u)}.`;
   if (e.t === 'capture') return `<b>${nm(e.u)} is captured.</b>`;
   return '';
@@ -854,6 +879,8 @@ function drawUnit(x, v, R, u, wreck, ghost) {
     x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(cx - w / 2, cy, w, 4);
     x.fillStyle = fr > 0.5 ? '#46C26B' : fr > 0.25 ? '#E0A82E' : '#E5483B'; x.fillRect(cx - w / 2, cy, w * fr, 4);
     if (u.stun) { x.fillStyle = '#7FD8FF'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'left'; x.fillText('ion ' + u.stun, cx + w / 2 + 3, cy + 5); }
+    if (u.rout) { x.fillStyle = '#FFB86B'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('withdrawing', cx, cy + 15); }
+    if (u.flag) { x.fillStyle = '#FFE08A'; x.font = '700 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('★', cx, sy(v, u.y) - m.base / 2 * v.ppi - 4); }
   }
 }
 
@@ -932,6 +959,8 @@ view.addEventListener('click', e => {
     liveAdvance({ plots: clone(bt.plots), launch: { ...bt.launch }, strike: bt.strike });
   }
   else if (a === 'first-me' || a === 'first-them') liveAdvance({ first: a === 'first-me' ? 'me' : 'them' });
+  else if (a === 'seize-yes' || a === 'seize-no') liveAdvance({ seize: a === 'seize-yes' });
+  else if (a === 'reroll-yes' || a === 'reroll-no') liveAdvance({ reroll: a === 'reroll-yes' });
   else if (a === 'go-pass') liveAdvance({ pass: true });
   else if (a === 'go-move') {
     const u = liveUnit(bt.psel), c = u && previewMove(u);
@@ -993,7 +1022,8 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bstk') bt.strike = e.target.value ? +e.target.value : null;
   else if (e.target.dataset.b === 'thr') { bt.plots[bt.psel].thr = e.target.checked; renderDecision(); drawBattle(); }
   else if (e.target.dataset.b === 'lnch') bt.launch[bt.psel] = e.target.checked;
-  else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) readBattleCfg();
+  else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) { readBattleCfg(); if (e.target.id !== 'bseed') { bt.cfg.morale = null; renderBattle(); } }
+  else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
 });
 view.addEventListener('input', e => { if (route() === 'battle' && e.target.id === 'bscrub') { stopPlay(); bgo(+e.target.value); } });
 function applyEntry() {

@@ -1554,6 +1554,7 @@ function boardingFights(game) {
 // one attack: returns hull boxes rolled
 function attack(u, attacker, fp, kind, game, opts = {}) {
   if (!alive(u)) return 0;
+  if (attacker && attacker.id != null && attacker.sections) (u.hitBy = u.hitBy || new Set()).add(attacker.id);   // for withdrawing units' fire
   const s = sectionFacing(u, attacker || { x: u.x + Math.cos(rad(u.hd)), y: u.y + Math.sin(rad(u.hd)) });
   if (!s) return 0;
   const dfn = defence(u, s, kind, attacker, game, opts);
@@ -2153,7 +2154,7 @@ function ordnance(game) {
 
 // ---------- ship fire ----------
 function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's combined attacks (target -> type -> fp)
-  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
+  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden) && (!u.routing || (u.hitBy && u.hitBy.has(e.id))));
   u.fired = true;
   if (u.dark || !foes.length) return;
   const targets = new Set(); const plan = new Map();   // target -> {type -> fp}
@@ -2296,6 +2297,7 @@ function fireView(u, sec, grp, t, game) {
   const s = u.sections[sec], g = s && s.groups[grp];
   if (!s || !g || s.dead || !alive(t)) return { ok: false, why: 'gone' };
   if (['flak', 'mine'].includes(g.type)) return { ok: false, why: 'Fires only at ordnance' };
+  if (u.routing && !(u.hitBy && u.hitBy.has(t.id))) return { ok: false, why: 'Withdrawing: fires only at ships that attacked it this turn' };
   if (!bears(u, s, g, t)) return { ok: false, why: 'Out of arc' };
   let r = dist(u, t);
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
@@ -2521,6 +2523,31 @@ function endPhase(game) {
 }
 
 // ---------- victory points ----------
+// morale: the nerve test target by crew quality, and whether a unit has lost half its structure
+const QUAL_PASS = { green: 4, regular: 3, veteran: 2 };
+function halfLost(u) {
+  if (u.sectioned) return u.sections.reduce((a, s) => a + s.dmg, 0) * 2 >= S(u);
+  const s = u.sections[0]; return s.dmg * 2 >= s.S;
+}
+// an admiral who can still act: unused, the flagship on the table and its Command not knocked out
+function admReady(game, side) {
+  const A = game.adm && game.adm[side];
+  if (!A || A.used || !A.flag || !alive(A.flag) || A.flag.sections.some(x => x.crits.command)) return null;
+  return A;
+}
+// a withdrawing unit: full speed (as fast as its engine allows) for the nearest table edge, leaving it if it can
+function routeMove(u) {
+  if (u.platform) return null;
+  const goals = [[u.x, 'x0'], [W - u.x, 'xW'], [u.y, 'y0'], [H - u.y, 'yH']].sort((a, b) => a[0] - b[0]), g = goals[0][1];
+  const left = p => g === 'x0' ? p.x : g === 'xW' ? W - p.x : g === 'y0' ? p.y : H - p.y;
+  let best = null, bs = Infinity;
+  for (const p of plans(u)) {
+    const pose = simulateMove(u, p), off = pose.path.some(offTable);
+    const sc = (off ? -100 : left(pose)) - p.v * 0.01;
+    if (sc < bs) { bs = sc; best = { p, pose, st: p.rot != null ? 'stat' : moveState(p.v) }; }
+  }
+  return best;
+}
 function crippled(u) {
   if (u.sectioned) return u.sections.reduce((a, s) => a + s.dmg, 0) * 2 >= S(u) || u.sections.every(s => s.dead || crossed(s) >= s.S);
   const s = u.sections[0];
@@ -2530,13 +2557,13 @@ function vpOf(u) {
   const half = x => Math.ceil(x / 2);
   if (!u.escort) {
     if (u.dead) return u.sys.pods && !u.captured ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
-    if (u.withdrawn) return half(u.pts);
+    if (u.withdrawn || u.routing) return half(u.pts);
     return crippled(u) ? half(u.pts) : 0;
   }
   const s = u.sections[0], lost = u.n - shipsLeft(u); let v = 0;
   for (let k = 0; k < u.n; k++) {
     if (k < lost) v += u.shipVals[k];
-    else if (u.withdrawn) v += half(u.shipVals[k]);
+    else if (u.withdrawn || u.routing) v += half(u.shipVals[k]);
     else if (k === lost && !u.dead) { const d = s.dmg - lost * u.shipS; if (d * 2 >= u.shipS || crossed(s) >= s.S) v += half(u.shipVals[k]); }
   }
   return v;
@@ -2568,7 +2595,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
-    const us = fl.map(e => makeUnitFull(e.design, e.n || 1, side));
+    const us = fl.map(e => { const u = makeUnitFull(e.design, e.n || 1, side); u.q = QUAL_PASS[e.q] ? e.q : 'regular'; u.flag = !!e.flag; return u; });
     // entry points: a concentrated line (13 December 2026), the most valuable units in the centre and the rest
     // alternating outwards, 5 inches apart (OLD_DEPLOY=1: spread evenly along the whole edge, 2 inches in)
     const slots = entrySlots(us, opts.entry && opts.entry[side] && opts.entry[side].x);
@@ -2595,12 +2622,26 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       if (v != null) u.v = Math.max(0, Math.min(4 * u.E, v | 0));
     }
   }
+  // optional rules from the fleets (Battle page): morale and withdrawal for the whole game, an admiral per side
+  game.morale = !!opts.morale;
+  game.startPts = [0, 1].map(x => game.units.filter(u => u.side === x).reduce((a, u) => a + u.pts, 0));
+  game.adm = [0, 1].map(x => { const a = opts.admiral && opts.admiral[x]; if (!a) return null; const f = game.units.find(u => u.side === x && u.flag) || null; return { flag: f, used: false, cost: B.admiralCost(game.limit) }; });
   game.asp = game.units.filter(u => u.sys.asp);
   game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 500) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
-    const first = d6() > 3 ? 0 : 1;
+    let first = d6() > 3 ? 0 : 1;
+    for (const u of game.units) u.hitBy = null;
+    // admiral: once a game, seize the initiative after the roll. The computer does it the first turn the fleets are
+    // within 36 inches of each other; a player is asked
+    { const lo = 1 - first, A = admReady(game, lo);
+      if (A) {
+        let take = false;
+        if ((opts.human || [])[lo]) { const dec = (yield { phase: 'move', need: 'seize', side: lo, game }) || {}; take = !!dec.seize; }
+        else take = game.turn >= 2 && Math.min(99, ...game.units.filter(u => u.side === lo && alive(u)).flatMap(u => game.units.filter(e => e.side !== lo && alive(e)).map(e => dist(u, e)))) <= 36;
+        if (take) { A.used = true; first = lo; LOG(game, { t: 'seize', side: lo }); }
+      } }
     game.first = first;
     // Move phase: launch, plot simultaneously, move
     const plansNow = new Map();
@@ -2625,7 +2666,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
       const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
       const finish = (u, m) => { applyMove(u, m); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
-      const activate = u => { game.xcache = new Map(); const m = pick(u); u.dark = decideDark(game, u, m); launchNow(u); finish(u, m); };
+      const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
         const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
@@ -2661,14 +2702,16 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       while (pending(0).length || pending(1).length) {
         if (!pending(s).length) s = 1 - s;
         let u;
-        if (human[s]) u = yield* humanMove(s, pending(s), false);
+        // a withdrawing unit moves itself (full speed for the nearest edge): a player's go once they have no other
+        if (human[s] && pending(s).some(x => !x.routing)) u = yield* humanMove(s, pending(s).filter(x => !x.routing), false);
+        else if (human[s]) { u = pending(s)[0]; activate(u); }
         else { u = nextOf(s); activate(u); }
         if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: u };
         // command bridge: once a turn, straight after a unit within 12 inches of a bridge ship moves, a second one may
         if (!bridgeUsed[s] && !oldAI(s) && !OFF.has('bridge')) {
           const br = bridgeOf(s);
           const near = f => br.some(b => dist(b, f) <= 12);
-          const cand = br.length && near(u) ? pending(s).filter(near) : [];
+          const cand = br.length && near(u) ? pending(s).filter(f => near(f) && !f.routing) : [];
           if (cand.length) {
             let v = null;
             if (human[s]) v = yield* humanMove(s, cand, true);
@@ -2762,7 +2805,31 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
     endPhase(game);
+    if (game.morale) {
+      // nerve tests: every unit that has lost at least half its structure rolls a d6 (Green 4+, Regular 3+, Veteran 2+);
+      // on a failure it withdraws. An admiral may re-roll one failed test (the computer saves its most valuable units)
+      for (const u of game.units) {
+        if (!alive(u) || u.platform || u.routing || !halfLost(u)) continue;
+        let r = d6(); const need = QUAL_PASS[u.q] || 3;
+        if (r < need) {
+          const A = admReady(game, u.side);
+          if (A) {
+            let again = false;
+            if ((opts.human || [])[u.side]) { const dec = (yield { phase: 'end', need: 'reroll', side: u.side, game, unit: u.id, roll: r, pass: need }) || {}; again = !!dec.reroll; }
+            else again = u.pts >= 0.15 * game.startPts[u.side];
+            if (again) { A.used = true; const r0 = r; r = d6(); LOG(game, { t: 'reroll', u: u.id, from: r0, to: r }); }
+          }
+        }
+        LOG(game, { t: 'nerve', u: u.id, roll: r, pass: need, ok: r >= need });
+        if (r < need) { u.routing = true; game.stats.routed = (game.stats.routed || 0) + 1; }
+      }
+      // fleet break: a fleet that has lost half its starting points to destruction or withdrawal ends the battle
+      const lost = [0, 1].map(x => game.units.filter(u => u.side === x && (u.dead || u.withdrawn)).reduce((a, u) => a + u.pts, 0));
+      game.broken = [0, 1].filter(x => lost[x] * 2 >= game.startPts[x]);
+      for (const x of game.broken) LOG(game, { t: 'break', side: x });
+    }
     yield { phase: 'end', game };
+    if (game.broken && game.broken.length) break;
     if (SCEN === 'obj' && game.turn >= 3) for (const o of OBJS()) {
       const h = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, o) <= 6).reduce((a, u) => a + u.pts, 0));
       if (h[0] !== h[1]) { game.objVP = game.objVP || [0, 0]; game.objVP[h[0] > h[1] ? 0 : 1] += Math.round(game.limit * 0.02); }
@@ -2771,6 +2838,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   const vp = [0, 0];
   for (const u of game.units) vp[1 - u.side] += vpOf(u);
+  for (const x of [0, 1]) { const A = game.adm && game.adm[x]; if (A && A.flag && A.flag.dead) vp[1 - x] += A.cost; }
   if (game.objVP) { vp[0] += game.objVP[0]; vp[1] += game.objVP[1]; }
   // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
   const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));
@@ -2786,7 +2854,7 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
 
 return module.exports; })();
 </script>
@@ -4038,7 +4106,7 @@ view.addEventListener('click', e => {
 const TOKENS = {"craft":{"kestrel-free-systems":{"assault":"kestrel-free-systems/craft-assault.webp","bomber":"kestrel-free-systems/craft-bomber.webp","decoy":"kestrel-free-systems/craft-decoy.webp","ew":"kestrel-free-systems/craft-ew.webp","fighter":"kestrel-free-systems/craft-fighter.webp","fighter-bomber":"kestrel-free-systems/craft-fighter-bomber.webp","gunship":"kestrel-free-systems/craft-gunship.webp","gunship-heavy":"kestrel-free-systems/craft-gunship-heavy.webp","gunship-interdictor":"kestrel-free-systems/craft-gunship-interdictor.webp","gunship-light":"kestrel-free-systems/craft-gunship-light.webp","gunship-missile":"kestrel-free-systems/craft-gunship-missile.webp","gunship-pd":"kestrel-free-systems/craft-gunship-pd.webp","interceptor":"kestrel-free-systems/craft-interceptor.webp","minelayer":"kestrel-free-systems/craft-minelayer.webp","recon":"kestrel-free-systems/craft-recon.webp","shuttle":"kestrel-free-systems/craft-shuttle.webp","swarm":"kestrel-free-systems/craft-swarm.webp","sweeper":"kestrel-free-systems/craft-sweeper.webp","torpedo":"kestrel-free-systems/craft-torpedo.webp"},"meridian-directorate":{"assault":"meridian-directorate/craft-assault.webp","bomber":"meridian-directorate/craft-bomber.webp","decoy":"meridian-directorate/craft-decoy.webp","ew":"meridian-directorate/craft-ew.webp","fighter":"meridian-directorate/craft-fighter.webp","fighter-bomber":"meridian-directorate/craft-fighter-bomber.webp","gunship":"meridian-directorate/craft-gunship.webp","gunship-heavy":"meridian-directorate/craft-gunship-heavy.webp","gunship-interdictor":"meridian-directorate/craft-gunship-interdictor.webp","gunship-light":"meridian-directorate/craft-gunship-light.webp","gunship-missile":"meridian-directorate/craft-gunship-missile.webp","gunship-pd":"meridian-directorate/craft-gunship-pd.webp","interceptor":"meridian-directorate/craft-interceptor.webp","minelayer":"meridian-directorate/craft-minelayer.webp","recon":"meridian-directorate/craft-recon.webp","shuttle":"meridian-directorate/craft-shuttle.webp","swarm":"meridian-directorate/craft-swarm.webp","sweeper":"meridian-directorate/craft-sweeper.webp","torpedo":"meridian-directorate/craft-torpedo.webp"},"peacekeepers":{"assault":"peacekeepers/craft-assault.webp","bomber":"peacekeepers/craft-bomber.webp","decoy":"peacekeepers/craft-decoy.webp","ew":"peacekeepers/craft-ew.webp","fighter":"peacekeepers/craft-fighter.webp","fighter-bomber":"peacekeepers/craft-fighter-bomber.webp","gunship":"peacekeepers/craft-gunship.webp","gunship-heavy":"peacekeepers/craft-gunship-heavy.webp","gunship-interdictor":"peacekeepers/craft-gunship-interdictor.webp","gunship-light":"peacekeepers/craft-gunship-light.webp","gunship-missile":"peacekeepers/craft-gunship-missile.webp","gunship-pd":"peacekeepers/craft-gunship-pd.webp","interceptor":"peacekeepers/craft-interceptor.webp","minelayer":"peacekeepers/craft-minelayer.webp","recon":"peacekeepers/craft-recon.webp","shuttle":"peacekeepers/craft-shuttle.webp","swarm":"peacekeepers/craft-swarm.webp","sweeper":"peacekeepers/craft-sweeper.webp","torpedo":"peacekeepers/craft-torpedo.webp"},"solarian-remnant":{"assault":"solarian-remnant/craft-assault.webp","bomber":"solarian-remnant/craft-bomber.webp","decoy":"solarian-remnant/craft-decoy.webp","ew":"solarian-remnant/craft-ew.webp","fighter":"solarian-remnant/craft-fighter.webp","fighter-bomber":"solarian-remnant/craft-fighter-bomber.webp","gunship":"solarian-remnant/craft-gunship.webp","gunship-heavy":"solarian-remnant/craft-gunship-heavy.webp","gunship-interdictor":"solarian-remnant/craft-gunship-interdictor.webp","gunship-light":"solarian-remnant/craft-gunship-light.webp","gunship-missile":"solarian-remnant/craft-gunship-missile.webp","gunship-pd":"solarian-remnant/craft-gunship-pd.webp","interceptor":"solarian-remnant/craft-interceptor.webp","minelayer":"solarian-remnant/craft-minelayer.webp","recon":"solarian-remnant/craft-recon.webp","shuttle":"solarian-remnant/craft-shuttle.webp","swarm":"solarian-remnant/craft-swarm.webp","sweeper":"solarian-remnant/craft-sweeper.webp","torpedo":"solarian-remnant/craft-torpedo.webp"},"thalassan-communion":{"assault":"thalassan-communion/craft-assault.webp","bomber":"thalassan-communion/craft-bomber.webp","decoy":"thalassan-communion/craft-decoy.webp","ew":"thalassan-communion/craft-ew.webp","fighter":"thalassan-communion/craft-fighter.webp","fighter-bomber":"thalassan-communion/craft-fighter-bomber.webp","gunship":"thalassan-communion/craft-gunship.webp","gunship-heavy":"thalassan-communion/craft-gunship-heavy.webp","gunship-interdictor":"thalassan-communion/craft-gunship-interdictor.webp","gunship-light":"thalassan-communion/craft-gunship-light.webp","gunship-missile":"thalassan-communion/craft-gunship-missile.webp","gunship-pd":"thalassan-communion/craft-gunship-pd.webp","interceptor":"thalassan-communion/craft-interceptor.webp","minelayer":"thalassan-communion/craft-minelayer.webp","recon":"thalassan-communion/craft-recon.webp","shuttle":"thalassan-communion/craft-shuttle.webp","swarm":"thalassan-communion/craft-swarm.webp","sweeper":"thalassan-communion/craft-sweeper.webp","torpedo":"thalassan-communion/craft-torpedo.webp"},"vantage-consortium":{"assault":"vantage-consortium/craft-assault.webp","bomber":"vantage-consortium/craft-bomber.webp","decoy":"vantage-consortium/craft-decoy.webp","ew":"vantage-consortium/craft-ew.webp","fighter":"vantage-consortium/craft-fighter.webp","fighter-bomber":"vantage-consortium/craft-fighter-bomber.webp","gunship":"vantage-consortium/craft-gunship.webp","gunship-heavy":"vantage-consortium/craft-gunship-heavy.webp","gunship-interdictor":"vantage-consortium/craft-gunship-interdictor.webp","gunship-light":"vantage-consortium/craft-gunship-light.webp","gunship-missile":"vantage-consortium/craft-gunship-missile.webp","gunship-pd":"vantage-consortium/craft-gunship-pd.webp","interceptor":"vantage-consortium/craft-interceptor.webp","minelayer":"vantage-consortium/craft-minelayer.webp","recon":"vantage-consortium/craft-recon.webp","shuttle":"vantage-consortium/craft-shuttle.webp","swarm":"vantage-consortium/craft-swarm.webp","sweeper":"vantage-consortium/craft-sweeper.webp","torpedo":"vantage-consortium/craft-torpedo.webp"},"veyr-ascendancy":{"assault":"veyr-ascendancy/craft-assault.webp","bomber":"veyr-ascendancy/craft-bomber.webp","decoy":"veyr-ascendancy/craft-decoy.webp","ew":"veyr-ascendancy/craft-ew.webp","fighter":"veyr-ascendancy/craft-fighter.webp","fighter-bomber":"veyr-ascendancy/craft-fighter-bomber.webp","gunship":"veyr-ascendancy/craft-gunship.webp","gunship-heavy":"veyr-ascendancy/craft-gunship-heavy.webp","gunship-interdictor":"veyr-ascendancy/craft-gunship-interdictor.webp","gunship-light":"veyr-ascendancy/craft-gunship-light.webp","gunship-missile":"veyr-ascendancy/craft-gunship-missile.webp","gunship-pd":"veyr-ascendancy/craft-gunship-pd.webp","interceptor":"veyr-ascendancy/craft-interceptor.webp","minelayer":"veyr-ascendancy/craft-minelayer.webp","recon":"veyr-ascendancy/craft-recon.webp","shuttle":"veyr-ascendancy/craft-shuttle.webp","swarm":"veyr-ascendancy/craft-swarm.webp","sweeper":"veyr-ascendancy/craft-sweeper.webp","torpedo":"veyr-ascendancy/craft-torpedo.webp"}},"pxmm":3.5,"ships":{"accord":{"aspect":0.5895,"file":"peacekeepers/accord.webp","h":469,"mm":134.0,"pack":"peacekeepers","w":276},"aerie":{"aspect":0.4384,"file":"kestrel-free-systems/aerie.webp","h":287,"mm":82.0,"pack":"kestrel-free-systems","w":126},"almoner":{"aspect":0.406,"file":"solarian-remnant/almoner.webp","h":210,"mm":60.0,"pack":"solarian-remnant","w":85},"arbiter":{"aspect":0.3638,"file":"peacekeepers/arbiter.webp","h":196,"mm":56.0,"pack":"peacekeepers","w":71},"archduke":{"aspect":0.4249,"file":"solarian-remnant/archduke.webp","h":366,"mm":104.5,"pack":"solarian-remnant","w":155},"armiger":{"aspect":0.4249,"file":"solarian-remnant/armiger.webp","h":154,"mm":44.0,"pack":"solarian-remnant","w":65},"ashkarr":{"aspect":0.3785,"file":"veyr-ascendancy/ashkarr.webp","h":236,"mm":67.5,"pack":"veyr-ascendancy","w":89},"assembly":{"aspect":0.672,"file":"peacekeepers/assembly.webp","h":411,"mm":117.5,"pack":"peacekeepers","w":276},"associate":{"aspect":0.5449,"file":"vantage-consortium/associate.webp","h":108,"mm":31.0,"pack":"vantage-consortium","w":59},"attache":{"aspect":0.5169,"file":"peacekeepers/attache.webp","h":196,"mm":56.0,"pack":"peacekeepers","w":101},"auditor":{"aspect":0.5449,"file":"vantage-consortium/auditor.webp","h":189,"mm":54.0,"pack":"vantage-consortium","w":103},"banneret":{"aspect":0.4138,"file":"solarian-remnant/banneret.webp","h":122,"mm":35.0,"pack":"solarian-remnant","w":50},"barbican":{"aspect":0.2714,"file":"meridian-directorate/barbican.webp","h":236,"mm":67.5,"pack":"meridian-directorate","w":64},"baron":{"aspect":0.332,"file":"solarian-remnant/baron.webp","h":154,"mm":44.0,"pack":"solarian-remnant","w":51},"bastion":{"aspect":0.261,"file":"meridian-directorate/bastion.webp","h":231,"mm":66.0,"pack":"meridian-directorate","w":60},"boardroom":{"aspect":0.5637,"file":"vantage-consortium/boardroom.webp","h":296,"mm":84.5,"pack":"vantage-consortium","w":167},"buccaneer":{"aspect":0.4384,"file":"kestrel-free-systems/buccaneer.webp","h":154,"mm":44.0,"pack":"kestrel-free-systems","w":68},"cabal":{"aspect":0.4028,"file":"solarian-remnant/cabal.webp","h":196,"mm":56.0,"pack":"solarian-remnant","w":79},"calameth":{"aspect":0.4765,"file":"thalassan-communion/calameth.webp","h":236,"mm":67.5,"pack":"thalassan-communion","w":112},"castellan":{"aspect":0.2338,"file":"meridian-directorate/castellan.webp","h":350,"mm":100.0,"pack":"meridian-directorate","w":82},"cavalcade":{"aspect":0.4823,"file":"solarian-remnant/cavalcade.webp","h":271,"mm":77.5,"pack":"solarian-remnant","w":131},"caveat":{"aspect":0.332,"file":"peacekeepers/caveat.webp","h":94,"mm":27.0,"pack":"peacekeepers","w":31},"censor":{"aspect":0.4249,"file":"solarian-remnant/censor.webp","h":196,"mm":56.0,"pack":"solarian-remnant","w":83},"chairman":{"aspect":0.4551,"file":"vantage-consortium/chairman.webp","h":362,"mm":103.5,"pack":"vantage-consortium","w":165},"champion":{"aspect":0.571,"file":"solarian-remnant/champion.webp","h":154,"mm":44.0,"pack":"solarian-remnant","w":88},"charter":{"aspect":0.6402,"file":"peacekeepers/charter.webp","h":418,"mm":119.5,"pack":"peacekeepers","w":268},"chief-executive":{"aspect":0.3862,"file":"vantage-consortium/chief-executive.webp","h":469,"mm":134.0,"pack":"vantage-consortium","w":181},"chivalry":{"aspect":0.4028,"file":"solarian-remnant/chivalry.webp","h":296,"mm":84.5,"pack":"solarian-remnant","w":119},"claimant":{"aspect":0.4264,"file":"solarian-remnant/claimant.webp","h":231,"mm":66.0,"pack":"solarian-remnant","w":99},"collector":{"aspect":0.5449,"file":"vantage-consortium/collector.webp","h":122,"mm":35.0,"pack":"vantage-consortium","w":66},"colossus":{"aspect":0.2338,"file":"meridian-directorate/colossus.webp","h":481,"mm":137.5,"pack":"meridian-directorate","w":112},"commissioner":{"aspect":0.4274,"file":"peacekeepers/commissioner.webp","h":296,"mm":84.5,"pack":"peacekeepers","w":127},"concierge":{"aspect":0.6639,"file":"vantage-consortium/concierge.webp","h":122,"mm":35.0,"pack":"vantage-consortium","w":81},"confidant":{"aspect":0.439,"file":"solarian-remnant/confidant.webp","h":144,"mm":41.0,"pack":"solarian-remnant","w":63},"conglomerate":{"aspect":0.5344,"file":"vantage-consortium/conglomerate.webp","h":296,"mm":84.5,"pack":"vantage-consortium","w":158},"constable":{"aspect":0.2911,"file":"solarian-remnant/constable.webp","h":236,"mm":67.5,"pack":"solarian-remnant","w":69},"consulate":{"aspect":0.4334,"file":"peacekeepers/consulate.webp","h":196,"mm":56.0,"pack":"peacekeepers","w":85},"corsair":{"aspect":0.4008,"file":"kestrel-free-systems/corsair.webp","h":154,"mm":44.0,"pack":"kestrel-free-systems","w":62},"count":{"aspect":0.3541,"file":"solarian-remnant/count.webp","h":236,"mm":67.5,"pack":"solarian-remnant","w":84},"courier":{"aspect":0.3161,"file":"peacekeepers/courier.webp","h":94,"mm":27.0,"pack":"peacekeepers","w":30},"courtier":{"aspect":0.4359,"file":"solarian-remnant/courtier.webp","h":108,"mm":31.0,"pack":"solarian-remnant","w":47},"custodian":{"aspect":0.4195,"file":"peacekeepers/custodian.webp","h":189,"mm":54.0,"pack":"peacekeepers","w":79},"delegation":{"aspect":0.4215,"file":"peacekeepers/delegation.webp","h":271,"mm":77.5,"pack":"peacekeepers","w":114},"deterrent":{"aspect":0.3062,"file":"peacekeepers/deterrent.webp","h":154,"mm":44.0,"pack":"peacekeepers","w":47},"director":{"aspect":0.524,"file":"vantage-consortium/director.webp","h":236,"mm":67.5,"pack":"vantage-consortium","w":124},"dirk":{"aspect":0.4029,"file":"meridian-directorate/dirk.webp","h":94,"mm":27.0,"pack":"meridian-directorate","w":38},"discretion":{"aspect":0.6958,"file":"peacekeepers/discretion.webp","h":296,"mm":84.5,"pack":"peacekeepers","w":206},"dominion":{"aspect":0.2338,"file":"meridian-directorate/dominion.webp","h":404,"mm":115.5,"pack":"meridian-directorate","w":94},"duke":{"aspect":0.3603,"file":"solarian-remnant/duke.webp","h":320,"mm":91.5,"pack":"solarian-remnant","w":115},"eclipse":{"aspect":0.2484,"file":"meridian-directorate/eclipse.webp","h":296,"mm":84.5,"pack":"meridian-directorate","w":74},"embargo":{"aspect":0.5885,"file":"peacekeepers/embargo.webp","h":231,"mm":66.0,"pack":"peacekeepers","w":136},"embassy":{"aspect":0.6083,"file":"peacekeepers/embassy.webp","h":296,"mm":84.5,"pack":"peacekeepers","w":180},"eminence":{"aspect":0.3965,"file":"solarian-remnant/eminence.webp","h":296,"mm":84.5,"pack":"solarian-remnant","w":117},"emissary":{"aspect":0.4334,"file":"peacekeepers/emissary.webp","h":154,"mm":44.0,"pack":"peacekeepers","w":67},"emperor":{"aspect":0.3666,"file":"solarian-remnant/emperor.webp","h":469,"mm":134.0,"pack":"solarian-remnant","w":172},"enforcer":{"aspect":0.476,"file":"vantage-consortium/enforcer.webp","h":154,"mm":44.0,"pack":"vantage-consortium","w":73},"envoy":{"aspect":0.3439,"file":"peacekeepers/envoy.webp","h":108,"mm":31.0,"pack":"peacekeepers","w":37},"equerry":{"aspect":0.4422,"file":"solarian-remnant/equerry.webp","h":122,"mm":35.0,"pack":"solarian-remnant","w":54},"escalade":{"aspect":0.261,"file":"meridian-directorate/escalade.webp","h":231,"mm":66.0,"pack":"meridian-directorate","w":60},"esqualis":{"aspect":0.3764,"file":"thalassan-communion/esqualis.webp","h":266,"mm":76.0,"pack":"thalassan-communion","w":100},"executive":{"aspect":0.4363,"file":"vantage-consortium/executive.webp","h":315,"mm":90.0,"pack":"vantage-consortium","w":137},"externality":{"aspect":0.5637,"file":"vantage-consortium/externality.webp","h":154,"mm":44.0,"pack":"vantage-consortium","w":87},"falconer":{"aspect":0.4843,"file":"kestrel-free-systems/falconer.webp","h":296,"mm":84.5,"pack":"kestrel-free-systems","w":143},"foreclosure":{"aspect":0.5449,"file":"vantage-consortium/foreclosure.webp","h":231,"mm":66.0,"pack":"vantage-consortium","w":126},"foreman":{"aspect":0.5846,"file":"vantage-consortium/foreman.webp","h":122,"mm":35.0,"pack":"vantage-consortium","w":71},"franchise":{"aspect":0.5344,"file":"vantage-consortium/franchise.webp","h":236,"mm":67.5,"pack":"vantage-consortium","w":126},"freebooter":{"aspect":0.4322,"file":"kestrel-free-systems/freebooter.webp","h":231,"mm":66.0,"pack":"kestrel-free-systems","w":100},"gannet":{"aspect":0.4322,"file":"kestrel-free-systems/gannet.webp","h":236,"mm":67.5,"pack":"kestrel-free-systems","w":102},"garrison":{"aspect":0.2505,"file":"meridian-directorate/garrison.webp","h":312,"mm":89.0,"pack":"meridian-directorate","w":78},"gauntlet":{"aspect":0.2568,"file":"meridian-directorate/gauntlet.webp","h":271,"mm":77.5,"pack":"meridian-directorate","w":70},"goshawk":{"aspect":0.4405,"file":"kestrel-free-systems/goshawk.webp","h":189,"mm":54.0,"pack":"kestrel-free-systems","w":83},"griffon":{"aspect":0.4217,"file":"kestrel-free-systems/griffon.webp","h":350,"mm":100.0,"pack":"kestrel-free-systems","w":148},"guarantor":{"aspect":0.5169,"file":"peacekeepers/guarantor.webp","h":196,"mm":56.0,"pack":"peacekeepers","w":101},"gyrfalcon":{"aspect":0.428,"file":"kestrel-free-systems/gyrfalcon.webp","h":266,"mm":76.0,"pack":"kestrel-free-systems","w":114},"halberd":{"aspect":0.2985,"file":"meridian-directorate/halberd.webp","h":154,"mm":44.0,"pack":"meridian-directorate","w":46},"harpy":{"aspect":0.404,"file":"kestrel-free-systems/harpy.webp","h":306,"mm":87.5,"pack":"kestrel-free-systems","w":124},"harrier":{"aspect":0.4311,"file":"kestrel-free-systems/harrier.webp","h":196,"mm":56.0,"pack":"kestrel-free-systems","w":84},"haven":{"aspect":0.4342,"file":"kestrel-free-systems/haven.webp","h":210,"mm":60.0,"pack":"kestrel-free-systems","w":91},"herald":{"aspect":0.3319,"file":"meridian-directorate/herald.webp","h":154,"mm":44.0,"pack":"meridian-directorate","w":51},"host":{"aspect":0.4422,"file":"solarian-remnant/host.webp","h":411,"mm":117.5,"pack":"solarian-remnant","w":182},"household":{"aspect":0.4091,"file":"solarian-remnant/household.webp","h":236,"mm":67.5,"pack":"solarian-remnant","w":97},"ilsi":{"aspect":0.3441,"file":"thalassan-communion/ilsi.webp","h":94,"mm":27.0,"pack":"thalassan-communion","w":32},"insider":{"aspect":0.524,"file":"vantage-consortium/insider.webp","h":108,"mm":31.0,"pack":"vantage-consortium","w":57},"inspector":{"aspect":0.502,"file":"peacekeepers/inspector.webp","h":144,"mm":41.0,"pack":"peacekeepers","w":72},"intern":{"aspect":0.8017,"file":"vantage-consortium/intern.webp","h":94,"mm":27.0,"pack":"vantage-consortium","w":75},"iselle":{"aspect":0.5141,"file":"thalassan-communion/iselle.webp","h":154,"mm":44.0,"pack":"thalassan-communion","w":79},"ishkai":{"aspect":0.4015,"file":"veyr-ascendancy/ishkai.webp","h":108,"mm":31.0,"pack":"veyr-ascendancy","w":43},"ishmorrath":{"aspect":0.3681,"file":"veyr-ascendancy/ishmorrath.webp","h":296,"mm":84.5,"pack":"veyr-ascendancy","w":109},"ishrasa":{"aspect":0.3723,"file":"veyr-ascendancy/ishrasa.webp","h":144,"mm":41.0,"pack":"veyr-ascendancy","w":54},"ishvaren":{"aspect":0.4588,"file":"veyr-ascendancy/ishvaren.webp","h":196,"mm":56.0,"pack":"veyr-ascendancy","w":90},"iskarrath":{"aspect":0.3566,"file":"veyr-ascendancy/iskarrath.webp","h":296,"mm":84.5,"pack":"veyr-ascendancy","w":106},"javelin":{"aspect":0.3424,"file":"meridian-directorate/javelin.webp","h":154,"mm":44.0,"pack":"meridian-directorate","w":53},"jurisdiction":{"aspect":0.5139,"file":"peacekeepers/jurisdiction.webp","h":366,"mm":104.5,"pack":"peacekeepers","w":188},"kaurath":{"aspect":0.4265,"file":"veyr-ascendancy/kaurath.webp","h":154,"mm":44.0,"pack":"veyr-ascendancy","w":66},"kesso":{"aspect":0.4765,"file":"thalassan-communion/kesso.webp","h":94,"mm":27.0,"pack":"thalassan-communion","w":45},"kharsa":{"aspect":0.4234,"file":"veyr-ascendancy/kharsa.webp","h":122,"mm":35.0,"pack":"veyr-ascendancy","w":52},"khassur":{"aspect":0.3639,"file":"veyr-ascendancy/khassur.webp","h":306,"mm":87.5,"pack":"veyr-ascendancy","w":111},"khaventh":{"aspect":0.3629,"file":"veyr-ascendancy/khaventh.webp","h":236,"mm":67.5,"pack":"veyr-ascendancy","w":86},"kite":{"aspect":0.4843,"file":"kestrel-free-systems/kite.webp","h":122,"mm":35.0,"pack":"kestrel-free-systems","w":59},"knight":{"aspect":0.3839,"file":"solarian-remnant/knight.webp","h":108,"mm":31.0,"pack":"solarian-remnant","w":41},"korral":{"aspect":0.3483,"file":"thalassan-communion/korral.webp","h":154,"mm":44.0,"pack":"thalassan-communion","w":54},"lancer":{"aspect":0.3257,"file":"meridian-directorate/lancer.webp","h":154,"mm":44.0,"pack":"meridian-directorate","w":50},"lanner":{"aspect":0.4676,"file":"kestrel-free-systems/lanner.webp","h":122,"mm":35.0,"pack":"kestrel-free-systems","w":57},"legation":{"aspect":0.4831,"file":"peacekeepers/legation.webp","h":236,"mm":67.5,"pack":"peacekeepers","w":114},"leverage":{"aspect":0.4154,"file":"vantage-consortium/leverage.webp","h":236,"mm":67.5,"pack":"vantage-consortium","w":98},"lissa":{"aspect":0.5255,"file":"thalassan-communion/lissa.webp","h":122,"mm":35.0,"pack":"thalassan-communion","w":64},"lissameth":{"aspect":0.4661,"file":"thalassan-communion/lissameth.webp","h":189,"mm":54.0,"pack":"thalassan-communion","w":88},"lobbyist":{"aspect":0.6242,"file":"vantage-consortium/lobbyist.webp","h":196,"mm":56.0,"pack":"vantage-consortium","w":122},"maelith":{"aspect":0.5902,"file":"thalassan-communion/maelith.webp","h":210,"mm":60.0,"pack":"thalassan-communion","w":124},"magistrate":{"aspect":0.3817,"file":"peacekeepers/magistrate.webp","h":236,"mm":67.5,"pack":"peacekeepers","w":90},"manager":{"aspect":0.5449,"file":"vantage-consortium/manager.webp","h":154,"mm":44.0,"pack":"vantage-consortium","w":84},"mandate":{"aspect":0.4911,"file":"peacekeepers/mandate.webp","h":320,"mm":91.5,"pack":"peacekeepers","w":157},"maressa":{"aspect":0.4526,"file":"thalassan-communion/maressa.webp","h":196,"mm":56.0,"pack":"thalassan-communion","w":89},"marquess":{"aspect":0.3714,"file":"solarian-remnant/marquess.webp","h":266,"mm":76.0,"pack":"solarian-remnant","w":99},"marshal":{"aspect":0.2735,"file":"meridian-directorate/marshal.webp","h":189,"mm":54.0,"pack":"meridian-directorate","w":52},"mediator":{"aspect":0.4681,"file":"peacekeepers/mediator.webp","h":122,"mm":35.0,"pack":"peacekeepers","w":57},"merlin":{"aspect":0.5094,"file":"kestrel-free-systems/merlin.webp","h":94,"mm":27.0,"pack":"kestrel-free-systems","w":48},"mews":{"aspect":0.5094,"file":"kestrel-free-systems/mews.webp","h":196,"mm":56.0,"pack":"kestrel-free-systems","w":100},"mockingbird":{"aspect":0.4384,"file":"kestrel-free-systems/mockingbird.webp","h":196,"mm":56.0,"pack":"kestrel-free-systems","w":86},"monarch":{"aspect":0.2234,"file":"meridian-directorate/monarch.webp","h":401,"mm":114.5,"pack":"meridian-directorate","w":90},"monitor":{"aspect":0.4334,"file":"peacekeepers/monitor.webp","h":122,"mm":35.0,"pack":"peacekeepers","w":53},"monopoly":{"aspect":0.476,"file":"vantage-consortium/monopoly.webp","h":415,"mm":118.5,"pack":"vantage-consortium","w":198},"moratorium":{"aspect":0.6034,"file":"peacekeepers/moratorium.webp","h":196,"mm":56.0,"pack":"peacekeepers","w":118},"multinational":{"aspect":0.5449,"file":"vantage-consortium/multinational.webp","h":411,"mm":117.5,"pack":"vantage-consortium","w":224},"nighthawk":{"aspect":0.4635,"file":"kestrel-free-systems/nighthawk.webp","h":144,"mm":41.0,"pack":"kestrel-free-systems","w":67},"nightjar":{"aspect":0.4217,"file":"kestrel-free-systems/nightjar.webp","h":108,"mm":31.0,"pack":"kestrel-free-systems","w":46},"nylmaren":{"aspect":0.6903,"file":"thalassan-communion/nylmaren.webp","h":144,"mm":41.0,"pack":"thalassan-communion","w":99},"nylsa":{"aspect":0.6152,"file":"thalassan-communion/nylsa.webp","h":108,"mm":31.0,"pack":"thalassan-communion","w":66},"nylthassa":{"aspect":0.7237,"file":"thalassan-communion/nylthassa.webp","h":296,"mm":84.5,"pack":"thalassan-communion","w":214},"nylvane":{"aspect":0.512,"file":"thalassan-communion/nylvane.webp","h":196,"mm":56.0,"pack":"thalassan-communion","w":100},"observer":{"aspect":0.499,"file":"peacekeepers/observer.webp","h":108,"mm":31.0,"pack":"peacekeepers","w":54},"offshore":{"aspect":0.5052,"file":"vantage-consortium/offshore.webp","h":296,"mm":84.5,"pack":"vantage-consortium","w":150},"ommarel":{"aspect":0.5693,"file":"thalassan-communion/ommarel.webp","h":350,"mm":100.0,"pack":"thalassan-communion","w":199},"ommelune":{"aspect":0.5474,"file":"thalassan-communion/ommelune.webp","h":296,"mm":84.5,"pack":"thalassan-communion","w":162},"ommeth":{"aspect":0.4442,"file":"veyr-ascendancy/ommeth.webp","h":210,"mm":60.0,"pack":"veyr-ascendancy","w":93},"ommuthal":{"aspect":0.6371,"file":"thalassan-communion/ommuthal.webp","h":469,"mm":134.0,"pack":"thalassan-communion","w":299},"ormae":{"aspect":0.4901,"file":"thalassan-communion/ormae.webp","h":122,"mm":35.0,"pack":"thalassan-communion","w":60},"orrun":{"aspect":0.3712,"file":"veyr-ascendancy/orrun.webp","h":122,"mm":35.0,"pack":"veyr-ascendancy","w":45},"orruneth":{"aspect":0.3545,"file":"veyr-ascendancy/orruneth.webp","h":189,"mm":54.0,"pack":"veyr-ascendancy","w":67},"oruen":{"aspect":0.5912,"file":"thalassan-communion/oruen.webp","h":196,"mm":56.0,"pack":"thalassan-communion","w":116},"orumaren":{"aspect":0.6903,"file":"thalassan-communion/orumaren.webp","h":271,"mm":77.5,"pack":"thalassan-communion","w":187},"oruthal":{"aspect":0.7685,"file":"thalassan-communion/oruthal.webp","h":296,"mm":84.5,"pack":"thalassan-communion","w":227},"oruthassa":{"aspect":0.7456,"file":"thalassan-communion/oruthassa.webp","h":404,"mm":115.5,"pack":"thalassan-communion","w":301},"oruvel":{"aspect":0.7904,"file":"thalassan-communion/oruvel.webp","h":236,"mm":67.5,"pack":"thalassan-communion","w":187},"outrider":{"aspect":0.4342,"file":"meridian-directorate/outrider.webp","h":94,"mm":27.0,"pack":"meridian-directorate","w":41},"page":{"aspect":0.3155,"file":"solarian-remnant/page.webp","h":94,"mm":27.0,"pack":"solarian-remnant","w":30},"paladin":{"aspect":0.417,"file":"solarian-remnant/paladin.webp","h":196,"mm":56.0,"pack":"solarian-remnant","w":82},"peregrine":{"aspect":0.4551,"file":"kestrel-free-systems/peregrine.webp","h":154,"mm":44.0,"pack":"kestrel-free-systems","w":70},"petrel":{"aspect":0.4384,"file":"kestrel-free-systems/petrel.webp","h":196,"mm":56.0,"pack":"kestrel-free-systems","w":86},"phareth":{"aspect":0.4911,"file":"thalassan-communion/phareth.webp","h":236,"mm":67.5,"pack":"thalassan-communion","w":116},"pharu":{"aspect":0.391,"file":"thalassan-communion/pharu.webp","h":154,"mm":44.0,"pack":"thalassan-communion","w":60},"phoenix":{"aspect":0.4196,"file":"kestrel-free-systems/phoenix.webp","h":401,"mm":114.5,"pack":"kestrel-free-systems","w":168},"picket":{"aspect":0.3977,"file":"meridian-directorate/picket.webp","h":108,"mm":31.0,"pack":"meridian-directorate","w":43},"pike":{"aspect":0.3361,"file":"meridian-directorate/pike.webp","h":122,"mm":35.0,"pack":"meridian-directorate","w":41},"portcullis":{"aspect":0.263,"file":"meridian-directorate/portcullis.webp","h":231,"mm":66.0,"pack":"meridian-directorate","w":61},"prince":{"aspect":0.4186,"file":"solarian-remnant/prince.webp","h":418,"mm":119.5,"pack":"solarian-remnant","w":175},"prospector":{"aspect":0.5637,"file":"vantage-consortium/prospector.webp","h":154,"mm":44.0,"pack":"vantage-consortium","w":87},"provost":{"aspect":0.3415,"file":"solarian-remnant/provost.webp","h":189,"mm":54.0,"pack":"solarian-remnant","w":65},"proxy":{"aspect":0.5052,"file":"vantage-consortium/proxy.webp","h":144,"mm":41.0,"pack":"vantage-consortium","w":73},"pursuivant":{"aspect":0.3572,"file":"solarian-remnant/pursuivant.webp","h":154,"mm":44.0,"pack":"solarian-remnant","w":55},"quellis":{"aspect":0.3816,"file":"thalassan-communion/quellis.webp","h":231,"mm":66.0,"pack":"thalassan-communion","w":88},"rampart":{"aspect":0.2829,"file":"meridian-directorate/rampart.webp","h":196,"mm":56.0,"pack":"meridian-directorate","w":55},"raven":{"aspect":0.4238,"file":"kestrel-free-systems/raven.webp","h":296,"mm":84.5,"pack":"kestrel-free-systems","w":125},"regent":{"aspect":0.2401,"file":"meridian-directorate/regent.webp","h":296,"mm":84.5,"pack":"meridian-directorate","w":71},"retinue":{"aspect":0.4013,"file":"solarian-remnant/retinue.webp","h":196,"mm":56.0,"pack":"solarian-remnant","w":79},"roc":{"aspect":0.405,"file":"kestrel-free-systems/roc.webp","h":404,"mm":115.5,"pack":"kestrel-free-systems","w":164},"rookery":{"aspect":0.453,"file":"kestrel-free-systems/rookery.webp","h":271,"mm":77.5,"pack":"kestrel-free-systems","w":123},"roost":{"aspect":0.4802,"file":"kestrel-free-systems/roost.webp","h":236,"mm":67.5,"pack":"kestrel-free-systems","w":113},"ruusk":{"aspect":0.3316,"file":"veyr-ascendancy/ruusk.webp","h":154,"mm":44.0,"pack":"veyr-ascendancy","w":51},"saelun":{"aspect":0.3931,"file":"thalassan-communion/saelun.webp","h":154,"mm":44.0,"pack":"thalassan-communion","w":61},"safeguard":{"aspect":0.5249,"file":"peacekeepers/safeguard.webp","h":122,"mm":35.0,"pack":"peacekeepers","w":64},"samaritan":{"aspect":0.5577,"file":"peacekeepers/samaritan.webp","h":210,"mm":60.0,"pack":"peacekeepers","w":117},"sanction":{"aspect":0.4046,"file":"peacekeepers/sanction.webp","h":266,"mm":76.0,"pack":"peacekeepers","w":108},"sarrakh":{"aspect":0.4651,"file":"veyr-ascendancy/sarrakh.webp","h":196,"mm":56.0,"pack":"veyr-ascendancy","w":91},"seluun":{"aspect":0.3712,"file":"thalassan-communion/seluun.webp","h":108,"mm":31.0,"pack":"thalassan-communion","w":40},"sentry":{"aspect":0.3633,"file":"meridian-directorate/sentry.webp","h":122,"mm":35.0,"pack":"meridian-directorate","w":44},"seshari":{"aspect":0.3556,"file":"veyr-ascendancy/seshari.webp","h":154,"mm":44.0,"pack":"veyr-ascendancy","w":55},"shade":{"aspect":0.3591,"file":"meridian-directorate/shade.webp","h":108,"mm":31.0,"pack":"meridian-directorate","w":39},"shell":{"aspect":0.524,"file":"vantage-consortium/shell.webp","h":196,"mm":56.0,"pack":"vantage-consortium","w":103},"shrike":{"aspect":0.4864,"file":"kestrel-free-systems/shrike.webp","h":94,"mm":27.0,"pack":"kestrel-free-systems","w":46},"shroud":{"aspect":0.31,"file":"meridian-directorate/shroud.webp","h":144,"mm":41.0,"pack":"meridian-directorate","w":45},"skareth":{"aspect":0.3504,"file":"veyr-ascendancy/skareth.webp","h":266,"mm":76.0,"pack":"veyr-ascendancy","w":93},"snare":{"aspect":0.4363,"file":"kestrel-free-systems/snare.webp","h":231,"mm":66.0,"pack":"kestrel-free-systems","w":101},"sovereign":{"aspect":0.2401,"file":"meridian-directorate/sovereign.webp","h":306,"mm":87.5,"pack":"meridian-directorate","w":73},"sparrowhawk":{"aspect":0.4113,"file":"kestrel-free-systems/sparrowhawk.webp","h":154,"mm":44.0,"pack":"kestrel-free-systems","w":63},"squire":{"aspect":0.4823,"file":"solarian-remnant/squire.webp","h":94,"mm":27.0,"pack":"solarian-remnant","w":45},"ssith":{"aspect":0.2795,"file":"veyr-ascendancy/ssith.webp","h":94,"mm":27.0,"pack":"veyr-ascendancy","w":26},"steward":{"aspect":0.2797,"file":"meridian-directorate/steward.webp","h":210,"mm":60.0,"pack":"meridian-directorate","w":59},"strix":{"aspect":0.4572,"file":"kestrel-free-systems/strix.webp","h":196,"mm":56.0,"pack":"kestrel-free-systems","w":90},"subsidiary":{"aspect":0.5344,"file":"vantage-consortium/subsidiary.webp","h":196,"mm":56.0,"pack":"vantage-consortium","w":105},"supervisor":{"aspect":0.476,"file":"vantage-consortium/supervisor.webp","h":196,"mm":56.0,"pack":"vantage-consortium","w":93},"swift":{"aspect":0.4948,"file":"kestrel-free-systems/swift.webp","h":108,"mm":31.0,"pack":"kestrel-free-systems","w":53},"sylphae":{"aspect":0.536,"file":"thalassan-communion/sylphae.webp","h":196,"mm":56.0,"pack":"thalassan-communion","w":105},"takeover":{"aspect":0.3967,"file":"vantage-consortium/takeover.webp","h":266,"mm":76.0,"pack":"vantage-consortium","w":106},"talon":{"aspect":0.4113,"file":"kestrel-free-systems/talon.webp","h":236,"mm":67.5,"pack":"kestrel-free-systems","w":97},"tariff":{"aspect":0.5177,"file":"vantage-consortium/tariff.webp","h":231,"mm":66.0,"pack":"vantage-consortium","w":120},"tavrek":{"aspect":0.3869,"file":"veyr-ascendancy/tavrek.webp","h":108,"mm":31.0,"pack":"veyr-ascendancy","w":42},"temp":{"aspect":0.7422,"file":"vantage-consortium/temp.webp","h":94,"mm":27.0,"pack":"vantage-consortium","w":70},"tern":{"aspect":0.4676,"file":"kestrel-free-systems/tern.webp","h":122,"mm":35.0,"pack":"kestrel-free-systems","w":57},"thaalvex":{"aspect":0.5266,"file":"veyr-ascendancy/thaalvex.webp","h":401,"mm":114.5,"pack":"veyr-ascendancy","w":211},"thalassine":{"aspect":0.635,"file":"thalassan-communion/thalassine.webp","h":401,"mm":114.5,"pack":"thalassan-communion","w":255},"thalvoren":{"aspect":0.5339,"file":"thalassan-communion/thalvoren.webp","h":306,"mm":87.5,"pack":"thalassan-communion","w":163},"thessakar":{"aspect":0.4213,"file":"veyr-ascendancy/thessakar.webp","h":231,"mm":66.0,"pack":"veyr-ascendancy","w":97},"thuvalle":{"aspect":0.4536,"file":"thalassan-communion/thuvalle.webp","h":231,"mm":66.0,"pack":"thalassan-communion","w":105},"trebuchet":{"aspect":0.2568,"file":"meridian-directorate/trebuchet.webp","h":236,"mm":67.5,"pack":"meridian-directorate","w":61},"ultimatum":{"aspect":0.4284,"file":"peacekeepers/ultimatum.webp","h":154,"mm":44.0,"pack":"peacekeepers","w":66},"umbra":{"aspect":0.2797,"file":"meridian-directorate/umbra.webp","h":196,"mm":56.0,"pack":"meridian-directorate","w":55},"underwriter":{"aspect":0.643,"file":"vantage-consortium/underwriter.webp","h":196,"mm":56.0,"pack":"vantage-consortium","w":126},"usher":{"aspect":0.5738,"file":"solarian-remnant/usher.webp","h":231,"mm":66.0,"pack":"solarian-remnant","w":133},"vaela":{"aspect":0.6257,"file":"thalassan-communion/vaela.webp","h":122,"mm":35.0,"pack":"thalassan-communion","w":76},"vanguard":{"aspect":0.2672,"file":"meridian-directorate/vanguard.webp","h":266,"mm":76.0,"pack":"meridian-directorate","w":71},"varrakhai":{"aspect":0.4526,"file":"veyr-ascendancy/varrakhai.webp","h":350,"mm":100.0,"pack":"veyr-ascendancy","w":158},"vasshen":{"aspect":0.3608,"file":"veyr-ascendancy/vasshen.webp","h":196,"mm":56.0,"pack":"veyr-ascendancy","w":71},"veil":{"aspect":0.2735,"file":"meridian-directorate/veil.webp","h":196,"mm":56.0,"pack":"meridian-directorate","w":54},"velumae":{"aspect":0.6674,"file":"thalassan-communion/velumae.webp","h":196,"mm":56.0,"pack":"thalassan-communion","w":131},"vendor":{"aspect":0.5846,"file":"vantage-consortium/vendor.webp","h":210,"mm":60.0,"pack":"vantage-consortium","w":123},"venthi":{"aspect":0.4505,"file":"veyr-ascendancy/venthi.webp","h":122,"mm":35.0,"pack":"veyr-ascendancy","w":55},"venture":{"aspect":0.5344,"file":"vantage-consortium/venture.webp","h":271,"mm":77.5,"pack":"vantage-consortium","w":145},"verdict":{"aspect":0.2992,"file":"peacekeepers/verdict.webp","h":236,"mm":67.5,"pack":"peacekeepers","w":71},"verifier":{"aspect":0.3708,"file":"peacekeepers/verifier.webp","h":154,"mm":44.0,"pack":"peacekeepers","w":57},"vethaar":{"aspect":0.3827,"file":"veyr-ascendancy/vethaar.webp","h":196,"mm":56.0,"pack":"veyr-ascendancy","w":75},"vethuun":{"aspect":0.5339,"file":"veyr-ascendancy/vethuun.webp","h":469,"mm":134.0,"pack":"veyr-ascendancy","w":250},"viceroy":{"aspect":0.4028,"file":"solarian-remnant/viceroy.webp","h":296,"mm":84.5,"pack":"solarian-remnant","w":119},"vigil":{"aspect":0.2881,"file":"meridian-directorate/vigil.webp","h":196,"mm":56.0,"pack":"meridian-directorate","w":56},"viscount":{"aspect":0.321,"file":"solarian-remnant/viscount.webp","h":196,"mm":56.0,"pack":"solarian-remnant","w":63},"vrakkath":{"aspect":0.3827,"file":"veyr-ascendancy/vrakkath.webp","h":154,"mm":44.0,"pack":"veyr-ascendancy","w":59},"vrenhathra":{"aspect":0.4609,"file":"veyr-ascendancy/vrenhathra.webp","h":296,"mm":84.5,"pack":"veyr-ascendancy","w":136},"vrenkesh":{"aspect":0.3931,"file":"veyr-ascendancy/vrenkesh.webp","h":271,"mm":77.5,"pack":"veyr-ascendancy","w":107},"vrennath":{"aspect":0.4234,"file":"veyr-ascendancy/vrennath.webp","h":236,"mm":67.5,"pack":"veyr-ascendancy","w":100},"vrennis":{"aspect":0.4234,"file":"veyr-ascendancy/vrennis.webp","h":196,"mm":56.0,"pack":"veyr-ascendancy","w":83},"vrenossu":{"aspect":0.4463,"file":"veyr-ascendancy/vrenossu.webp","h":404,"mm":115.5,"pack":"veyr-ascendancy","w":180},"ward":{"aspect":0.3361,"file":"meridian-directorate/ward.webp","h":122,"mm":35.0,"pack":"meridian-directorate","w":41},"warden":{"aspect":0.3048,"file":"meridian-directorate/warden.webp","h":189,"mm":54.0,"pack":"meridian-directorate","w":58},"warrant":{"aspect":0.4522,"file":"peacekeepers/warrant.webp","h":231,"mm":66.0,"pack":"peacekeepers","w":104},"yeoman":{"aspect":0.3163,"file":"solarian-remnant/yeoman.webp","h":122,"mm":35.0,"pack":"solarian-remnant","w":39},"zhaal":{"aspect":0.4129,"file":"veyr-ascendancy/zhaal.webp","h":94,"mm":27.0,"pack":"veyr-ascendancy","w":39},"zhorrak":{"aspect":0.44,"file":"veyr-ascendancy/zhorrak.webp","h":231,"mm":66.0,"pack":"veyr-ascendancy","w":102}}};
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play' },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null },
   arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
@@ -4046,13 +4114,14 @@ const bt = {
 const BTW = 72, BTH = 48;
 window.__bfcBattle = () => bt;   // for automated tests
 const CRAFT_TOKEN = { fbomber: 'fighter-bomber', repair: 'shuttle', layer: 'minelayer' };
-const PHASE_NAME = { entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
+const PHASE_NAME = { seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
 const KIND_NAME = { salvo: 'missile salvo', smart: 'smart missiles', craft: 'small craft strike', bomber: 'bomber strike', pd: 'point defence', massdriver: 'mass driver', ion: 'ion cannon', siege: 'siege cannon', swarm: 'swarm rockets', plasma: 'plasma cannon', kinetic: 'kinetic battery', thermal: 'thermal cannon', scatter: 'scatter cannon', graviton: 'graviton projector' };
 
 /* ---------- fleets that can play ---------- */
 function battleFleets() {
   const out = [];
-  for (const f of store.fleets) out.push({ key: 'my:' + f.id, name: f.name || 'Untitled fleet', group: 'Your fleets', limit: f.limit || 1500, units: () => f.units.map(u => ({ design: byId(u.design), n: u.n || 1 })).filter(u => u.design) });
+  for (const f of store.fleets) out.push({ key: 'my:' + f.id, name: f.name || 'Untitled fleet', group: 'Your fleets', limit: f.limit || 1500, morale: !!f.morale, admiral: !!f.admiral && f.units.some(u => u.flag), doctrine: f.doctrine || null,
+    units: () => f.units.map(u => ({ design: byId(u.design), n: u.n || 1, q: f.morale ? (u.q || 'regular') : 'regular', flag: !!(f.admiral && u.flag) })).filter(u => u.design) });
   for (const p of officialPacks()) (p.fleets || []).forEach((f, i) => out.push({ key: 'off:' + p.id + ':' + i, name: f.name, group: 'Official sample fleets', limit: f.limit || 1500,
     units: () => f.units.map(u => ({ design: normDesign(clone(p.designs.find(d => d.id === u.design))), n: u.n || 1 })).filter(u => u.design) }));
   return out;
@@ -4099,11 +4168,11 @@ function runBattle() {
   BFCSIM.setSeed(bt.cfg.seed);
   const limit = Math.max(A.limit, Bf.limit);
   if (bt.cfg.mode === 'play') {
-    startLive({ v: 1, names: [A.name, Bf.name], col: bt.cfg.col.slice(), seed: bt.cfg.seed, limit, fa: clone(fa), fb: clone(fb), decs: [] });
+    startLive({ v: 1, names: [A.name, Bf.name], col: bt.cfg.col.slice(), seed: bt.cfg.seed, limit, fa: clone(fa), fb: clone(fb), rules: gameRules(A, Bf), decs: [] });
     bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0;
     renderBattle(); return;
   }
-  const gen = BFCSIM.playSteps(fa, fb, { log: true, limit });
+  const gen = BFCSIM.playSteps(fa, fb, { log: true, limit, ...gameRules(A, Bf) });
   const frames = []; let meta = null, r, li = 0;
   while (!(r = gen.next()).done) {
     const st = r.value, g = st.game;
@@ -4118,10 +4187,13 @@ function runBattle() {
    A game against the computer is its fleets, its dice seed and the player's decisions in order: replaying the
    decisions rebuilds every frame exactly, so the same record gives autosave, save files and undo. */
 const BSAVE = 'bfc-battle-v1';
+// optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
+const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)] }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
-  const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true });
+  const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true, ...(sv.rules || {}) });
   bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: sv.names, limit: sv.limit, seed: sv.seed, col: sv.col.slice(), save: { ...sv, decs: [] } };
   bt.replaying = true;
   try {
@@ -4180,7 +4252,7 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
@@ -4206,7 +4278,7 @@ function liveAdvance(dec, first) {
   while (!r.done) {
     const st = r.value, g = st.game; R.game = g;
     if (!R.meta) R.meta = battleMeta(g);
-    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : 'fire' }, g, []); R.now.need = st.need; break; }
+    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
     R.frames.push(battleSnap(st, g, g.log.slice(R.li))); R.li = g.log.length;
     r = R.gen.next();
   }
@@ -4331,6 +4403,8 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  nerve: ['Morale and withdrawal', 'In the End phase every unit that has lost at least half its structure rolls a d6: Green passes on 4+, Regular 3+, Veteran 2+. On a failure it withdraws: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. A fleet that has lost half its starting points to destruction or withdrawal breaks, and the battle ends.'],
+  admiral: ['Admiral', 'Once a game, the admiral may re-roll one roll for the fleet or seize the initiative after it is rolled. A Command critical on the flagship stops the admiral until repaired; if the flagship is destroyed or captured, the enemy scores the admiral\'s cost.'],
   split: ['Splitting fire', 'A group may divide its firepower between several targets in the same arc. Each target uses one fire control, and each portion is a separate attack.'],
   fdc: ['Fire-direction centre', 'Every friendly ship within 6 inches of the centre ship may combine fire with it and each other as if one squadron. Each ship still uses one fire control on a target. The group fires as one turn of the fire step; the other player may then fire that many units in a row.'],
   boarding: ['Boarding', 'Instead of firing one weapon group, a ship within 2 inches of an enemy ship may send marine teams across, or launch a boarding torpedo at one within 12 inches (one fire control; point defence may shoot it down). Teams fight in the End phase.'],
@@ -4372,6 +4446,18 @@ function renderDecision0() {
         <label>Entry <input type="number" min="0" max="72" step="1" value="${o.x}" data-ent="x" data-id="${u.id}" aria-label="${esc(m.name)} entry point">"</label>
         <label>Speed <input type="number" min="0" max="${4 * u.E}" step="1" value="${o.v}" data-ent="v" data-id="${u.id}" aria-label="${esc(m.name)} starting speed">" <small class="muted">(top ${4 * u.E})</small></label></div>`; }).join('')}</div>
       <button class="btn pri" data-b="go-entry">Start the battle</button>`;
+    return;
+  }
+  if (n.need === 'seize') {
+    const A = g.adm[n.side], fl = A && A.flag;
+    el.innerHTML = `<h2>Turn ${g.turn}: the computer won the initiative</h2><p class="muted bhelp">Your ${rt('admiral', 'admiral')} aboard ${fl ? esc(unitLabel(R.meta[fl.id])) : 'the flagship'} can seize it for this turn, as if you had won the roll. Once a game: it can't then re-roll a nerve test.</p>
+      <div class="row"><button class="btn pri" data-b="seize-yes">Seize the initiative</button><button class="btn" data-b="seize-no">Not now</button></div>`;
+    return;
+  }
+  if (n.need === 'reroll') {
+    const m = R.meta[n.unit];
+    el.innerHTML = `<h2>${esc(unitLabel(m))} fails its nerve test</h2><p class="muted bhelp">It rolled ${n.roll} and needed ${n.pass} or more. On a failure it ${rt('nerve', 'withdraws')}: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. Your ${rt('admiral', 'admiral')} can re-roll it, once a game.</p>
+      <div class="row"><button class="btn pri" data-b="reroll-yes">Re-roll</button><button class="btn" data-b="reroll-no">Let it withdraw</button></div>`;
     return;
   }
   if (n.need === 'first') {
@@ -4530,7 +4616,10 @@ function renderBattle() {
         <div><label class="lab" for="bseed">Dice seed</label><br><input id="bseed" type="number" min="1" max="999999" value="${bt.cfg.seed}" style="width:9em"> <button type="button" class="btn sm" data-b="reseed">New</button></div>
         <div style="align-self:flex-end"><button class="btn pri" data-b="run">Start battle</button></div>
       </div>
-      <p class="muted bnote">Not played by the computer yet: scenarios other than Pitched battle, terrain, mines and mine layers, graviton pushes, morale and crew quality, fleet doctrines, admirals and precision strikes. Electronic warfare is off.</p>
+      ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
+        return `<div class="bopt"><label class="chk"><input type="checkbox" id="bmor"${mor ? ' checked' : ''}><span>${rt('nerve', 'Morale and withdrawal')}: crew quality, nerve tests and fleet break${A && A.morale || Bf && Bf.morale ? '' : ' (every unit Regular)'}</span></label>
+        <span class="muted">${adm.length ? `Admirals: ${adm.join(' and ')} (from the fleet). ` : ''}${doc.length ? 'Fleet doctrines are not played yet: they are ignored in this game.' : ''}</span></div>`; })()}
+      <p class="muted bnote">Not played by the computer yet: scenarios other than Pitched battle, terrain, mines and mine layers, graviton pushes, fleet doctrines and precision strikes. Electronic warfare is off.</p>
     </section>`;
     view.innerHTML = o; return;
   }
@@ -4632,7 +4721,7 @@ function renderUnitPanel() {
   if (bt.sel == null) { el.innerHTML = `<p class="muted" style="margin:0">Tap a ship on the table or in the lists below to see its state.</p>`; return; }
   const u = f.units.find(x => x.id === bt.sel), m = R.meta[bt.sel];
   const boxes = s => { let h = ''; const crossedW = Math.min(s.S, Math.floor(s.wh / 2)); for (let b = 0; b < s.S; b++) h += `<i class="${b < s.dmg ? 'x' : ''}"></i>`; return `<div class="bbox" title="Structure">${h}</div><div class="muted" style="font-size:12px">${s.S - Math.min(s.S, s.dmg)} of ${s.S} structure left${s.ablMax ? ` · ablative ${s.abl}/${s.ablMax}` : ''} · ${rt('weapbox', `${crossedW} weapons box${crossedW === 1 ? '' : 'es'} crossed out`)}</div>${s.crits.length ? `<div class="bcrit">Critical hits: ${s.crits.map(esc).join(', ')}</div>` : ''}${s.boarders ? `<div class="bcrit">${s.boarders} enemy team${s.boarders > 1 ? 's' : ''} aboard</div>` : ''}`; };
-  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
+  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.q ? ' · ' + rt('nerve', { green: 'Green', regular: 'Regular', veteran: 'Veteran' }[u.q]) : ''}${u.flag ? ' · ' + rt('admiral', 'flagship') : ''}${u.rout ? ' · ' + rt('nerve', 'withdrawing') : ''}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
   el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">${esc(unitLabel(m))}</h2><span class="muted">${esc(m.type)} · ${m.pts} pts</span></div>
     <div class="muted" style="margin:2px 0 8px">${state}${m.escort ? ` · ${u.ships} of ${m.n} ships` : ''}${u.craft ? ` · ${u.craft} flight${u.craft > 1 ? 's' : ''} aboard` : ''}</div>
     ${u.sec.map(s => `${u.sec.length > 1 ? `<div class="lab" style="margin-top:6px">${esc(s.arc)} section${s.dead ? ' (destroyed)' : ''}</div>` : ''}${boxes(s)}`).join('')}
@@ -4740,6 +4829,10 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'nerve') return `${nm(e.u)} takes a nerve test: ${e.roll} against ${e.pass}+, ${e.ok ? 'it holds' : '<b>it withdraws</b>'}.`;
+  if (e.t === 'reroll') return `The admiral re-rolls ${nm(e.u)}'s nerve test: ${e.from} becomes ${e.to}.`;
+  if (e.t === 'seize') return `<b>${esc(bt.rep.names[e.side])}'s admiral seizes the initiative.</b>`;
+  if (e.t === 'break') return `<b>${esc(bt.rep.names[e.side])} has lost half its fleet and breaks. The battle ends.</b>`;
   if (e.t === 'torpstop') return `Point defence from ${nm(e.by)} destroys a boarding torpedo aimed at ${nm(e.u)}.`;
   if (e.t === 'capture') return `<b>${nm(e.u)} is captured.</b>`;
   return '';
@@ -4888,6 +4981,8 @@ function drawUnit(x, v, R, u, wreck, ghost) {
     x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(cx - w / 2, cy, w, 4);
     x.fillStyle = fr > 0.5 ? '#46C26B' : fr > 0.25 ? '#E0A82E' : '#E5483B'; x.fillRect(cx - w / 2, cy, w * fr, 4);
     if (u.stun) { x.fillStyle = '#7FD8FF'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'left'; x.fillText('ion ' + u.stun, cx + w / 2 + 3, cy + 5); }
+    if (u.rout) { x.fillStyle = '#FFB86B'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('withdrawing', cx, cy + 15); }
+    if (u.flag) { x.fillStyle = '#FFE08A'; x.font = '700 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('★', cx, sy(v, u.y) - m.base / 2 * v.ppi - 4); }
   }
 }
 
@@ -4966,6 +5061,8 @@ view.addEventListener('click', e => {
     liveAdvance({ plots: clone(bt.plots), launch: { ...bt.launch }, strike: bt.strike });
   }
   else if (a === 'first-me' || a === 'first-them') liveAdvance({ first: a === 'first-me' ? 'me' : 'them' });
+  else if (a === 'seize-yes' || a === 'seize-no') liveAdvance({ seize: a === 'seize-yes' });
+  else if (a === 'reroll-yes' || a === 'reroll-no') liveAdvance({ reroll: a === 'reroll-yes' });
   else if (a === 'go-pass') liveAdvance({ pass: true });
   else if (a === 'go-move') {
     const u = liveUnit(bt.psel), c = u && previewMove(u);
@@ -5027,7 +5124,8 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bstk') bt.strike = e.target.value ? +e.target.value : null;
   else if (e.target.dataset.b === 'thr') { bt.plots[bt.psel].thr = e.target.checked; renderDecision(); drawBattle(); }
   else if (e.target.dataset.b === 'lnch') bt.launch[bt.psel] = e.target.checked;
-  else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) readBattleCfg();
+  else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) { readBattleCfg(); if (e.target.id !== 'bseed') { bt.cfg.morale = null; renderBattle(); } }
+  else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
 });
 view.addEventListener('input', e => { if (route() === 'battle' && e.target.id === 'bscrub') { stopPlay(); bgo(+e.target.value); } });
 function applyEntry() {
