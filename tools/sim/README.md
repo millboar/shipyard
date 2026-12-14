@@ -237,3 +237,30 @@ after deployment, movement, ordnance, each unit's fire and the End phase, then r
 `opts.log = true` the game also keeps `game.log`, an event list (attacks with their dice, critical hits, launches,
 salvos, boardings, captures, losses). `play()` drains `playSteps()`, so batch results are unchanged with the
 same seed. The Shipyard's Battle page inlines this file (build.py wraps it as `BFCSIM`) and plays it in the browser.
+
+## AI fixes, 13 December 2026 (Riley watched games in the Battle page)
+
+- **Table edges.** The check that kept moves on the table read `pt.x` of path points stored as `[x, y]` pairs, so it
+  never caught a move that crossed an edge: about 1.2 units a game flew off, some on turn 1 or 2. Fixed, and a ship
+  now also avoids a pose from which it cannot make a legal move next turn, and pays for heading at speed towards a
+  nearby edge. `OLD_EDGE=1` restores the old behaviour.
+- **Entry.** Units enter on turn 1 from their table edge (y = 0 or 48), as the rules say, in a concentrated line
+  5 inches apart with the most valuable units in the centre; carriers cannot launch on the turn they arrive, and an
+  entering unit must move at least 1 inch. `OLD_DEPLOY=1` restores the even spread 2 inches in.
+- **Fleet pacing.** Until a fleet's main body is in its fighting range, a ship pays for ending more than 4 inches
+  ahead of the main body's front, and a little for straying far from the fleet's centre. `AI_OFF=cohesion` or `COH=0`
+  turns it off; `COH=2` doubles it.
+- Effect over the seven sample fleets (2 games a pairing): units leaving the table 1.20 a game to 0.00; ship attacks
+  on targets with no friend within 12 inches 37% to 21%.
+- These change every balance figure measured before them: rerun the list tournament before using older numbers.
+
+## Players (Battle page)
+
+`playSteps(a, b, { human: [true, false] })` pauses for side 0's decisions: it yields `{ need: 'entry' }`,
+`{ need: 'plot' }` and `{ need: 'fire', ready }`, and takes the answer from `next()`:
+- entry: `{ x: { unitId: inches from the left corner }, v: { unitId: starting speed } }`
+- plot: `{ plots: { unitId: { dv, turns: [+1 left | -1 right, ...], thr } }, launch: { unitId: true }, strike: enemyId }`
+  (`checkPlot(unit, plot)` checks a plot against the rules and gives its path)
+- fire: `{ unit, orders: [{ sec, grp, target }], over: { sec, grp } }` or `{ unit, auto: true }`
+  (`fireView(unit, sec, grp, target, game)` gives arc, range, firepower, defence and column)
+Not yet for players: splitting a group's fire, fire-direction centre groups, command bridges, boarding actions.

@@ -366,16 +366,56 @@ function plans(u, extra = 0) {
   }
   return out;
 }
+// a player's plot: speed change dv and a list of turns; checks it against the rules (engine points, top speed,
+// handling limit, combat thrusters once a game) and works out where it ends
+function checkPlot(u, plot) {
+  const thr = !!plot.thr && !!u.sys.thrusters && !u.thrUsed, E = u.E + (thr ? 2 : 0), max = 4 * u.E;
+  const turns = plot.turns || [], dv = plot.dv | 0, v = u.v + dv, st = moveState(v);
+  const lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
+  const cost = Math.abs(dv) + turns.length * turnCost(st);
+  const out = { v, st, lim, cost, E, thr, turns, dv, spare: Math.floor(E - cost + 1e-9), errors: [] };
+  if (u.platform) { if (dv || turns.length > 1) out.errors.push('A platform can only turn 45 degrees.'); out.v = 0; out.st = 'stat'; out.spare = 0; }
+  else {
+    if (v < 0) out.errors.push('Speed cannot go below 0.');
+    if (v > max && dv >= 0) out.errors.push(`Top speed is ${max} inches.`);
+    if (u.v > max && dv > -Math.min(E, u.v - max)) out.errors.push('Over top speed: it must slow down.');
+    if (turns.length > lim) out.errors.push(`At most ${lim} turns at this speed.`);
+    if (cost > E + 1e-9) out.errors.push(`Needs ${cost} engine points; it has ${E}.`);
+  }
+  out.pose = u.platform ? { x: u.x, y: u.y, hd: norm(u.hd + 45 * (turns[0] || 0)), v: 0, path: [[u.x, u.y]] } : simulateMove(u, { v: Math.max(0, v), turns });
+  out.off = out.pose.path.some(offTable);
+  return out;
+}
 function simulateMove(u, p) {
   if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
-  let x = u.x, y = u.y, hd = u.hd; const legs = p.k + 1, L = p.v / legs, path = [[x, y]];
+  // p.turns: a player's own sequence of turns (+1 left, -1 right in table terms); otherwise k turns all one way
+  const k = p.turns ? p.turns.length : p.k;
+  let x = u.x, y = u.y, hd = u.hd; const legs = k + 1, L = p.v / legs, path = [[x, y]];
   for (let i = 0; i < legs; i++) {
     x += L * Math.cos(rad(hd)); y += L * Math.sin(rad(hd)); path.push([x, y]);
-    if (i < p.k) hd += 45 * p.dir;
+    if (i < k) hd += 45 * (p.turns ? p.turns[i] : p.dir);
   }
   return { x: snap(x), y: snap(y), hd: norm(hd), v: p.v, path };
 }
-const offTable = pt => pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H;
+// a point is off the table; path points are [x, y] pairs, units and poses have x and y (before 13 December 2026 the
+// path check read pt.x of a pair, so it never caught a move that crossed an edge: OLD_EDGE=1 brings that back)
+const OLD_EDGE = process.env.OLD_EDGE === '1';
+const offTable = pt => { const x = Array.isArray(pt) ? (OLD_EDGE ? undefined : pt[0]) : pt.x, y = Array.isArray(pt) ? (OLD_EDGE ? undefined : pt[1]) : pt.y; return x < 0 || x > W || y < 0 || y > H; };
+// from this pose, can the ship still make a legal move next turn? (speed changes by at most its engine, turns as its
+// handling allows; a ship that has boxed itself against an edge is forced off the table)
+// distance straight ahead from a pose to the table edge
+function rayToEdge(p) {
+  const dx = Math.cos(rad(p.hd)), dy = Math.sin(rad(p.hd)); let t = 1e9;
+  if (dx > 1e-9) t = Math.min(t, (W - p.x) / dx); if (dx < -1e-9) t = Math.min(t, -p.x / dx);
+  if (dy > 1e-9) t = Math.min(t, (H - p.y) / dy); if (dy < -1e-9) t = Math.min(t, -p.y / dy);
+  return Math.max(0, t);
+}
+function canStayOn(u, pose) {
+  if (u.platform || OLD_EDGE) return true;
+  const fake = { ...u, x: pose.x, y: pose.y, hd: pose.hd, v: pose.v != null ? pose.v : u.v };
+  for (const p of plans(fake)) if (!simulateMove(fake, p).path.some(offTable)) return true;
+  return false;
+}
 // predicted position of an enemy next turn: straight on at current speed
 const predict = e => ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.sin(rad(e.hd)), hd: e.hd });
 function poseThreat(me, pose, st, enemies, game, opts = {}) {
@@ -519,6 +559,26 @@ function bearNext(u, pose, t) {
   }
   return best / all;
 }
+// where the main body of a fleet can be at the end of this move: the median of how close each fighting ship can get to
+// its nearest enemy (stand-off ships and platforms left out), and the fleet's centre. Null once the main body is
+// engaged (its front is within its fighting range plus 6 inches): from then on ships close as they like
+function fleetPace(side, game, pe) {
+  const key = 'P' + side; if (game.xcache.has(key)) return game.xcache.get(key);
+  const us = game.units.filter(u => u.side === side && alive(u) && !u.platform), them = game.units.filter(u => u.side !== side && alive(u));
+  let res = null;
+  if (us.length > 1 && them.length) {
+    const fighters = us.filter(u => u.sections.some(s => s.groups.some(g => !['flak', 'mine'].includes(g.type))));
+    const reach = fighters.map(u => Math.max(0, Math.min(...them.map(e => dist(u, pe(e)))) - reachNext(u, u.v))).sort((a, b) => a - b);
+    const pref = argmaxR(fleetExchange(side, game));
+    if (reach.length) {
+      const front = reach[Math.floor((reach.length - 1) / 2)];
+      const cx = us.reduce((a, u) => a + u.x * u.pts, 0) / us.reduce((a, u) => a + u.pts, 0), cy = us.reduce((a, u) => a + u.y * u.pts, 0) / us.reduce((a, u) => a + u.pts, 0);
+      const spread = Math.max(12, Math.sqrt(us.reduce((a, u) => a + (u.x - cx) ** 2 + (u.y - cy) ** 2, 0) / us.length) * 1.2);
+      res = front > pref + 6 ? { front, cx, cy, spread } : { front: -99, cx, cy, spread: spread + 6 };
+    }
+  }
+  game.xcache.set(key, res); return res;
+}
 function chooseMoveRange(u, enemies, game, opts = {}) {
   if (!enemies.length) return null;
   const center = { x: W / 2, y: H / 2 }, late = game.turn >= game.turns - 2, vpb = valuePerBox(u);
@@ -530,12 +590,15 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
   // friends worth keeping near: an area shield projector's bubble, a tender's repair range
   const friends = game.units.filter(f => f !== u && f.side === u.side && alive(f));
   const hurt = friends.filter(f => f.sections.some(s => !s.dead && s.dmg > 0)).sort((a, b) => b.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(b) - a.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(a))[0];
+  const pace = OFF.has('cohesion') || oldAI(u.side) ? null : fleetPace(u.side, game, pe);
   const run = thr => {
     let best = null, bs = -Infinity;
     for (const p of plans(u, thr ? 2 : 0)) {
       if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
+      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
       const pose = simulateMove(u, p); pose.spare = thr ? 0 : p.spare;
       if (pose.path.some(offTable)) continue;
+      const boxed = !canStayOn(u, pose);   // legal now, but no legal move next turn: only if nothing better exists
       const st = p.rot != null ? 'stat' : moveState(p.v);
       const { off, def } = poseThreat(u, pose, st, enemies, game, opts);
       let sc = off - game.ai.caution * def * (game.ew && u.hidden ? (u.sys.stealth ? 0.3 : 0.7) : 1);
@@ -549,8 +612,15 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       const dr = Math.max(0, Math.min(60, Math.round(d)));
       sc += game.ai.lookahead * (X.G[dr] * (OFF.has('bear') ? 1 : bearNext(u, pose, pe(e0))) - game.ai.caution * X.L[dr]);
       sc -= game.ai.hold * Math.abs(near - pref) * vpb * 0.06;
+      // fleet pacing: until the fleets meet, don't run ahead of the main body, where the whole enemy fleet can pick
+      // off one ship or squadron; once the main body is in range, every ship may close
+      if (pace && !u.platform && near < pace.front - 4) sc -= game.ai.cohesion * (pace.front - 4 - near) * vpb * 0.12;
+      // stay within support of friends: being far from the rest of the fleet costs a little
+      if (pace && !u.platform && pace.cx != null) { const fd = Math.hypot(pose.x - pace.cx, pose.y - pace.cy); if (fd > pace.spread) sc -= game.ai.cohesion * (fd - pace.spread) * vpb * 0.03; }
       const edge = Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
       if (edge < 4) sc -= (4 - edge) * 0.2 * vpb;
+      // heading for an edge at speed: a ship needs room to slow or turn before it gets there (OLD_EDGE turns this off)
+      if (!OLD_EDGE && !u.platform) { const ahead = rayToEdge(pose), need = (pose.v || 0) * 1.5 + 2; if (ahead < need) sc -= (need - ahead) * 0.15 * vpb; }
       if (late) sc -= game.ai.field * Math.max(0, dist(pose, center) - 15) * 0.05 * vpb;
       if (SCEN === 'obj' && game.turn >= 2 && !u.platform) {
         const od = Math.min(...OBJS().map(o => dist(pose, o))), ov = game.limit * 0.02 * (game.turns - game.turn + 1) / 6;
@@ -558,6 +628,7 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       }
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
+      if (boxed) sc -= 1e6;
       if (sc > bs) { bs = sc; best = { p, pose, st, thr, sc }; }
     }
     return best;
@@ -827,7 +898,46 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
     plan.get(best.t).push({ s, g, fp: best.fp, r: best.r, v: bv });
   }
   if (BOARD && !oldAI(u.side)) boardActions(u, game, foes, plan);
-  if (over && plan.size && (oldAI(u.side) || OFF.has('ocharge') || u.overNow)) { u.overNow = false; if (d6() === 1) hullHit(u, over[0], d3(), game); }
+  if (over && plan.size && (oldAI(u.side) || OFF.has('ocharge') || u.overNow)) { u.overNow = false; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, over[0], d3(), game); } }
+  resolveFire(u, game, plan, pool, foes);
+}
+// a player's fire orders: [{ sec, grp, target }] (section and group indexes, target unit id) and the group to
+// overcharge, if any ({ sec, grp }). Groups that cannot bear or reach are skipped; fire control is enforced.
+function fireOrders(u, game, orders, over) {
+  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
+  u.fired = true;
+  if (u.dark) return;
+  const plan = new Map(), targets = new Set(), fcMax = Math.max(1, u.escort ? shipsLeft(u) : u.FC);
+  for (const o of orders || []) {
+    const s = u.sections[o.sec], g = s && s.groups[o.grp], t = foes.find(e => e.id === o.target);
+    if (!s || !g || !t || s.dead || ['flak', 'mine'].includes(g.type)) continue;
+    if (!targets.has(t) && targets.size >= fcMax) continue;
+    const pv = fireView(u, o.sec, o.grp, t, game); if (!pv.ok) continue;
+    let fp = pv.fp;
+    if (over && over.sec === o.sec && over.grp === o.grp && u.sys.overcharge && !LAUNCHERS.includes(g.type)) { fp = Math.floor(fp * 1.5); u.overNow = true; }
+    targets.add(t);
+    if (!plan.has(t)) plan.set(t, []);
+    plan.get(t).push({ s, g, fp, r: pv.r, v: 0 });
+  }
+  if (u.overNow && plan.size) { u.overNow = false; const s = over && u.sections[over.sec]; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, s || u.sections[0], d3(), game); } }
+  resolveFire(u, game, plan, null, foes);
+}
+// what one group can do against one target right now: does it bear, the range, firepower, defence and column
+function fireView(u, sec, grp, t, game) {
+  const s = u.sections[sec], g = s && s.groups[grp];
+  if (!s || !g || s.dead || !alive(t)) return { ok: false, why: 'gone' };
+  if (['flak', 'mine'].includes(g.type)) return { ok: false, why: 'Fires only at ordnance' };
+  if (!bears(u, s, g, t)) return { ok: false, why: 'Out of arc' };
+  let r = dist(u, t);
+  const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
+  if (ew.some(c => dist(c, t) <= 12) && r > 24 && r <= 36 && !LAUNCHERS.includes(g.type)) r = 24;
+  const fp = groupFP(u, s, g, r);
+  if (!fp) return { ok: false, why: g.cd > 0 ? 'Recharging' : 'Out of range', r };
+  const kind = LAUNCHERS.includes(g.type) ? (g.type === 'smart' ? 'smart' : 'salvo') : g.type;
+  const d = defence(t, sectionFacing(t, u), kind, LAUNCHERS.includes(g.type) ? null : u, game);
+  return { ok: true, r, fp, def: d, col: LAUNCHERS.includes(g.type) ? null : Math.floor(fp / d), launcher: LAUNCHERS.includes(g.type) };
+}
+function resolveFire(u, game, plan, pool, foes) {
   for (const [t, list] of plan) {
     const byType = {};
     for (const it of list) {
@@ -1064,7 +1174,16 @@ function vpOf(u) {
 }
 
 // ---------- a game ----------
-const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1, lookahead: +(process.env.LA || 0.8), hold: +(process.env.HOLD || 0.5) };
+const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1, lookahead: +(process.env.LA || 0.8), hold: +(process.env.HOLD || 0.5), cohesion: +(process.env.COH || 1) };
+const OLD_DEPLOY = process.env.OLD_DEPLOY === '1';
+// x positions along the edge for each unit (index order): given ones (a human's opening orders) or the AI's line
+function entrySlots(us, given) {
+  if (given) return us.map((u, i) => given[i] != null ? given[i] : W / 2);
+  const order = us.map((u, i) => i).sort((a, b) => us[b].pts - us[a].pts), out = new Array(us.length);
+  const gap = 5, mid = W / 2;
+  order.forEach((idx, k) => { const step = Math.ceil(k / 2) * gap * (k % 2 ? -1 : 1); out[idx] = Math.max(4, Math.min(W - 4, mid + step)); });
+  return out;
+}
 function play(fleetA, fleetB, opts = {}) {
   const g = playSteps(fleetA, fleetB, opts); let r;
   while (!(r = g.next()).done);
@@ -1078,18 +1197,32 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => makeUnitFull(e.design, e.n || 1, side));
+    // entry points: a concentrated line (13 December 2026), the most valuable units in the centre and the rest
+    // alternating outwards, 5 inches apart (OLD_DEPLOY=1: spread evenly along the whole edge, 2 inches in)
+    const slots = entrySlots(us, opts.entry && opts.entry[side] && opts.entry[side].x);
     us.forEach((u, i) => {
-      const fx = 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1));
+      const fx = OLD_DEPLOY ? 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1)) : slots[i];
       u.x = side === 0 ? fx : W - fx;   // 180-degree symmetry between the two sides
-      u.y = side === 0 ? 2 : H - 2; u.hd = side === 0 ? 90 : -90;
+      u.y = OLD_DEPLOY ? (side === 0 ? 2 : H - 2) : (side === 0 ? 0 : H); u.hd = side === 0 ? 90 : -90;
       if (SCEN === 'deep') { const fy = 6 + (H - 12) * (us.length === 1 ? 0.5 : i / (us.length - 1)); u.x = side === 0 ? 2 : W - 2; u.y = side === 0 ? fy : H - fy; u.hd = side === 0 ? 0 : 180; }
       u.v = Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E)));
+      const ord = opts.entry && opts.entry[side];
+      if (ord && ord.v && ord.v[i] != null) u.v = Math.max(0, Math.min(4 * u.E, ord.v[i] | 0));
       if (u.platform) { u.v = 0; u.y = side === 0 ? 10 : H - 10; }
     });
     game.units.push(...us);
   });
   game.log = opts.log ? [] : null;
   for (const u of game.units) u._game = game;
+  // a player's opening orders: entry point along their edge (inches from their left corner) and starting speed
+  for (const side of [0, 1]) if (opts.human && opts.human[side]) {
+    const dec = (yield { phase: 'deploy', need: 'entry', side, game }) || {};
+    for (const u of game.units) if (u.side === side && !u.platform) {
+      const x = (dec.x || {})[u.id], v = (dec.v || {})[u.id];
+      if (x != null) { const fx = Math.max(0, Math.min(W, +x)); u.x = side === 0 ? fx : W - fx; }
+      if (v != null) u.v = Math.max(0, Math.min(4 * u.E, v | 0));
+    }
+  }
   game.asp = game.units.filter(u => u.sys.asp);
   game.dummies = [fleetA, fleetB].map(fl => game.ew ? Math.floor(fleetPoints(fl) / 500) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
@@ -1101,19 +1234,33 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     const plansNow = new Map();
     game.xcache = new Map();
     const foesOf = u => game.units.filter(e => e.side !== u.side && alive(e));
-    for (const u of game.units) if (alive(u)) plansNow.set(u, oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game));
+    const human = opts.human || [false, false], launchOK = new Set(), strikeOverride = [null, null];
+    // a player's orders: the generator pauses and the caller sends them back with next(orders)
+    for (const side of [0, 1]) if (human[side] && game.units.some(u => u.side === side && alive(u))) {
+      const dec = (yield { phase: 'plot', need: 'plot', side, game }) || {};
+      for (const u of game.units) if (u.side === side && alive(u)) {
+        const pl = (dec.plots || {})[u.id] || { dv: 0, turns: [] }, c = checkPlot(u, pl);
+        const ok = !c.errors.length && !(game.turn === 1 && !OLD_DEPLOY && !u.platform && c.v < 1);
+        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : null;
+        plansNow.set(u, m);
+        if ((dec.launch || {})[u.id]) launchOK.add(u.id);
+      }
+      if (dec.strike != null) strikeOverride[side] = dec.strike;
+    }
+    for (const u of game.units) if (alive(u) && !human[u.side]) plansNow.set(u, oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game));
     // command bridge: each side names one unit within 12 inches of a bridge ship; it waits, then replots and moves
     // last, seeing where everything else went (the initiative winner's moves last of all)
     const waiting = [];
     for (const side of [1 - first, first]) {
-      if (oldAI(side) || OFF.has('bridge')) continue;
+      if (oldAI(side) || OFF.has('bridge') || human[side]) continue;
       const br = game.units.filter(b => b.side === side && alive(b) && b.sys.bridge && !b.sections.some(x => x.crits.command && x.sys.bridge));
       if (!br.length) continue;
       const cand = game.units.filter(f => f.side === side && alive(f) && !f.platform && br.some(b => dist(b, f) <= 12)).sort((a, b) => b.pts - a.pts)[0];
       if (cand) { waiting.push(cand); plansNow.delete(cand); }
     }
     for (const [u, m] of plansNow) u.dark = decideDark(game, u, m);
-    for (const u of game.units) if (!u.dark && !waiting.includes(u)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; }
+    for (const u of game.units) if (!u.dark && !waiting.includes(u) && (!human[u.side] || launchOK.has(u.id)) && !(game.turn === 1 && !OLD_DEPLOY)) {   // a carrier cannot launch on the turn it arrives
+      const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; }
     for (const [u, m] of plansNow) applyMove(u, m);
     for (const u of waiting) {
       game.xcache = new Map();
@@ -1129,6 +1276,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       if (us.length && them.length) { const k = 'd' + side + 't' + game.turn; game.stats[k] = us.reduce((a, u) => a + Math.min(...them.map(e => dist(u, e))), 0) / us.length; }
     }
     game.strikeT = [0, 1].map(side => strikeTarget(game, side));
+    for (const side of [0, 1]) if (strikeOverride[side] != null) { const t = game.units.find(e => e.id === strikeOverride[side] && alive(e)); if (t) game.strikeT[side] = t; }
     game.boardT = BOARD ? [0, 1].map(side => boardTarget(game, side)) : null;
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
     yield { phase: 'move', game };
@@ -1142,6 +1290,14 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       const ready = x => game.units.filter(u => u.side === x && alive(u) && !u.fired);
       if (!ready(0).length && !ready(1).length) break;
       if (!ready(s).length) s = 1 - s;
+      if (human[s]) {   // the player picks a unit and gives its orders
+        const dec = (yield { phase: 'fire', need: 'fire', side: s, game, ready: ready(s).map(u => u.id) }) || {};
+        const u = ready(s).find(x => x.id === dec.unit) || ready(s)[0];
+        if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over);
+        yield { phase: 'fire', game, unit: u };
+        if (owe[s] > 0) { owe[s]--; continue; }
+        s = 1 - s; continue;
+      }
       // fire the unit with the most expected damage first
       const pick = ready(s).map(u => [u, u.pts * (u.stun ? 0.5 : 1)]).sort((a, b) => b[1] - a[1])[0][0];
       // fire-direction centre: every unfired friendly ship within 6 inches of an unfired centre ship (the picked
@@ -1186,4 +1342,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, checkPlot, fireView, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
