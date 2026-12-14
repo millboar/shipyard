@@ -119,7 +119,8 @@ players will time second sorties better than its AI.
 
 ## What it models
 
-72 by 48 inch table, Pitched battle, 8 turns, entering from opposite long edges. Plotted movement with
+72 by 48 inch table, Pitched battle, 8 turns, entering from opposite long edges. Alternating movement (one unit
+at a time, the initiative winner choosing who goes first; `MOVE=plot` restores secret plotting) with
 engine points, speed changes, 45-degree turns, handling limits and movement states; agile thrusters; table
 edges. Arcs, spinal cones, range bands, armoured prows, aft hits, escort, fast, slow, stationary, titan and
 platform defence. Ordered ship fire with damage at once (1.4), fire control, same-type combined fire,
@@ -175,7 +176,10 @@ Before, every team worked on every critical hit, so fires went out too fast. `OL
 
 ## How the ships are flown
 
-Each turn every ship plots its move from the plans its engine allows. A plan scores what the ship can hit
+Players take turns moving one unit at a time (13 December 2026). The initiative winner makes the other player go first,
+and each side moves its cheapest unit next (`MOVE_ORDER=far`: the one furthest from the enemy). A unit picks its move
+when it activates, from the plans its engine allows, seeing every unit that has already moved where it is and guessing
+that the rest carry on straight at their speed. A plan scores what the ship can hit
 from there this turn, less what can hit it (weighted by `caution`), and then looks a turn further on:
 
 - **Fighting range.** Each side works out its exchange at every range from 0 to 60 inches: the value its
@@ -191,8 +195,8 @@ from there this turn, less what can hit it (weighted by `caution`), and then loo
   a box and a half of the ship's value.
 - **Formation.** Area shield projector ships stay with their friends; repair tenders head for the most
   damaged friend.
-- **Command bridge.** Each side holds back its most valuable unit within 12 inches of a working bridge.
-  It plots last, seeing where everything else went; the initiative winner's goes last of all.
+- **Command bridge.** Once a turn, straight after a unit within 12 inches of a working bridge moves, the side moves a
+  second such unit (its cheapest). Under `MOVE=plot` it holds back its most valuable unit to plot last instead.
 - **Reactor overcharge** is used only when the extra half of its group's attack is worth more than the one
   in six chance of a power surge.
 - **Fire-direction centre.** Ships within 6 inches of a working centre fire together as a squadron,
@@ -256,11 +260,36 @@ same seed. The Shipyard's Battle page inlines this file (build.py wraps it as `B
 
 ## Players (Battle page)
 
-`playSteps(a, b, { human: [true, false] })` pauses for side 0's decisions: it yields `{ need: 'entry' }`,
-`{ need: 'plot' }` and `{ need: 'fire', ready }`, and takes the answer from `next()`:
-- entry: `{ x: { unitId: inches from the left corner }, v: { unitId: starting speed } }`
-- plot: `{ plots: { unitId: { dv, turns: [+1 left | -1 right, ...], thr } }, launch: { unitId: true }, strike: enemyId }`
-  (`checkPlot(unit, plot)` checks a plot against the rules and gives its path)
+`playSteps(a, b, { human: [true, false] })` pauses for side 0's decisions: it yields `{ need: 'first' }` when the
+player wins the initiative, `{ need: 'move', ready, bonus }` for each of the player's activations and
+`{ need: 'fire', ready }`, and takes the answer from `next()`:
+- first: `{ first: 'me' | 'them' }`
+- move: `{ unit, plot: { dv, turns: [+1 left | -1 right, ...], thr }, launch: true, strike: enemyId }`; on turn 1 also
+  `x` (entry point, inches from the left corner) and `v` (starting speed, 1 to top speed), in place of `dv`. With
+  `bonus` (a command bridge's second unit) `{ pass: true }` declines. `checkPlot(unit, plot)` checks a move and gives
+  its path. After every activation the generator yields `{ phase: 'move', unit }` so a viewer can show it.
+- Under `MOVE=plot` it yields `{ need: 'entry' }` and `{ need: 'plot' }` as before.
 - fire: `{ unit, orders: [{ sec, grp, target }], over: { sec, grp } }` or `{ unit, auto: true }`
   (`fireView(unit, sec, grp, target, game)` gives arc, range, firepower, defence and column)
-Not yet for players: splitting a group's fire, fire-direction centre groups, command bridges, boarding actions.
+Not yet for players: splitting a group's fire, fire-direction centre groups, boarding actions.
+
+## Alternating movement trial (13 December 2026)
+
+Same 35 lists, 6 games a seat, plotted against alternating (`lists.js run 6`):
+
+| Faction | Plotted | Alternating (cheap first) | Alternating (far first) |
+| --- | --- | --- | --- |
+| Veyr | +77 | +223 | +146 |
+| Thalassan | +103 | +115 | +132 |
+| Solarian | +104 | +115 | +98 |
+| Vantage | +22 | +103 | +75 |
+| Kestrel | +14 | -99 | -91 |
+| Meridian | -112 | -161 | -139 |
+| Peacekeepers | -209 | -297 | -227 |
+
+- Each extra unit over the opponent is worth about 72 VP a game more than under plotting, both orders alike.
+  Cruiser lists gained about 115, line lists (few big ships) lost about 100.
+- Spinal mounts bear more often (57% to 63% of the times a target was in reach; single-arc guns 66% both
+  ways), but Meridian, the most spinal-heavy faction, still lost ground, so arc prices stay as they are.
+- Faction strength now explains 0.32 of the spread between pairings (0.17 under plotting): a faction rebalance
+  is due.

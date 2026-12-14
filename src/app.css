@@ -221,6 +221,10 @@ table.t tr.tot td{font-weight:800;border-bottom:none;border-top:1.5px solid var(
 .tk-res{justify-content:center;padding:0 0 7px!important}
 .tk-res span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:0.04em}
 .tk-tr .tk-rc{background:#F2F2F2}
+.tk-tr .tk-oo{background:#F7F7F7}
+.tk-tr .tk-turn{justify-content:center}
+.tk-mf{display:flex;gap:6px}
+.tk-mf i{font-style:normal;width:13px;height:13px;border:1px solid #6A6A6A;border-radius:2px;font-size:7.5px;font-weight:700;color:#8A8A8A;display:flex;align-items:center;justify-content:center;line-height:1}
 .tk-tot{height:28px;background:#E6E6E6;border-top:1.5px solid #111111}
 .tk-tot>div{font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase}
 .tk-key{font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:#2A2A2A}

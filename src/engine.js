@@ -62,7 +62,7 @@ const BFC = (() => {
      calc: systems whose cost depends on the rest of the hull (handled in hull()). */
   const SYSTEMS = {
     asp:        { name: 'Area shield projector',   pct: 0.15, ppm: 1, big: true, module: 'Core', note: 'Friendly ships within 6" count shields 1 higher (max 4)' },
-    bridge:     { name: 'Command bridge',          pct: 0.10, ppm: 1, cap: true, module: 'Core', note: 'After plotting, one friendly unit within 12" may wait, take new orders and move last' },
+    bridge:     { name: 'Command bridge',          pct: 0.10, ppm: 1, cap: true, module: 'Core', note: 'Once a turn, after a friendly unit within 12" moves, a second one within 12" may move straight away' },
     fdc:        { name: 'Fire-direction centre',   pct: 0.05, ppm: 0.5, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
     tender:     { name: 'Repair tender',           pct: 0.10, ppm: 0.3, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
     lrs:        { name: 'Long-range sensors',      pct: 0.05, ppm: 1, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },

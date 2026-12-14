@@ -207,6 +207,12 @@ function hullHit(u, s, n, game) {
 const OLD_DC = process.env.OLD_DC === '1';
 const DC_ORDER = ['fire', 'shields', 'targeting', 'drives', 'command'];
 // ---------- crew, marines and boarding (optional boarding rules; BOARD=0 turns boarding actions off) ----------
+// MOVE=alt: no plotting. Players take turns moving one unit at a time; the initiative winner chooses who moves first
+// (the AI always makes the other player go first). Each unit picks its move when it activates, seeing every unit that
+// has already moved where it is. A command bridge lets its side move a second unit straight after the first, once a
+// turn. Rules from 13 December 2026; MOVE=plot brings back secret simultaneous plotting with opening orders.
+const MOVE = process.env.MOVE || 'alt';
+const MOVE_ORDER = process.env.MOVE_ORDER || 'cheap';   // which own unit an AI moves next: cheap first, or far (furthest from the enemy first)
 const BOARD = process.env.BOARD !== '0';
 const BOARD_PD = process.env.BOARD_PD !== '0';
 const BOARD_W = +(process.env.BOARD_W || 0.2);   // how much the movement AI counts a boarding chance at its end position
@@ -417,7 +423,7 @@ function canStayOn(u, pose) {
   return false;
 }
 // predicted position of an enemy next turn: straight on at current speed
-const predict = e => ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.sin(rad(e.hd)), hd: e.hd });
+const predict = e => e.movedNow ? { x: e.x, y: e.y, hd: e.hd } : ({ x: e.x + e.v * Math.cos(rad(e.hd)), y: e.y + e.v * Math.sin(rad(e.hd)), hd: e.hd });
 function poseThreat(me, pose, st, enemies, game, opts = {}) {
   // what I can deal, and what can be dealt to me, if I end at pose
   let off = 0, def = 0, board = 0;
@@ -887,6 +893,10 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
       if (pool && pool.has(t)) v *= 1.3;   // a fire-direction centre group concentrates on one target
       if (v > bv) { bv = v; best = { t, fp, r, e, d: defence(t, ts, kind, LAUNCHERS.includes(g.type) ? null : u, game), mult }; }
     }
+    if (game.stats) {   // how often a group with an enemy in reach also had one in arc, by arc type
+      const key = g.spinal && g.spinal !== 'none' ? 'sp' : 'a' + g.arcs.length;
+      if (foes.some(t => groupFP(u, s, g, dist(u, t)) > 0)) { const A = game.stats.arc = game.stats.arc || {}; A[key] = A[key] || [0, 0]; A[key][0]++; if (best) A[key][1]++; }
+    }
     if (!best) continue;
     targets.add(best.t);
     if (!plan.has(best.t)) plan.set(best.t, []);
@@ -1215,7 +1225,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.log = opts.log ? [] : null;
   for (const u of game.units) u._game = game;
   // a player's opening orders: entry point along their edge (inches from their left corner) and starting speed
-  for (const side of [0, 1]) if (opts.human && opts.human[side]) {
+  for (const side of [0, 1]) if (opts.human && opts.human[side] && (opts.move || MOVE) !== 'alt') {   // plotted rules only: entry is part of the first move now
     const dec = (yield { phase: 'deploy', need: 'entry', side, game }) || {};
     for (const u of game.units) if (u.side === side && !u.platform) {
       const x = (dec.x || {})[u.id], v = (dec.v || {})[u.id];
@@ -1235,8 +1245,9 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     game.xcache = new Map();
     const foesOf = u => game.units.filter(e => e.side !== u.side && alive(e));
     const human = opts.human || [false, false], launchOK = new Set(), strikeOverride = [null, null];
+    const alt = (opts.move || MOVE) === 'alt';
     // a player's orders: the generator pauses and the caller sends them back with next(orders)
-    for (const side of [0, 1]) if (human[side] && game.units.some(u => u.side === side && alive(u))) {
+    for (const side of [0, 1]) if (!alt && human[side] && game.units.some(u => u.side === side && alive(u))) {
       const dec = (yield { phase: 'plot', need: 'plot', side, game }) || {};
       for (const u of game.units) if (u.side === side && alive(u)) {
         const pl = (dec.plots || {})[u.id] || { dv: 0, turns: [] }, c = checkPlot(u, pl);
@@ -1247,19 +1258,79 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       }
       if (dec.strike != null) strikeOverride[side] = dec.strike;
     }
-    for (const u of game.units) if (alive(u) && !human[u.side]) plansNow.set(u, oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game));
+    if (alt) {
+      for (const u of game.units) u.movedNow = false;
+      const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
+      const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
+      const finish = (u, m) => { applyMove(u, m); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
+      const activate = u => { game.xcache = new Map(); const m = pick(u); u.dark = decideDark(game, u, m); launchNow(u); finish(u, m); };
+      // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
+      const humanMove = function* (s, ready, bonus) {
+        const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
+        if (bonus && dec.pass) return null;
+        const u = ready.find(x => x.id === dec.unit) || ready[0];
+        // entering the table: anywhere on the player's edge, at a starting speed of 1 inch to top speed, in place of a speed change
+        const entering = game.turn === 1 && !OLD_DEPLOY && !u.platform;
+        if (entering && dec.x != null) { const fx = Math.max(0, Math.min(W, +dec.x)); u.x = s === 0 ? fx : W - fx; }
+        if (entering && dec.v != null) u.v = Math.max(1, Math.min(4 * u.E, dec.v | 0));
+        const c = checkPlot(u, entering ? { ...(dec.plot || {}), dv: 0, turns: (dec.plot || {}).turns || [] } : (dec.plot || { dv: 0, turns: [] }));
+        const ok = !c.errors.length && !(game.turn === 1 && !OLD_DEPLOY && !u.platform && c.v < 1);
+        game.xcache = new Map();
+        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : pick(u);
+        u.dark = false;
+        if (dec.launch) launchNow(u);
+        if (dec.strike != null) strikeOverride[s] = dec.strike;
+        finish(u, m);
+        return u;
+      };
+      for (const u of game.units) if (alive(u) && u.platform && !human[u.side]) activate(u);   // computer platforms only turn: they count as moved
+      const pending = x => game.units.filter(u => u.side === x && alive(u) && !u.movedNow);
+      const nextOf = x => {
+        const P = pending(x);
+        if (MOVE_ORDER === 'far') { const near = u => Math.min(99, ...foesOf(u).map(e => dist(u, e))); return P.sort((a, b) => near(b) - near(a))[0]; }
+        return P.sort((a, b) => a.pts - b.pts)[0];
+      };
+      const bridgeOf = x => game.units.filter(b => b.side === x && alive(b) && b.sys.bridge && !b.sections.some(y => y.crits.command && y.sys.bridge));
+      const bridgeUsed = [false, false];
+      // the initiative winner chooses who moves first: the computer always makes the other player go first
+      let s = 1 - first;
+      if (human[first]) { const dec = (yield { phase: 'move', need: 'first', side: first, game }) || {}; s = dec.first === 'me' ? first : 1 - first; }
+      game.moveFirst = s;
+      while (pending(0).length || pending(1).length) {
+        if (!pending(s).length) s = 1 - s;
+        let u;
+        if (human[s]) u = yield* humanMove(s, pending(s), false);
+        else { u = nextOf(s); activate(u); }
+        if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: u };
+        // command bridge: once a turn, straight after a unit within 12 inches of a bridge ship moves, a second one may
+        if (!bridgeUsed[s] && !oldAI(s) && !OFF.has('bridge')) {
+          const br = bridgeOf(s);
+          const near = f => br.some(b => dist(b, f) <= 12);
+          const cand = br.length && near(u) ? pending(s).filter(near) : [];
+          if (cand.length) {
+            let v = null;
+            if (human[s]) v = yield* humanMove(s, cand, true);
+            else { v = cand.sort((a, b) => a.pts - b.pts)[0]; activate(v); }
+            if (v) { bridgeUsed[s] = true; game.stats.bridgeDouble = (game.stats.bridgeDouble || 0) + 1; if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: v }; }
+          }
+        }
+        s = 1 - s;
+      }
+      for (const u of game.units) u.movedNow = false;
+    }
+    if (!alt) for (const u of game.units) if (alive(u) && !human[u.side]) plansNow.set(u, oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game));
     // command bridge: each side names one unit within 12 inches of a bridge ship; it waits, then replots and moves
     // last, seeing where everything else went (the initiative winner's moves last of all)
     const waiting = [];
     for (const side of [1 - first, first]) {
-      if (oldAI(side) || OFF.has('bridge') || human[side]) continue;
+      if (alt || oldAI(side) || OFF.has('bridge') || human[side]) continue;
       const br = game.units.filter(b => b.side === side && alive(b) && b.sys.bridge && !b.sections.some(x => x.crits.command && x.sys.bridge));
       if (!br.length) continue;
       const cand = game.units.filter(f => f.side === side && alive(f) && !f.platform && br.some(b => dist(b, f) <= 12)).sort((a, b) => b.pts - a.pts)[0];
       if (cand) { waiting.push(cand); plansNow.delete(cand); }
     }
     for (const [u, m] of plansNow) u.dark = decideDark(game, u, m);
-    for (const u of game.units) if (!u.dark && !waiting.includes(u) && (!human[u.side] || launchOK.has(u.id)) && !(game.turn === 1 && !OLD_DEPLOY)) {   // a carrier cannot launch on the turn it arrives
+    for (const u of game.units) if (!alt && !u.dark && !waiting.includes(u) && (!human[u.side] || launchOK.has(u.id)) && !(game.turn === 1 && !OLD_DEPLOY)) {   // a carrier cannot launch on the turn it arrives
       const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; }
     for (const [u, m] of plansNow) applyMove(u, m);
     for (const u of waiting) {
