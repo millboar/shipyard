@@ -1735,6 +1735,32 @@ const colShift = (u, r, veryFast) => u.doc === 'gunnery' ? (r > 24 && !veryFast 
 // ---------- movement ----------
 function moveState(dist_) { return dist_ === 0 ? 'stat' : dist_ <= 4 ? 'slow' : dist_ < 12 ? 'cruise' : 'fast'; }
 const turnCost = st => st === 'stat' || st === 'slow' ? 0.5 : st === 'cruise' ? 1 : 2;
+// where turns happen. legs: the move split into equal legs, one more than the turns (rules to 14 December 2026).
+// The quarter rules (trial, 14 December 2026): a moving ship turns only after moving at least a quarter of its speed
+// (rounded up to a whole inch) since the start or its last turn. q-noend: the move also ends with at least a quarter
+// after the last turn; q-end: a turn may come at the very end; q-agile: only ships with agile thrusters may turn at the end
+const TURNS = process.env.TURNS || 'legs';
+const quarter = v => Math.ceil(v / 4);
+const endTurnOK = u => TURNS === 'q-end' || (TURNS === 'q-agile' && !!u.agileThr);
+function maxTurnsAt(u, v) {
+  if (TURNS === 'legs' || v <= 0) return Infinity;
+  const n = Math.floor(v / quarter(v));
+  return endTurnOK(u) ? n : n - 1;
+}
+// the places (inches from the start) where k turns can happen: early (swing round, then run), late (run, then swing),
+// right at the end where allowed, and equal legs where that is legal
+function turnPlaces(u, v, k) {
+  if (!k) return [[]];
+  if (v <= 0) return [Array(k).fill(0)];
+  const q = quarter(v), out = [], seen = new Set();
+  const add = at => { if (at[0] < q - 1e-9) return; for (let i = 1; i < k; i++) if (at[i] - at[i - 1] < q - 1e-9) return;
+    if (at[k - 1] > v + 1e-9 || (!endTurnOK(u) && v - at[k - 1] < q - 1e-9)) return; const key = at.join(','); if (!seen.has(key)) { seen.add(key); out.push(at); } };
+  add(Array.from({ length: k }, (_, i) => (i + 1) * q));
+  add(Array.from({ length: k }, (_, i) => v - q - (k - 1 - i) * q));
+  if (endTurnOK(u)) add(Array.from({ length: k }, (_, i) => v - (k - 1 - i) * q));
+  add(Array.from({ length: k }, (_, i) => v * (i + 1) / (k + 1)));
+  return out;
+}
 function plans(u, extra = 0) {
   // extra: combat thrusters' 2 engine points, for speed or turns, never past top speed or the handling limit
   const out = [], E = u.E + extra, max = 4 * u.E;
@@ -1751,8 +1777,11 @@ function plans(u, extra = 0) {
     const st = moveState(v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
     for (let k = 0; k <= lim; k++) {
       const cost = Math.abs(dv) + k * turnCost(st);
-      if (cost > E + 1e-9) break;
-      for (const dir of k ? [1, -1] : [0]) out.push({ dv, k, dir, v, spare: Math.floor(E - cost + 1e-9) });
+      if (cost > E + 1e-9 || k > maxTurnsAt(u, v)) break;
+      for (const dir of k ? [1, -1] : [0]) {
+        if (TURNS === 'legs' || !k) out.push({ dv, k, dir, v, spare: Math.floor(E - cost + 1e-9) });
+        else for (const at of turnPlaces(u, v, k)) out.push({ dv, k, dir, v, at, spare: Math.floor(E - cost + 1e-9) });
+      }
     }
   }
   return out;
@@ -1793,8 +1822,8 @@ function finePlans(u, p, extra = 0) {
   } else {
     const st = moveState(p.v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
     const cost = Math.abs(p.dv) + turnCost(st), E = u.E + extra;
-    if (lim >= 1 && cost <= E + 1e-9) for (const d of [1, -1]) for (const sh of FINE_SHARES)
-      out.push({ ...p, k: 1, dir: d, turns: [d * sh], spare: Math.floor(E - cost + 1e-9) });
+    if (lim >= 1 && cost <= E + 1e-9 && maxTurnsAt(u, p.v) >= 1) for (const at of (TURNS === 'legs' ? [undefined] : turnPlaces(u, p.v, 1))) for (const d of [1, -1]) for (const sh of FINE_SHARES)
+      out.push({ ...p, k: 1, dir: d, turns: [d * sh], at, spare: Math.floor(E - cost + 1e-9) });
   }
   return out;
 }
@@ -1803,10 +1832,22 @@ function simulateMove(u, p) {
   // p.turns: a player's own sequence of turns, each a share of 45 degrees (+1 = 45 left, -0.5 = 22.5 right);
   // otherwise k turns of 45 degrees all one way
   const k = p.turns ? p.turns.length : p.k;
-  let x = u.x, y = u.y, hd = u.hd; const legs = k + 1, L = p.v / legs, path = [[x, y]];
-  for (let i = 0; i < legs; i++) {
-    x += L * Math.cos(rad(hd)); y += L * Math.sin(rad(hd)); path.push([x, y]);
-    if (i < k) hd += 45 * (p.turns ? p.turns[i] : p.dir);
+  let x = u.x, y = u.y, hd = u.hd; const path = [[x, y]];
+  let at = p.at;
+  if (!at && TURNS !== 'legs' && k) { const pl = turnPlaces(u, p.v, k); at = pl.length ? pl[pl.length - 1] : null; }
+  if (at) {
+    let done = 0;
+    for (let i = 0; i <= k; i++) {
+      const L = (i < k ? at[i] : p.v) - done; done += L;
+      if (L > 1e-9) { x += L * Math.cos(rad(hd)); y += L * Math.sin(rad(hd)); path.push([x, y]); }
+      if (i < k) hd += 45 * (p.turns ? p.turns[i] : p.dir);
+    }
+  } else {
+    const legs = k + 1, L = p.v / legs;
+    for (let i = 0; i < legs; i++) {
+      x += L * Math.cos(rad(hd)); y += L * Math.sin(rad(hd)); path.push([x, y]);
+      if (i < k) hd += 45 * (p.turns ? p.turns[i] : p.dir);
+    }
   }
   return { x: snap(x), y: snap(y), hd: norm(hd), v: p.v, path };
 }
@@ -1964,7 +2005,7 @@ const reachNext = (u, v) => Math.min(4 * u.E, v + u.E);
 // how much of a ship's firepower will bear on t next turn, after the turns it can make from this pose at this speed
 function bearNext(u, pose, t) {
   const st = moveState(pose.v || 0), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
-  const k = u.platform ? 1 : Math.min(lim, Math.floor(u.E / turnCost(st))), r = Math.min(60, Math.round(dist(pose, t)));
+  const k = u.platform ? 1 : Math.min(lim, Math.floor(u.E / turnCost(st)), maxTurnsAt(u, pose.v || 0)), r = Math.min(60, Math.round(dist(pose, t)));
   let all = 0, best = 0;
   for (const s of u.sections) for (const g of s.groups) all += potFP(u, s, g, r);
   if (!all) return 1;
