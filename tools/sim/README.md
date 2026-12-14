@@ -174,6 +174,31 @@ Damage control follows the rules since 13 December 2026: each crew team works on
 first, up to 5 teams on one), and a thermal cannon's Fire on a ship already burning costs a structure box instead.
 Before, every team worked on every critical hit, so fires went out too fast. `OLD_DC=1` restores the old way.
 
+## Quarter-speed turning trial (14 December 2026)
+
+`TURNS` picks where turns may happen. `legs` (default, the rules today): the move is split into equal legs, one more
+than the turns. The quarter rules: a moving ship turns only after moving at least a quarter of its speed this turn,
+rounded up to a whole inch, since the start of its move or its last turn. `q-noend`: the move must also end with at
+least a quarter after the last turn. `q-end`: a turn may come at the very end. `q-agile`: only ships with agile
+thrusters may turn at the very end. The computer tries each turn early, late, at the very end where allowed and in
+equal legs where that is legal.
+
+35 lists, 4 games a seat, same dice (VP a game):
+
+| Faction | legs | q-noend | q-end | q-agile |
+| --- | --- | --- | --- | --- |
+| Meridian | -125 | -125 | -153 | -140 |
+| Kestrel | -184 | -152 | -188 | -138 |
+| Veyr | +243 | +277 | +238 | +263 |
+| Thalassan | +124 | +132 | +156 | +160 |
+| Solarian | +42 | +7 | +23 | 0 |
+| Vantage | -3 | -46 | -13 | -45 |
+| Peacekeepers | -97 | -93 | -64 | -99 |
+
+Escort lists +70, +37, +42, +45; line lists -209, -178, -177, -174. VP per extra unit 46, 46, 56, 42. Agile
+thrusters (all removed from the Kestrel and Thalassan lists, `bal1/ft.js` noAgile, 2 games a seat): 0.45 and 0.89 VP
+per point with legs, 2.2 and 1.45 with q-agile.
+
 ## Initiative ties (13 December 2026)
 
 Each side rolls a d6 and the higher roll wins. A tie goes to the player with fewer units left (not destroyed, captured or
