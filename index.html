@@ -415,6 +415,16 @@ button.sqc:hover i{color:var(--actink)}
 .bpinfo code{color:var(--ink);font-weight:700}
 .bgrp{padding:6px 0;border-bottom:1px solid var(--soft);font-size:13px}
 .bgrp select{width:100%;margin-top:4px;min-height:36px;font-size:13px}
+.bturn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.bturn label{font-size:13px;display:flex;align-items:center;gap:4px}
+.bturn input,.btc input{width:3.6em;min-height:32px}
+.btl{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
+.btc{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--rule);padding:2px 4px 2px 8px;font-size:13px}
+.btc button{background:none;border:none;font-size:16px;line-height:1;cursor:pointer;color:var(--sub);padding:4px 6px;min-width:28px;min-height:28px}
+.btc button:hover{color:var(--ink)}
+.barcs{border-top:1.5px solid var(--rule);margin-top:10px;padding-top:8px}
+.barc{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
+.barc i{width:12px;height:12px;border-radius:2px;flex:none;margin-top:3px}
 
 
 .sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
@@ -1573,12 +1583,14 @@ function checkPlot(u, plot) {
   const lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
   const cost = Math.abs(dv) + turns.length * turnCost(st);
   const out = { v, st, lim, cost, E, thr, turns, dv, spare: Math.floor(E - cost + 1e-9), errors: [] };
-  if (u.platform) { if (dv || turns.length > 1) out.errors.push('A platform can only turn 45 degrees.'); out.v = 0; out.st = 'stat'; out.spare = 0; }
+  if (u.platform) { if (dv || turns.length > 1 || (turns[0] && Math.abs(turns[0]) > 1 + 1e-9)) out.errors.push('A platform can only turn up to 45 degrees.'); out.v = 0; out.st = 'stat'; out.spare = 0; }
   else {
     if (v < 0) out.errors.push('Speed cannot go below 0.');
     if (v > max && dv >= 0) out.errors.push(`Top speed is ${max} inches.`);
     if (u.v > max && dv > -Math.min(E, u.v - max)) out.errors.push('Over top speed: it must slow down.');
     if (turns.length > lim) out.errors.push(`At most ${lim} turns at this speed.`);
+    // a turn is up to 45 degrees (turns are stored as a share of 45: +1 is 45 degrees left, -0.5 is 22.5 right)
+    if (turns.some(t => !(Math.abs(t) > 0) || Math.abs(t) > 1 + 1e-9)) out.errors.push('Each turn is up to 45 degrees.');
     if (cost > E + 1e-9) out.errors.push(`Needs ${cost} engine points; it has ${E}.`);
   }
   out.pose = u.platform ? { x: u.x, y: u.y, hd: norm(u.hd + 45 * (turns[0] || 0)), v: 0, path: [[u.x, u.y]] } : simulateMove(u, { v: Math.max(0, v), turns });
@@ -1587,7 +1599,8 @@ function checkPlot(u, plot) {
 }
 function simulateMove(u, p) {
   if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
-  // p.turns: a player's own sequence of turns (+1 left, -1 right in table terms); otherwise k turns all one way
+  // p.turns: a player's own sequence of turns, each a share of 45 degrees (+1 = 45 left, -0.5 = 22.5 right);
+  // otherwise k turns of 45 degrees all one way
   const k = p.turns ? p.turns.length : p.k;
   let x = u.x, y = u.y, hd = u.hd; const legs = k + 1, L = p.v / legs, path = [[x, y]];
   for (let i = 0; i < legs; i++) {
@@ -3859,6 +3872,7 @@ const TOKENS = {"craft":{"kestrel-free-systems":{"assault":"kestrel-free-systems
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
   cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play' },
+  arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
 };
@@ -3943,7 +3957,8 @@ function battleMeta(g) {
     const r = B.analyse(u.design, u.n), tk = designToken(u.design), k = u.side + '|' + u.name + '|' + u.n;
     seen[k] = (seen[k] || 0) + 1;
     m[u.id] = { id: u.id, side: u.side, name: u.name, design: u.design, n: u.n, escort: u.escort, pts: u.pts, type: u.design.type || (r.cls && r.cls.name) || '',
-      base: baseMM(u.design, r) / 25.4, len: ((tk && tk.mm) || lengthMM(u.design.mass)) / 25.4, tok: tk, pack: packOf(u.design), shipS: u.shipS, tag: count[k] > 1 ? seen[k] : 0 };
+      base: baseMM(u.design, r) / 25.4, len: ((tk && tk.mm) || lengthMM(u.design.mass)) / 25.4, tok: tk, pack: packOf(u.design), shipS: u.shipS, tag: count[k] > 1 ? seen[k] : 0,
+      arm: u.sections.map(s => ({ pd: s.pd || 0, groups: s.groups.map(g => ({ type: g.type, af: g.af, arcs: g.arcs || [], spinal: g.spinal })) })) };
   }
   return m;
 }
@@ -4006,6 +4021,9 @@ function prepDecision() {
     if (!n.ready.includes(bt.fsel)) bt.fsel = n.ready[0];
     autoOrders();
   }
+  // the ship panel and its arcs follow the unit you are giving orders to
+  if (['move', 'plot', 'entry'].includes(n.need) && bt.psel != null) bt.sel = bt.psel;
+  if (n.need === 'fire' && bt.fsel != null) bt.sel = bt.fsel;
 }
 const liveUnit = id => bt.rep.game.units.find(u => u.id === id);
 // a unit entering the table on turn 1: it picks its point on the edge and its starting speed as part of its move
@@ -4060,12 +4078,12 @@ function renderDecision() {
       const pl = bt.plots[u.id], c = previewMove(u), ent = bt.ent[u.id], stName = { stat: 'stationary', slow: 'slow', cruise: c.v >= 8 ? 'fast' : 'cruising', fast: 'very fast' }[c.st];
       const def = { stat: '-2', slow: '-1', cruise: c.v >= 8 ? '+1' : '0', fast: '+2' }[c.st];
       det = `<div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">engine ${u.E}, top speed ${4 * u.E}"</span></div>
-        ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p><div class="row"><button class="btn sm" data-b="turn" data-d="1">Turn left</button><button class="btn sm" data-b="turn" data-d="-1">Turn right</button><button class="btn sm" data-b="clr">Clear</button></div>` : `
+        ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p>${turnControls(pl, true)}` : `
         ${ent ? `<p class="muted bhelp">Entering the table: pick a point on your edge (tap the table) and a starting speed, then add any turns.</p>
           <div class="bord"><div class="borow on"><label>Entry <input type="number" min="0" max="72" step="1" value="${ent.x}" data-ent="x" data-id="${u.id}" aria-label="Entry point, inches from your left corner">"</label>
           <label>Starting speed <input type="number" min="1" max="${4 * u.E}" step="1" value="${ent.v}" data-ent="v" data-id="${u.id}" aria-label="Starting speed">" <small class="muted">(1 to ${4 * u.E})</small></label></div></div>`
         : `<div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>`}
-        <div class="row" style="margin:6px 0"><button class="btn sm" data-b="turn" data-d="1">Add left turn</button><button class="btn sm" data-b="turn" data-d="-1">Add right turn</button><button class="btn sm" data-b="untrn">Undo turn</button><button class="btn sm" data-b="clr">Clear</button></div>
+        ${turnControls(pl)}
         <div class="bpinfo">${c.v}" · ${stName} (defence ${def}) · ${ent ? '' : `engine ${c.cost} of ${c.E} · `}turns ${pl.turns.length} of ${c.lim}${c.spare >= 1 && u.agileThr ? ' · agile +1' : ''}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire combat thrusters (+2 engine points, once a game)</span></label>` : ''}`}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>Launch small craft${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
@@ -4089,11 +4107,11 @@ function renderDecision() {
       const def = { stat: '-2', slow: '-1', cruise: c.v >= 8 ? '+1' : '0', fast: '+2' }[c.st];
       const enterErr = g.turn === 1 && !u.platform && c.v < 1 ? ['Entering units must move at least 1 inch.'] : [];
       const seq = []; const legs = pl.turns.length + 1, L = Math.max(0, c.v) / legs;
-      for (let i = 0; i < legs; i++) { seq.push(fmtIn(L)); if (i < pl.turns.length) seq.push(pl.turns[i] > 0 ? 'L' : 'R'); }
+      for (let i = 0; i < legs; i++) { seq.push(fmtIn(L)); if (i < pl.turns.length) seq.push(turnLabel(pl.turns[i])); }
       det = `<div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">engine ${u.E}, top speed ${4 * u.E}"</span></div>
-        ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p><div class="row"><button class="btn sm" data-b="turn" data-d="1">Turn left</button><button class="btn sm" data-b="turn" data-d="-1">Turn right</button><button class="btn sm" data-b="clr">Clear</button></div>` : `
+        ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p>${turnControls(pl, true)}` : `
         <div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>
-        <div class="row" style="margin:6px 0"><button class="btn sm" data-b="turn" data-d="1">Add left turn</button><button class="btn sm" data-b="turn" data-d="-1">Add right turn</button><button class="btn sm" data-b="untrn">Undo turn</button><button class="btn sm" data-b="clr">Clear</button></div>
+        ${turnControls(pl)}
         <div class="bpinfo"><code>${pl.dv >= 0 ? '+' : ''}${pl.dv}, ${seq.join(' ')}</code> · ${stName} (defence ${def}) · engine ${c.cost} of ${c.E}${c.spare >= 1 && u.agileThr ? ' · agile +1' : ''} · turns ${pl.turns.length} of ${c.lim}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire combat thrusters (+2 engine points, once a game)</span></label>` : ''}`}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>Launch small craft${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
@@ -4124,6 +4142,15 @@ function renderDecision() {
       <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">targets ${used.size} of ${fc}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}</div>
       <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-fire">Fire</button><button class="btn" data-b="go-auto" title="Let the computer choose this unit's targets">Choose for me</button></div>`;
   }
+}
+// turns are kept as a share of 45 degrees: +1 is 45 left, -0.5 is 22.5 right
+const turnDeg = t => Math.round(Math.abs(t) * 45);
+const turnLabel = t => (t > 0 ? 'L' : 'R') + (turnDeg(t) === 45 ? '' : turnDeg(t));
+function turnControls(pl, platform) {
+  const deg = bt.tdeg || 45;
+  return `<div class="bturn"><label>Turn size <input type="number" min="1" max="45" step="1" value="${deg}" data-tdeg="1" aria-label="Size of the next turn in degrees">&deg;</label>
+    <button class="btn sm" data-b="turn" data-d="1">${platform ? 'Turn' : 'Add'} left</button><button class="btn sm" data-b="turn" data-d="-1">${platform ? 'Turn' : 'Add'} right</button>${pl.turns.length ? '<button class="btn sm" data-b="clr">Clear</button>' : ''}</div>
+    ${pl.turns.length ? `<div class="btl" aria-label="Turns in order">${pl.turns.map((t, i) => `<span class="btc"><b>${i + 1}. ${t > 0 ? 'Left' : 'Right'}</b><input type="number" min="1" max="45" step="1" value="${turnDeg(t)}" data-tdi="${i}" aria-label="Turn ${i + 1} in degrees">&deg;<button type="button" data-b="trm" data-i="${i}" aria-label="Remove turn ${i + 1}">&times;</button></span>`).join('')}</div>` : ''}`;
 }
 const fmtIn = v => (Math.round(v * 2) / 2).toString().replace(/\.5$/, '½');
 
@@ -4206,7 +4233,92 @@ function renderUnitPanel() {
   el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">${esc(unitLabel(m))}</h2><span class="muted">${esc(m.type)} · ${m.pts} pts</span></div>
     <div class="muted" style="margin:2px 0 8px">${state}${m.escort ? ` · ${u.ships} of ${m.n} ships` : ''}${u.craft ? ` · ${u.craft} flight${u.craft > 1 ? 's' : ''} aboard` : ''}</div>
     ${u.sec.map(s => `${u.sec.length > 1 ? `<div class="lab" style="margin-top:6px">${esc(s.arc)} section${s.dead ? ' (destroyed)' : ''}</div>` : ''}${boxes(s)}`).join('')}
-    <button class="btn sm" data-b="ssd" style="margin-top:8px">Show display</button>`;
+    <button class="btn sm" data-b="ssd" style="margin-top:8px">Show display</button>${arcPanel(m, u)}`;
+}
+/* ---------- weapon arcs and ranges overlay ---------- */
+const ARC_COL = ['#FFD166', '#4CC9F0', '#06D6A0', '#F78C6B', '#C77DFF', '#E9FF70', '#FF70A6', '#8AC926', '#7FDBFF', '#FFA94D'];
+const ARC_ANG = { fore: [-45, 45], port: [45, 135], stbd: [-135, -45], aft: [135, 225] };
+// every weapon group of a unit, with its current AF (weapons boxes lost and ion markers count) and range bands
+function armOf(m, fu) {
+  const out = []; let ci = 0;
+  m.arm.forEach((sa, si) => {
+    const fs = fu && fu.sec[si], S = fs ? fs.S : 1;
+    let left = fs ? S - Math.min(S, Math.floor(fs.wh / 2)) : S; if (fu && fu.stun && left > 0) left = Math.max(1, left - fu.stun);
+    const half = fs && fs.crits.includes('targeting'), dead = fs && fs.dead, sec = m.arm.length > 1 ? fs ? fs.arc : '' : '';
+    sa.groups.forEach((g, gi) => {
+      if (g.type === 'mine') return;
+      const af = dead ? 0 : Math.floor(g.af * left / S) * (g.spinal === 'charged' ? 2 : 1);
+      out.push({ key: m.id + ':' + si + ':' + gi, type: g.type, name: WNAME(g.type) + (sec ? ` (${sec})` : ''), af, half, arcs: g.type === 'flak' ? ['all'] : g.spinal && g.spinal !== 'none' ? ['spinal'] : g.arcs, col: ARC_COL[ci++ % ARC_COL.length] });
+    });
+    if (sa.pd) out.push({ key: m.id + ':' + si + ':pd', type: 'pd', name: 'Point defence' + (sec ? ` (${sec})` : ''), af: dead ? 0 : Math.floor(sa.pd * left / S), half: false, arcs: ['all'], col: ARC_COL[ci++ % ARC_COL.length] });
+  });
+  return out;
+}
+function bandsOf(type) {
+  const W = B.WEAPONS[type] || {};
+  return B.bands(type).map(b => {
+    if (b.band === 'AF') return { band: '', mult: 1, lo: 0, hi: parseInt(W.range, 10) || 0 };
+    const mm = String(b.reach).match(/(\d+)(?:-(\d+))?/); if (!mm) return null;
+    return { band: b.band === 'All' ? '' : b.band, mult: b.mult, lo: mm[2] ? +mm[1] : 0, hi: mm[2] ? +mm[2] : +mm[1] };
+  }).filter(Boolean).filter(b => !(type === 'pd' && b.band === 'Int'));
+}
+function arcPanel(m, fu) {
+  if (!m.arm || fu.dead || fu.wd) return '';
+  const gs = armOf(m, fu);
+  if (!gs.length) return '';
+  const moving = btLive() && bt.plots && bt.plots[m.id] && ['move', 'plot'].includes(bt.rep.need.need);
+  return `<div class="barcs"><div class="row" style="justify-content:space-between"><label class="chk sm"><input type="checkbox" id="barcon"${bt.arcOn ? ' checked' : ''}><span><b>Arcs and ranges on the table</b></span></label>
+    <span class="row"><button class="btn sm" data-b="arcall">All</button><button class="btn sm" data-b="arcnone">None</button></span></div>
+    ${moving ? '<p class="muted bhelp" style="margin:2px 0 4px">Shown where this move ends.</p>' : ''}
+    ${gs.map(g => `<label class="chk sm barc"><input type="checkbox" data-arc="${g.key}"${bt.arcHide.has(g.key) ? '' : ' checked'}><i style="background:${g.col}"></i><span>${esc(g.name)} <span class="muted">${g.af} AF${g.half ? ', halved (targeting)' : ''} · ${g.arcs[0] === 'all' ? 'all round' : g.arcs[0] === 'spinal' ? 'spinal' : esc(g.arcs.join(', '))} · ${bandsOf(g.type).map(b => `${b.band ? b.band + ' ' : ''}${b.lo ? b.lo + '-' : ''}${b.hi}"`).join(', ')}</span></span></label>`).join('')}</div>`;
+}
+// the pose to draw a unit's arcs at: where its planned move ends while you move it, otherwise where it is
+function arcPose(id, f) {
+  const R = bt.rep;
+  if (btLive() && bt.plots && bt.plots[id] && ['move', 'plot'].includes(R.need.need)) {
+    const lu = liveUnit(id); if (lu) { const c = R.need.need === 'move' ? previewMove(lu) : BFCSIM.checkPlot(lu, bt.plots[id]); return { x: c.pose.x, y: c.pose.y, hd: c.pose.hd }; }
+  }
+  return f.units.find(q => q.id === id);
+}
+function drawArcs(x, v, R, f, posFn) {
+  if (!bt.arcOn || bt.sel == null) return;
+  const m = R.meta[bt.sel], fu = f.units.find(q => q.id === bt.sel);
+  if (!m || !m.arm || !fu || fu.dead || fu.wd) return;
+  const p0 = arcPose(bt.sel, f), p = p0 === fu ? posFn(fu) : p0;
+  const pt = (a, r) => [sx(v, p.x + r * Math.cos(a * Math.PI / 180)), sy(v, p.y + r * Math.sin(a * Math.PI / 180))];
+  const wedge = (a0, a1, r0, r1) => {
+    x.beginPath(); const st = Math.max(2, (a1 - a0) / 30);
+    for (let a = a0; a <= a1 + 1e-6; a += st) { const [X, Y] = pt(a, r1); a === a0 ? x.moveTo(X, Y) : x.lineTo(X, Y); }
+    if (r0 > 0) for (let a = a1; a >= a0 - 1e-6; a -= st) { const [X, Y] = pt(a, r0); x.lineTo(X, Y); } else { const [X, Y] = pt(0, 0); x.lineTo(X, Y); }
+    x.closePath();
+  };
+  const labels = [];
+  for (const g of armOf(m, fu)) {
+    if (bt.arcHide.has(g.key) || !g.af) continue;
+    const spans = g.arcs.map(a => a === 'all' ? [-180, 180] : a === 'spinal' ? [-22.5, 22.5] : ARC_ANG[a]).filter(Boolean).map(([a, b]) => [p.hd + a, p.hd + b]);
+    const bands = bandsOf(g.type);
+    bands.forEach((b, bi) => {
+      const r0 = bi && !b.lo ? bands[bi - 1].hi : b.lo, fp = Math.floor(g.af * b.mult / (g.half ? 2 : 1));
+      for (const [a0, a1] of spans) {
+        wedge(a0, a1, r0, b.hi);
+        x.fillStyle = g.col; x.globalAlpha = 0.13 - bi * 0.035; x.fill();
+        x.globalAlpha = 0.85; x.strokeStyle = g.col; x.lineWidth = 1.2; x.stroke(); x.globalAlpha = 1;
+        const mid = (a0 + a1) / 2 + (spans.length > 1 || g.arcs[0] === 'all' ? 0 : 0);
+        labels.push({ at: pt(mid, (r0 + b.hi) / 2), text: `${b.band ? b.band + ' ' : ''}${fp}`, col: g.col, small: true });
+      }
+    });
+    const first = spans[0], last = bands[bands.length - 1];
+    if (first && last) labels.push({ at: pt((first[0] + first[1]) / 2, last.hi + 1.2), text: `${g.name.replace(/ \(.*\)$/, '')} ${g.af} AF`, col: g.col });
+  }
+  // labels last so wedges never cover them; nudge overlapping ones apart
+  const placed = [];
+  for (const l of labels) {
+    let [X, Y] = l.at; while (placed.some(([px, py]) => Math.abs(px - X) < 46 && Math.abs(py - Y) < 13)) Y += 13;
+    placed.push([X, Y]);
+    x.font = `${l.small ? 600 : 700} ${l.small ? 11 : 12}px Figtree, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 3; x.strokeStyle = 'rgba(5,7,12,0.85)'; x.strokeText(l.text, X, Y); x.fillStyle = l.col; x.fillText(l.text, X, Y);
+  }
+  x.textBaseline = 'alphabetic';
 }
 function evText(e, R) {
   const nm = id => { const m = R.meta[id]; return m ? `<span style="color:${R.col[m.side]}">${esc(unitLabel(m))}</span>` : 'a unit'; };
@@ -4275,6 +4387,7 @@ function drawBattle() {
     const p = prev.units.find(q => q.id === u.id); if (!p || u.dead || p.dead) continue;
     x.strokeStyle = R.col[R.meta[u.id].side] + '66'; x.lineWidth = 1.5; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(sx(v, p.x), sy(v, p.y)); x.lineTo(sx(v, u.x), sy(v, u.y)); x.stroke(); x.setLineDash([]);
   }
+  drawArcs(x, v, R, f, pos);
   // wrecks, then units
   for (const u of f.units) if (u.dead && !u.wd) drawUnit(x, v, R, pos(u), true);
   for (const u of f.units) if (!u.dead && !u.wd) drawUnit(x, v, R, pos(u), false);
@@ -4395,15 +4508,22 @@ view.addEventListener('click', e => {
   else if (a === 'pturn') { stopPlay(); bgo(turnStart(-1)); }
   else if (a === 'nturn') { stopPlay(); bgo(turnStart(1), true); }
   else if (a === 'play') { if (bt.playing) { stopPlay(); battleUpdate(); } else { if (bt.i >= btTotal() - 1) bgo(0); t.textContent = 'Pause'; bt.playing = setTimeout(playStep, 50); } }
-  else if (a === 'zin' || a === 'zout') { bt.zoom = Math.max(1, Math.min(6, bt.zoom * (a === 'zin' ? 1.4 : 1 / 1.4))); clampPan(); drawBattle(); }
+  else if (a === 'zin' || a === 'zout') {
+    const f = btFrame(bt.i), u = bt.sel != null && f.units.find(q => q.id === bt.sel && !q.wd);
+    const p = u ? (arcPose(u.id, f) || u) : null;
+    if (u) { bt.panX = p.x - BTW / 2; bt.panY = BTH / 2 - p.y; }
+    bt.zoom = Math.max(1, Math.min(6, bt.zoom * (a === 'zin' ? 1.4 : 1 / 1.4))); clampPan(); drawBattle();
+  }
   else if (a === 'zfit') { bt.zoom = 1; bt.panX = bt.panY = 0; drawBattle(); }
   else if (a === 'sel') { bt.sel = +t.dataset.id; battleUpdate(); }
   else if (a === 'skip' || a === 'now') { stopPlay(); bgo(btTotal() - 1); }
   else if (a === 'psel') { if (e.target.closest('input')) return; bt.psel = +t.dataset.id; bt.sel = bt.psel; battleUpdate(); }
+  else if (a === 'arcall' || a === 'arcnone') { const m = bt.rep.meta[bt.sel]; if (m) for (const g of armOf(m, btFrame(bt.i).units.find(q => q.id === bt.sel))) a === 'arcall' ? bt.arcHide.delete(g.key) : bt.arcHide.add(g.key); bt.arcOn = true; renderUnitPanel(); drawBattle(); }
+  else if (a === 'trm') { const pl = bt.plots[bt.psel]; if (pl) { pl.turns.splice(+t.dataset.i, 1); renderDecision(); drawBattle(); } }
   else if (a === 'dv' || a === 'turn' || a === 'untrn' || a === 'clr') {
     const pl = bt.plots[bt.psel]; if (!pl) return;
     if (a === 'dv') pl.dv += +t.dataset.d;
-    else if (a === 'turn') { if (liveUnit(bt.psel).platform) pl.turns = [+t.dataset.d]; else pl.turns.push(+t.dataset.d); }
+    else if (a === 'turn') { const q = +t.dataset.d * (bt.tdeg || 45) / 45; if (liveUnit(bt.psel).platform) pl.turns = [q]; else pl.turns.push(q); }
     else if (a === 'untrn') pl.turns.pop();
     else { pl.dv = 0; pl.turns = []; }
     renderDecision(); drawBattle();
@@ -4437,6 +4557,10 @@ view.addEventListener('change', e => {
   else if (e.target.dataset.ent) { const o = bt.ent[e.target.dataset.id], u = liveUnit(+e.target.dataset.id); if (e.target.dataset.ent === 'x') o.x = Math.max(0, Math.min(72, +e.target.value || 0)); else o.v = Math.max(bt.rep.need.need === 'move' ? 1 : 0, Math.min(4 * u.E, Math.round(+e.target.value || 0))); applyEntry(); }
   else if (e.target.dataset.fo) { bt.forders[e.target.dataset.fo] = e.target.value ? +e.target.value : null; renderDecision(); drawBattle(); }
   else if (e.target.dataset.fov) { bt.fover = e.target.checked ? e.target.dataset.fov : null; renderDecision(); }
+  else if (e.target.id === 'barcon') { bt.arcOn = e.target.checked; drawBattle(); }
+  else if (e.target.dataset.arc) { e.target.checked ? bt.arcHide.delete(e.target.dataset.arc) : bt.arcHide.add(e.target.dataset.arc); drawBattle(); }
+  else if (e.target.dataset.tdeg) { bt.tdeg = Math.max(1, Math.min(45, Math.round(+e.target.value || 45))); e.target.value = bt.tdeg; }
+  else if (e.target.dataset.tdi != null) { const pl = bt.plots[bt.psel], i = +e.target.dataset.tdi; if (pl && pl.turns[i] != null) { const d = Math.max(1, Math.min(45, Math.round(+e.target.value || 45))); pl.turns[i] = Math.sign(pl.turns[i]) * d / 45; renderDecision(); drawBattle(); } }
   else if (e.target.id === 'bstk') bt.strike = e.target.value ? +e.target.value : null;
   else if (e.target.dataset.b === 'thr') { bt.plots[bt.psel].thr = e.target.checked; renderDecision(); drawBattle(); }
   else if (e.target.dataset.b === 'lnch') bt.launch[bt.psel] = e.target.checked;
@@ -4493,7 +4617,12 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
     }
     if (!pts.size) drag = null;
   });
-  view.addEventListener('wheel', e => { if (e.target.id !== 'bcv') return; e.preventDefault(); bt.zoom = Math.max(1, Math.min(6, bt.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); clampPan(); drawBattle(); }, { passive: false });
+  view.addEventListener('wheel', e => {
+    if (e.target.id !== 'bcv') return; e.preventDefault();
+    const before = tableAt(e.target, e);   // keep the point under the pointer where it is
+    bt.zoom = Math.max(1, Math.min(6, bt.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    const after = tableAt(e.target, e); bt.panX += before.x - after.x; bt.panY -= before.y - after.y; clampPan(); drawBattle();
+  }, { passive: false });
 })();
 
 

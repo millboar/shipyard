@@ -380,12 +380,14 @@ function checkPlot(u, plot) {
   const lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
   const cost = Math.abs(dv) + turns.length * turnCost(st);
   const out = { v, st, lim, cost, E, thr, turns, dv, spare: Math.floor(E - cost + 1e-9), errors: [] };
-  if (u.platform) { if (dv || turns.length > 1) out.errors.push('A platform can only turn 45 degrees.'); out.v = 0; out.st = 'stat'; out.spare = 0; }
+  if (u.platform) { if (dv || turns.length > 1 || (turns[0] && Math.abs(turns[0]) > 1 + 1e-9)) out.errors.push('A platform can only turn up to 45 degrees.'); out.v = 0; out.st = 'stat'; out.spare = 0; }
   else {
     if (v < 0) out.errors.push('Speed cannot go below 0.');
     if (v > max && dv >= 0) out.errors.push(`Top speed is ${max} inches.`);
     if (u.v > max && dv > -Math.min(E, u.v - max)) out.errors.push('Over top speed: it must slow down.');
     if (turns.length > lim) out.errors.push(`At most ${lim} turns at this speed.`);
+    // a turn is up to 45 degrees (turns are stored as a share of 45: +1 is 45 degrees left, -0.5 is 22.5 right)
+    if (turns.some(t => !(Math.abs(t) > 0) || Math.abs(t) > 1 + 1e-9)) out.errors.push('Each turn is up to 45 degrees.');
     if (cost > E + 1e-9) out.errors.push(`Needs ${cost} engine points; it has ${E}.`);
   }
   out.pose = u.platform ? { x: u.x, y: u.y, hd: norm(u.hd + 45 * (turns[0] || 0)), v: 0, path: [[u.x, u.y]] } : simulateMove(u, { v: Math.max(0, v), turns });
@@ -394,7 +396,8 @@ function checkPlot(u, plot) {
 }
 function simulateMove(u, p) {
   if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
-  // p.turns: a player's own sequence of turns (+1 left, -1 right in table terms); otherwise k turns all one way
+  // p.turns: a player's own sequence of turns, each a share of 45 degrees (+1 = 45 left, -0.5 = 22.5 right);
+  // otherwise k turns of 45 degrees all one way
   const k = p.turns ? p.turns.length : p.k;
   let x = u.x, y = u.y, hd = u.hd; const legs = k + 1, L = p.v / legs, path = [[x, y]];
   for (let i = 0; i < legs; i++) {
