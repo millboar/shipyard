@@ -536,7 +536,7 @@ function canStayOn(u, pose) {
   if (u.platform || OLD_EDGE) return true;
   const fake = { ...u, x: pose.x, y: pose.y, hd: pose.hd, v: pose.v != null ? pose.v : u.v };
   const G = u._game, planets = G && G.terrain && G.terrain.some(k => k.type === 'planet');
-  for (const p of plans(fake)) { const path = simulateMove(fake, p).path; if (!path.some(offTable) && !(planets && terrainHazard(G, fake, path, false) >= 100)) return true; }
+  for (const p of plans(fake)) { const path = simulateMove(fake, p).path; if ((!path.some(offTable) || (G && exitThrough(G, fake, path))) && !(planets && terrainHazard(G, fake, path, false) >= 100)) return true; }
   return false;
 }
 // predicted position of an enemy next turn: straight on at current speed
@@ -716,7 +716,7 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
   const pace = OFF.has('cohesion') || oldAI(u.side) ? null : fleetPace(u.side, game, pe);
   const score = (p, thr) => {
       const pose = simulateMove(u, p); pose.spare = thr ? 0 : p.spare;
-      if (pose.path.some(offTable)) return null;
+      if (pose.path.some(offTable)) return exitThrough(game, u, pose.path) ? { p, pose, st: moveState(p.v), thr, sc: (crippled(u) ? u.pts / 2 : u.pts) + 1 } : null;
       const boxed = !canStayOn(u, pose);   // legal now, but no legal move next turn: only if nothing better exists
       const st = p.rot != null ? 'stat' : moveState(p.v);
       const { off, def } = poseThreat(u, pose, st, enemies, game, opts);
@@ -736,11 +736,22 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       if (pace && !u.platform && near < pace.front - 4) sc -= game.ai.cohesion * (pace.front - 4 - near) * vpb * 0.12;
       // stay within support of friends: being far from the rest of the fleet costs a little
       if (pace && !u.platform && pace.cx != null) { const fd = Math.hypot(pose.x - pace.cx, pose.y - pace.cy); if (fd > pace.spread) sc -= game.ai.cohesion * (fd - pace.spread) * vpb * 0.03; }
-      const edge = Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
+      const runner = game.scen === 'breakthrough' && u.side === game.attacker;   // a breakthrough attacker wants its far edge
+      const edge = runner ? Math.min(pose.x, W - pose.x, defEdgeY(game) === H ? pose.y : H - pose.y) : Math.min(pose.x, W - pose.x, pose.y, H - pose.y);
       if (edge < 4) sc -= (4 - edge) * 0.2 * vpb;
       // heading for an edge at speed: a ship needs room to slow or turn before it gets there (OLD_EDGE turns this off)
-      if (!OLD_EDGE && !u.platform) { const ahead = rayToEdge(pose), need = (pose.v || 0) * 1.5 + 2; if (ahead < need) sc -= (need - ahead) * 0.15 * vpb; }
+      if (!OLD_EDGE && !u.platform && !(runner && Math.sin(rad(pose.hd)) * (defEdgeY(game) === H ? 1 : -1) > 0.3)) { const ahead = rayToEdge(pose), need = (pose.v || 0) * 1.5 + 2; if (ahead < need) sc -= (need - ahead) * 0.15 * vpb; }
       if (late) sc -= game.ai.field * Math.max(0, dist(pose, center) - 15) * 0.05 * vpb;
+      // scenario objectives
+      if (game.scen === 'meeting' && game.turn >= 2 && !u.platform) {   // the beacon at the centre
+        const od = dist(pose, { x: W / 2, y: H / 2 }), ov = game.limit * 0.05 * (game.turns - game.turn + 1) / 6;
+        sc += od <= 12 ? ov * 0.3 : -(od - 12) * 0.01 * ov;
+      }
+      if (game.scen === 'breakthrough' && !u.platform) {
+        const ey = defEdgeY(game), left = Math.abs(ey - pose.y);
+        if (u.side === game.attacker) sc -= left * 0.015 * u.pts;   // attackers press on for the defender's edge
+        else sc -= Math.max(0, left - 12) * 0.006 * u.pts;          // defenders hold the line within 12 inches of it
+      }
       if (SCEN === 'obj' && game.turn >= 2 && !u.platform) {
         const od = Math.min(...OBJS().map(o => dist(pose, o))), ov = game.limit * 0.02 * (game.turns - game.turn + 1) / 6;
         sc += od <= 6 ? ov * 0.3 : -(od - 6) * 0.01 * ov;
@@ -758,7 +769,7 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
     let best = null;
     for (const p of plans(u, thr ? 2 : 0)) {
       if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
-      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
+      if (!u.entered && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
       const r = score(p, thr);
       if (r && (!best || r.sc > best.sc)) best = r;
     }
@@ -788,7 +799,11 @@ function applyMove(u, m) {
   u.fast = st === 'fast'; u.vfast = VFAST > 0 && u.v >= VFAST; u.mfast = MIDFAST > 0 && st === 'cruise' && u.v >= MIDFAST; u.slow = st === 'slow'; u.stat = st === 'stat';
   u.agileNow = u.agileThr && !m.thr && m.p.spare >= 1;
   if (m.thr) { u.thrUsed = true; }
-  if (offTable(u) && !u.withdrawn) { u.withdrawn = true; LOG(u._game, { t: 'offtable', u: u.id }); }
+  if (offTable(u) && !u.withdrawn) {
+    const G = u._game;
+    if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = crippled(u) ? Math.ceil(u.pts / 2) : u.pts; G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
+    else { u.withdrawn = true; LOG(G, { t: 'offtable', u: u.id }); }
+  }
 }
 
 // ---------- small craft ----------
@@ -1033,6 +1048,7 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
       const left = remaining(t);
       let v = Math.min(e, left) * valuePerBox(t) * (t.fired ? 1 : 1.3) * (e >= left ? 1.4 : 1);
       if (pool && pool.has(t)) v *= 1.3;   // a fire-direction centre group concentrates on one target
+      if (game.scen === 'breakthrough' && u.side !== game.attacker) v *= 1 + Math.max(0, 36 - Math.abs(defEdgeY(game) - t.y)) / 18 * (t.pts / Math.max(1, valuePerBox(t) * S(t)));   // stop the runners nearest the line
       if (v > bv) { bv = v; best = { t, fp, r, e, d: defence(t, ts, kind, LAUNCHERS.includes(g.type) ? null : u, game), mult }; }
     }
     if (game.stats) {   // how often a group with an enemy in reach also had one in arc, by arc type
@@ -1629,6 +1645,7 @@ function crippled(u) {
   return s.dmg * 2 >= s.S || crossed(s) >= s.S;
 }
 function vpOf(u) {
+  if (u.broke) return 0;   // broke through: scored for its own side instead
   const half = u.doc === 'raider' ? x => Math.ceil(x * 0.75) : x => Math.ceil(x / 2);
   if (!u.escort) {
     if (u.dead) return u.sys.pods && !u.captured ? Math.floor(u.pts * 0.75 + 0.5) : u.pts;
@@ -1648,12 +1665,54 @@ function vpOf(u) {
 const DEFAULT_AI = { caution: 0.7, approach: 1, field: 1, lookahead: +(process.env.LA || 0.8), hold: +(process.env.HOLD || 0.5), cohesion: +(process.env.COH || 1) };
 const OLD_DEPLOY = process.env.OLD_DEPLOY === '1';
 // x positions along the edge for each unit (index order): given ones (a human's opening orders) or the AI's line
-function entrySlots(us, given) {
-  if (given) return us.map((u, i) => given[i] != null ? given[i] : W / 2);
+function entrySlots(us, given, len = W) {
+  if (given) return us.map((u, i) => given[i] != null ? given[i] : len / 2);
   const order = us.map((u, i) => i).sort((a, b) => us[b].pts - us[a].pts), out = new Array(us.length);
-  const gap = 5, mid = W / 2;
-  order.forEach((idx, k) => { const step = Math.ceil(k / 2) * gap * (k % 2 ? -1 : 1); out[idx] = Math.max(4, Math.min(W - 4, mid + step)); });
+  const gap = 5, mid = len / 2;
+  order.forEach((idx, k) => { const step = Math.ceil(k / 2) * gap * (k % 2 ? -1 : 1); out[idx] = Math.max(Math.min(4, len / 2), Math.min(len - Math.min(4, len / 2), mid + step)); });
   return out;
+}
+// ---------- scenarios ----------
+const SCEN_KEYS = ['pitched', 'meeting', 'breakthrough'];
+const SCEN_INFO = { pitched: { turns: 8, name: 'Pitched battle' }, meeting: { turns: 8, name: 'Meeting engagement' }, breakthrough: { turns: 8, roles: true, name: 'Breakthrough' } };
+// where a side's units may enter: a list of edge segments, each with the heading that points into the table. A segment
+// runs from the side's left to its right as it looks across the table, so a distance along it reads the same for both
+function entrySegs(game, side, u) {
+  const sc = game.scen; let out;
+  if (sc === 'meeting') out = side === 0 ? [{ ax: 0, ay: 0, bx: W / 2, by: 0, hd: 90 }] : [{ ax: W, ay: H, bx: W / 2, by: H, hd: -90 }];
+  else out = side === 0 ? [{ ax: 0, ay: 0, bx: W, by: 0, hd: 90 }] : [{ ax: W, ay: H, bx: 0, by: H, hd: -90 }];
+  // Raider tactics: either short edge, within 12 inches of the side's own long edge
+  if (u && u.doc === 'raider' && out[0].ay === out[0].by) {
+    if (side === 0) out = out.concat([{ ax: 0, ay: 0, bx: 0, by: 12, hd: 0, short: true }, { ax: W, ay: 0, bx: W, by: 12, hd: 180, short: true }]);
+    else out = out.concat([{ ax: W, ay: H, bx: W, by: H - 12, hd: 180, short: true }, { ax: 0, ay: H, bx: 0, by: H - 12, hd: 0, short: true }]);
+  }
+  return out;
+}
+const segLen = sg => Math.hypot(sg.bx - sg.ax, sg.by - sg.ay);
+function segPoint(sg, t) { const L = segLen(sg), k = L ? Math.max(0, Math.min(1, t / L)) : 0; return { x: snap(sg.ax + (sg.bx - sg.ax) * k), y: snap(sg.ay + (sg.by - sg.ay) * k), hd: sg.hd }; }
+// the nearest entry point to p: segment index and distance along it
+function snapEntry(game, side, u, p) {
+  let best = null;
+  entrySegs(game, side, u).forEach((sg, i) => { const L = segLen(sg), dx = sg.bx - sg.ax, dy = sg.by - sg.ay, k = L ? Math.max(0, Math.min(1, ((p.x - sg.ax) * dx + (p.y - sg.ay) * dy) / (L * L))) : 0, x = sg.ax + dx * k, y = sg.ay + dy * k, d = Math.hypot(p.x - x, p.y - y); if (!best || d < best.d) best = { seg: i, t: Math.round(k * L), d }; });
+  return best;
+}
+// a breakthrough attacker leaving by the defender's edge has broken through
+const defEdgeY = game => game.attacker === 0 ? H : 0;   // the defender's long edge (the attacker crosses the table towards it)
+function exitThrough(game, u, path) {
+  if (game.scen !== 'breakthrough' || u.side !== game.attacker) return false;
+  const last = path[path.length - 1]; return game.attacker === 0 ? last[1] > H : last[1] < 0;
+}
+// scoring at the end of each turn
+function scenEndTurn(game) {
+  const L = game.limit, inR = (x, p, r) => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, p) <= r).reduce((a, u) => a + u.pts, 0);
+  if (game.scen === 'meeting' && game.turn >= 3) {   // the beacon: 5% to the side with more points within 12 inches of the centre
+    const h = [0, 1].map(x => inR(x, { x: W / 2, y: H / 2 }, 12));
+    if (h[0] !== h[1]) { const x = h[0] > h[1] ? 0 : 1, v = Math.round(L * 0.05); game.objVP[x] += v; LOG(game, { t: 'score', side: x, vp: v, why: 'beacon' }); }
+  }
+  if (game.scen === 'breakthrough' && game.turn >= 3) {   // hold the line: 5% to the defender with more points within 12 inches of its edge
+    const d = 1 - game.attacker, ey = defEdgeY(game), near = x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && Math.abs(u.y - ey) <= 12).reduce((a, u) => a + u.pts, 0);
+    if (near(d) > near(game.attacker)) { const v = Math.round(L * 0.05); game.objVP[d] += v; LOG(game, { t: 'score', side: d, vp: v, why: 'line' }); }
+  }
 }
 function play(fleetA, fleetB, opts = {}) {
   const g = playSteps(fleetA, fleetB, opts); let r;
@@ -1669,15 +1728,20 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   SIDE_AI = opts.ai && opts.ai.sides ? opts.ai.sides : null;
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
+  game.scen = SCEN_INFO[opts.scenario] ? opts.scenario : 'pitched';
+  game.attacker = SCEN_INFO[game.scen].roles ? (opts.attacker === 0 ? 0 : 1) : null;
+  if (!opts.turns) game.turns = SCEN_INFO[game.scen].turns;
+  game.objVP = [0, 0];
   [fleetA, fleetB].forEach((fl, side) => {
     const us = fl.map(e => { const u = makeUnitFull(e.design, e.n || 1, side); u.q = QUAL_PASS[e.q] ? e.q : 'regular'; u.flag = !!e.flag; return u; });
     // entry points: a concentrated line (13 December 2026), the most valuable units in the centre and the rest
     // alternating outwards, 5 inches apart (OLD_DEPLOY=1: spread evenly along the whole edge, 2 inches in)
-    const slots = entrySlots(us, opts.entry && opts.entry[side] && opts.entry[side].x);
+    const seg = entrySegs(game, side)[0], len = Math.hypot(seg.bx - seg.ax, seg.by - seg.ay);
+    const slots = entrySlots(us, opts.entry && opts.entry[side] && opts.entry[side].x, len);
     us.forEach((u, i) => {
       const fx = OLD_DEPLOY ? 8 + (W - 16) * (us.length === 1 ? 0.5 : i / (us.length - 1)) : slots[i];
-      u.x = side === 0 ? fx : W - fx;   // 180-degree symmetry between the two sides
-      u.y = OLD_DEPLOY ? (side === 0 ? 2 : H - 2) : (side === 0 ? 0 : H); u.hd = side === 0 ? 90 : -90;
+      const pt = segPoint(seg, fx);   // along the side's entry edge (for a pitched battle: 180-degree symmetry)
+      u.x = pt.x; u.y = OLD_DEPLOY ? (side === 0 ? 2 : H - 2) : pt.y; u.hd = seg.hd;
       if (SCEN === 'deep') { const fy = 6 + (H - 12) * (us.length === 1 ? 0.5 : i / (us.length - 1)); u.x = side === 0 ? 2 : W - 2; u.y = side === 0 ? fy : H - fy; u.hd = side === 0 ? 0 : 180; }
       u.v = Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E)));
       const ord = opts.entry && opts.entry[side];
@@ -1731,6 +1795,16 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     LOG(game, { t: 'terrain', n: game.terrain.length });
   }
+  // Meeting engagement: each side's vanguard (up to half its points) arrives on turn 1; a player chooses theirs, the computer
+  // sends its fastest units. The rest roll to arrive from turn 2 (4+, then 3+, then automatically on turn 4)
+  if (game.scen === 'meeting') for (const x of [0, 1]) {
+    const mine = game.units.filter(u => u.side === x), cap = Math.floor(mine.reduce((a, u) => a + u.pts, 0) / 2);
+    let van = [];
+    if ((opts.human || [])[x]) { const dec = (yield { phase: 'deploy', need: 'vanguard', side: x, game, cap }) || {}; let tot = 0; for (const id of dec.vanguard || []) { const u = mine.find(q => q.id === id); if (u && tot + u.pts <= cap) { van.push(u); tot += u.pts; } } }
+    else { let tot = 0; for (const u of mine.slice().sort((a, b) => b.E - a.E || b.pts - a.pts)) if (tot + u.pts <= cap) { van.push(u); tot += u.pts; } }
+    if (!van.length) van = [mine.slice().sort((a, b) => a.pts - b.pts)[0]];
+    for (const u of mine) if (!van.includes(u)) { u.reserve = true; u.reinf = true; }
+  }
   // FTL arrivals (optional rule): each player may hold up to half their units in reserve. A player is asked; the computer
   // holds none
   game.ftl = !!opts.ftl;
@@ -1773,9 +1847,14 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       if (dec.strike != null) strikeOverride[side] = dec.strike;
     }
     for (const u of game.units) u.vStart = u.v;   // for escapes: speed at the start of the turn
+    if (game.turn >= 2) for (const u of game.units) if (u.reserve && u.reinf && !u.dead) {   // Meeting engagement reinforcements
+      const need = game.turn === 2 ? 4 : game.turn === 3 ? 3 : 1, r = need > 1 ? d6() : 6;
+      LOG(game, { t: 'arrive', u: u.id, roll: r, need, ok: r >= need, reinf: true });
+      if (r >= need) u.reserve = false;   // enters from its edge this turn as its move
+    }
     if (game.ftl && game.turn >= 2) {   // reserves roll to arrive: 4+ on turn 2, 3+ on turn 3, 2+ later
       const need = game.turn === 2 ? 4 : game.turn === 3 ? 3 : 2;
-      for (const u of game.units) if (u.reserve && !u.dead) {
+      for (const u of game.units) if (u.reserve && !u.reinf && !u.dead) {
         const r = d6(), ok = r >= need && arrivalSpot(u, game);
         LOG(game, { t: 'arrive', u: u.id, roll: r, need, ok: !!ok });
         if (ok) { u.reserve = false; u.arriving = game.turn; const sp = arrivalSpot(u, game); Object.assign(u, sp); }
@@ -1784,7 +1863,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     if (alt) {
       for (const u of game.units) u.movedNow = false;
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
-      const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
+      const launchNow = u => { if (!u.dark && (u.entered || OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
       const finish = (u, m, mine, ram) => {
         const path = m && m.pose && m.pose.path;
         const tgt = ram === undefined ? (game.ram && !u.routing ? aiRam({ ...u, x: m ? m.pose.x : u.x, y: m ? m.pose.y : u.y, hd: m ? m.pose.hd : u.hd, v: m && m.p ? m.p.v : u.v }, path, game) : null) : (ram != null && ramTargets(u, path, game).includes(ram) ? game.units.find(x => x.id === ram) : null);
@@ -1803,13 +1882,15 @@ function* playSteps(fleetA, fleetB, opts = {}) {
           const p = { x: +dec.ax, y: +dec.ay };
           if (arrivalOK(u, p, game)) { u.x = snap(p.x); u.y = snap(p.y); if (dec.ahd != null) u.hd = norm(+dec.ahd); if (dec.av != null) u.v = Math.max(0, Math.min(4 * u.E, dec.av | 0)); }
         }
-        const entering = game.turn === 1 && !OLD_DEPLOY && !u.platform;
+        const entering = !u.entered && !OLD_DEPLOY && !u.platform;
+        if (entering && dec.eseg != null && dec.et != null) { const sg = entrySegs(game, s, u)[dec.eseg]; if (sg) { const p = segPoint(sg, +dec.et); u.x = p.x; u.y = p.y; u.hd = sg.hd; } }
         // Raider tactics: a covered unit may enter along either short edge, within 12 inches of its own edge
-        if (entering && u.doc === 'raider' && (dec.edge === 'left' || dec.edge === 'right')) { const p = raiderEntry(s, dec.edge, dec.x); u.x = p.x; u.y = p.y; u.hd = p.hd; }
+        if (dec.eseg != null) { /* placed above */ }
+        else if (entering && u.doc === 'raider' && (dec.edge === 'left' || dec.edge === 'right')) { const p = raiderEntry(s, dec.edge, dec.x); u.x = p.x; u.y = p.y; u.hd = p.hd; }
         else if (entering && dec.x != null) { const fx = Math.max(0, Math.min(W, +dec.x)); u.x = s === 0 ? fx : W - fx; }
         if (entering && dec.v != null) u.v = Math.max(1, Math.min(4 * u.E, dec.v | 0));
         const c = checkPlot(u, entering ? { ...(dec.plot || {}), dv: 0, turns: (dec.plot || {}).turns || [] } : (dec.plot || { dv: 0, turns: [] }));
-        const ok = !c.errors.length && !(game.turn === 1 && !OLD_DEPLOY && !u.platform && c.v < 1);
+        const ok = !c.errors.length && !(entering && c.v < 1);
         game.xcache = new Map();
         const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : pick(u);
         u.dark = !!game.ew && !!dec.dark;   // running dark: no firing, launching or shields this turn
@@ -1991,6 +2072,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     yield { phase: 'end', game };
     if (game.broken && game.broken.length) break;
+    scenEndTurn(game);
     if (SCEN === 'obj' && game.turn >= 3) for (const o of OBJS()) {
       const h = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, o) <= 6).reduce((a, u) => a + u.pts, 0));
       if (h[0] !== h[1]) { game.objVP = game.objVP || [0, 0]; game.objVP[h[0] > h[1] ? 0 : 1] += Math.round(game.limit * 0.02); }
@@ -2004,7 +2086,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
   const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));
   const share = Math.floor(game.limit * 0.1 + 0.5);
-  if (held[0] > held[1]) vp[0] += share; else if (held[1] > held[0]) vp[1] += share;
+  if (game.scen === 'pitched') { if (held[0] > held[1]) vp[0] += share; else if (held[1] > held[0]) vp[1] += share; }
   const margin = Math.floor(game.limit * 0.1 + 0.5);
   return { vp, result: vp[0] - vp[1] >= margin ? 0 : vp[1] - vp[0] >= margin ? 1 : -1, turns: game.turn - 1, attacks: game.stats.attacks, stats: game.stats };
 }
@@ -2015,4 +2097,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, lof, terrainOK, TERRAIN_R, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, SCEN_INFO, entrySegs, segPoint, snapEntry, lof, terrainOK, TERRAIN_R, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

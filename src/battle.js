@@ -12,7 +12,7 @@ const bt = {
 const BTW = 72, BTH = 48;
 window.__bfcBattle = () => bt;   // for automated tests
 const CRAFT_TOKEN = { fbomber: 'fighter-bomber', repair: 'shuttle', layer: 'minelayer' };
-const PHASE_NAME = { terrain: 'Before turn 1: terrain', duel: 'Fire phase: challenges', reserves: 'Before turn 1: reserves', scan: 'Fire phase: scans', seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
+const PHASE_NAME = { vanguard: 'Before turn 1: vanguard', terrain: 'Before turn 1: terrain', duel: 'Fire phase: challenges', reserves: 'Before turn 1: reserves', scan: 'Fire phase: scans', seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
 const KIND_NAME = { mine: 'mines', ram: 'collision', salvo: 'missile salvo', smart: 'smart missiles', craft: 'small craft strike', bomber: 'bomber strike', pd: 'point defence', massdriver: 'mass driver', ion: 'ion cannon', siege: 'siege cannon', swarm: 'swarm rockets', plasma: 'plasma cannon', kinetic: 'kinetic battery', thermal: 'thermal cannon', scatter: 'scatter cannon', graviton: 'graviton projector' };
 
 /* ---------- fleets that can play ---------- */
@@ -77,7 +77,7 @@ function runBattle() {
     if (!meta) meta = battleMeta(g);
     frames.push(battleSnap(st, g, g.log.slice(li))); li = g.log.length;
   }
-  bt.rep = { meta, frames, result: r.value, names: [A.name, Bf.name], limit, seed: bt.cfg.seed, col: bt.cfg.col.slice() };
+  bt.rep = { meta, frames, result: r.value, names: [A.name, Bf.name], limit, seed: bt.cfg.seed, col: bt.cfg.col.slice(), scen: bt.cfg.scen || 'pitched' };
   bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0; stopPlay();
   renderBattle();
 }
@@ -85,14 +85,20 @@ function runBattle() {
    A game against the computer is its fleets, its dice seed and the player's decisions in order: replaying the
    decisions rebuilds every frame exactly, so the same record gives autosave, save files and undo. */
 const BSAVE = 'bfc-battle-v1';
+const SCEN_LIST = [['pitched', 'Pitched battle (8 turns)', 1], ['meeting', 'Meeting engagement (8 turns)', 1], ['breakthrough', 'Breakthrough (8 turns)', 1], ['assault', 'Planetary assault', 0], ['anchor', 'Caught at anchor', 0], ['convoy', 'Convoy raid', 0]];
+const SCEN_RULE = {
+  pitched: ['Pitched battle', 'Both fleets enter on turn 1 from their own long edges. At the end, the side with more points of uncrippled units within 18" of the centre scores 10% of the game size (hold the field).'],
+  meeting: ['Meeting engagement', 'Each side enters only on the left half of its own edge. Up to half the fleet by points is the vanguard, arriving on turn 1; the rest roll to arrive from turn 2 (4+, then 3+, then automatically on turn 4). From turn 3, at the end of each turn, the side with more points of uncrippled units within 12" of the central beacon scores 5% of the game size.'],
+  breakthrough: ['Breakthrough', 'The attacker must break through the defender\'s edge. An attacker\'s unit that leaves by the defender\'s edge scores its full points for the attacker (half if crippled) and does not count as withdrawn. From turn 3, at the end of each turn, the defender scores 5% of the game size if it has more points of uncrippled units than the attacker within 12" of its edge.'],
+};
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
 const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
-function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, ew: bt.cfg.ew ? 'rules' : null, ram: !!bt.cfg.ram, ftl: !!bt.cfg.ftl, terrain: bt.cfg.terrain && bt.cfg.terrain !== 'none' ? bt.cfg.terrain : null, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, ew: bt.cfg.ew ? 'rules' : null, ram: !!bt.cfg.ram, ftl: !!bt.cfg.ftl, scenario: bt.cfg.scen || 'pitched', attacker: (BFCSIM.SCEN_INFO[bt.cfg.scen] || {}).roles ? (bt.cfg.role === 'attack' ? 0 : 1) : null, terrain: bt.cfg.terrain && bt.cfg.terrain !== 'none' ? bt.cfg.terrain : null, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
   const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true, ...(sv.rules || {}) });
-  bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: sv.names, limit: sv.limit, seed: sv.seed, col: sv.col.slice(), save: { ...sv, decs: [] } };
+  bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: sv.names, limit: sv.limit, seed: sv.seed, col: sv.col.slice(), scen: (sv.rules || {}).scenario || 'pitched', save: { ...sv, decs: [] } };
   bt.replaying = true;
   try {
     liveAdvance(undefined, true);
@@ -150,14 +156,15 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, hid: !!(g.ew && u.hidden), dark: !!(g.ew && u.dark), held: !!(u.held && u.held >= g.turn), noFire: !!u.noFire, rsv: !!u.reserve, jump: !!u.jump, duel: u.duel != null ? u.duel : null, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, hid: !!(g.ew && u.hidden), dark: !!(g.ew && u.dark), held: !!(u.held && u.held >= g.turn), noFire: !!u.noFire, rsv: !!u.reserve, reinf: !!u.reinf, broke: !!u.broke, jump: !!u.jump, duel: u.duel != null ? u.duel : null, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
     craft: u.hangar.filter(c => c.state === 'aboard').length }));
   const craft = g.craft.filter(c => c.state === 'out').map(c => ({ side: c.side, x: c.x, y: c.y, label: c.label, role: c.kind === 'gunship' ? gunshipKey(c) : c.role, home: c.home ? c.home.id : null }));
   const vp = [0, 0]; for (const u of g.units) vp[1 - u.side] += BFCSIM.vpOf(u);
-  return { terrain: (g.terrain || []).map(k => ({ ...k })), wrecks: (g.wrecks || []).map(w => ({ x: w.x, y: w.y, r: w.r })), mines: (g.mines || []).map(m => ({ x: m.x, y: m.y, af: m.af, side: m.side })), ew: !!g.ew, phase: st.phase, turn: g.turn, unit: st.unit ? st.unit.id : null, group: st.group ? st.group.map(x => x.id) : null, first: g.first, units, craft, vp, events };
+  if (g.objVP) { vp[0] += g.objVP[0]; vp[1] += g.objVP[1]; }   // scenario points scored so far
+  return { scen: g.scen, att: g.attacker, terrain: (g.terrain || []).map(k => ({ ...k })), wrecks: (g.wrecks || []).map(w => ({ x: w.x, y: w.y, r: w.r })), mines: (g.mines || []).map(m => ({ x: m.x, y: m.y, af: m.af, side: m.side })), ew: !!g.ew, phase: st.phase, turn: g.turn, unit: st.unit ? st.unit.id : null, group: st.group ? st.group.map(x => x.id) : null, first: g.first, units, craft, vp, events };
 }
 function gunshipKey(c) {
   const l = (c.label || '').toLowerCase();
@@ -178,7 +185,7 @@ function liveAdvance(dec, first) {
   while (!r.done) {
     const st = r.value, g = st.game; R.game = g;
     if (!R.meta) R.meta = battleMeta(g);
-    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : st.need === 'scan' ? 'scan' : st.need === 'reserves' ? 'reserves' : st.need === 'duel' ? 'duel' : st.need === 'terrain' ? 'terrain' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
+    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : st.need === 'scan' ? 'scan' : st.need === 'reserves' ? 'reserves' : st.need === 'duel' ? 'duel' : st.need === 'terrain' ? 'terrain' : st.need === 'vanguard' ? 'vanguard' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
     R.frames.push(battleSnap(st, g, g.log.slice(R.li))); R.li = g.log.length;
     r = R.gen.next();
   }
@@ -205,7 +212,7 @@ function prepDecision() {
     for (const id of n.ready) {
       const u = liveUnit(id); bt.plots[id] = { dv: 0, turns: [], thr: false };
       if (u.hangar.some(c => c.state === 'aboard' && c.ready)) bt.launch[id] = g.turn > 1;
-      if (entering(u)) bt.ent[id] = { x: Math.round(n.side === 0 ? u.x : BTW - u.x), v: Math.max(1, u.v) };
+      if (entering(u)) bt.ent[id] = entDefault(u, n.side, Math.max(1, u.v));
     }
     if (!n.ready.includes(bt.psel)) bt.psel = n.ready[0];
     if (bt.strike != null && !g.units.some(e => e.id === bt.strike && !e.dead && !e.withdrawn)) bt.strike = null;
@@ -221,6 +228,7 @@ function prepDecision() {
     }
   }
   if (n.need === 'reserves') bt.rsv = [];
+  if (n.need === 'vanguard') { bt.van = []; let tot = 0; for (const u of g.units.filter(q => q.side === n.side).sort((a, b) => b.E - a.E || b.pts - a.pts)) if (tot + u.pts <= n.cap) { bt.van.push(u.id); tot += u.pts; } }
   if (n.need === 'duel') bt.duels = {};
   if (n.need === 'terrain') bt.tplace = { type: (bt.tplace && bt.tplace.type) || 'gas', x: null, y: null };
   if (n.need === 'move') { bt.arr = {}; for (const id of n.ready) { const u = liveUnit(id); if (u && u.arriving === g.turn) bt.arr[id] = { x: Math.round(u.x), y: Math.round(u.y), hd: Math.round(((u.hd % 360) + 360) % 360), v: u.v, x0: u.x, y0: u.y, hd0: u.hd, v0: u.v }; } }
@@ -232,13 +240,16 @@ function prepDecision() {
 }
 const liveUnit = id => bt.rep.game.units.find(u => u.id === id);
 // a unit entering the table on turn 1: it picks its point on the edge and its starting speed as part of its move
-const entering = u => bt.rep.game.turn === 1 && !u.platform;
+const entering = u => !u.entered && !u.platform;
+// entry: a segment of the side's entry edges and a distance along it (from the player's left end)
+const entPoint = (u, e, side) => { const sg = BFCSIM.entrySegs(bt.rep.game, side, u)[e.seg] || BFCSIM.entrySegs(bt.rep.game, side, u)[0]; return BFCSIM.segPoint(sg, e.t); };
+const entDefault = (u, side, v) => { const sn = BFCSIM.snapEntry(bt.rep.game, side, u, { x: u.x, y: u.y }); return { seg: sn.seg, t: sn.t, v }; };
 // the move the player has set up for a unit, checked against the rules (an entering unit at its chosen point and speed)
 function previewMove(u) {
   const pl = bt.plots[u.id], e = bt.ent[u.id];
   if (!e) return BFCSIM.checkPlot(u, pl);
   const ox = u.x, oy = u.y, ohd = u.hd, ov = u.v, side = bt.rep.need.side;
-  if (e.edge && e.edge !== 'own') { const p = BFCSIM.raiderEntry(side, e.edge, e.x); u.x = p.x; u.y = p.y; u.hd = p.hd; } else u.x = side === 0 ? e.x : BTW - e.x;
+  const pt = entPoint(u, e, side); u.x = pt.x; u.y = pt.y; u.hd = pt.hd;
   u.v = e.v;
   const c = BFCSIM.checkPlot(u, { ...pl, dv: 0 });
   u.x = ox; u.y = oy; u.hd = ohd; u.v = ov; return c;
@@ -338,7 +349,7 @@ const RULE = {
   boarding: ['Boarding', 'Instead of firing one weapon group, a ship within 2 inches of an enemy ship may send marine teams across, or launch a boarding torpedo at one within 12 inches (one fire control; point defence may shoot it down). Teams fight in the End phase.'],
   weapbox: ['Weapons box', 'A box on the damage track; each takes two hits before it is crossed out. Each box crossed out cuts the unit\'s AF.'],
 };
-const ruleOf = key => { if (key && key.startsWith('doc:')) { const D = B.DOCTRINES[key.slice(4)]; return D ? [D.name, `Covers ${D.units}. ${D.benefit} Drawback: ${D.drawback}`] : null; } return RULE[key]; };
+const ruleOf = key => { if (key && key.startsWith('scen:')) return SCEN_RULE[key.slice(5)] || null; if (key && key.startsWith('doc:')) { const D = B.DOCTRINES[key.slice(4)]; return D ? [D.name, `Covers ${D.units}. ${D.benefit} Drawback: ${D.drawback}`] : null; } return RULE[key]; };
 const rt = (key, text) => ruleOf(key) ? `<span class="brule" tabindex="0" data-rule="${key}">${text}</span>` : text;
 function ruleTip(el) {
   let tip = $('#brtip');
@@ -375,6 +386,14 @@ function renderDecision0() {
         <label>Entry <input type="number" min="0" max="72" step="1" value="${o.x}" data-ent="x" data-id="${u.id}" aria-label="${esc(m.name)} entry point">"</label>
         <label>Speed <input type="number" min="0" max="${4 * u.E}" step="1" value="${o.v}" data-ent="v" data-id="${u.id}" aria-label="${esc(m.name)} starting speed">" <small class="muted">(top ${4 * u.E})</small></label></div>`; }).join('')}</div>
       <button class="btn pri" data-b="go-entry">Start the battle</button>`;
+    return;
+  }
+  if (n.need === 'vanguard') {
+    const mine = g.units.filter(u => u.side === n.side), tot = mine.filter(u => bt.van.includes(u.id)).reduce((a, u) => a + u.pts, 0);
+    el.innerHTML = `<h2>Your vanguard</h2><p class="muted bhelp">Up to half your fleet by points (${n.cap}) arrives on turn 1, on the left half of your edge. The rest roll to arrive from turn 2: 4+ on turn 2, 3+ on turn 3, automatically on turn 4. ${rt('scen:meeting', 'Meeting engagement')}</p>
+      <div class="bplot">${mine.map(u => { const on = bt.van.includes(u.id), dis = !on && tot + u.pts > n.cap; return `<label class="chk sm"><input type="checkbox" data-van="${u.id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><span>${esc(unitLabel(R.meta[u.id]))} <span class="muted">${u.pts} pts, top speed ${4 * u.E}"</span></span></label>`; }).join('')}
+      <p class="muted" style="margin:6px 0 0">${tot} of ${n.cap} points</p></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-van"${bt.van.length ? '' : ' disabled'}>Send this vanguard</button></div>`;
     return;
   }
   if (n.need === 'terrain') {
@@ -442,7 +461,7 @@ function renderDecision0() {
         ${bt.arr && bt.arr[u.id] ? (() => { const o = bt.arr[u.id], ok = BFCSIM.arrivalOK(u, o, g); return `<p class="muted bhelp">${rt('ftl', 'Arriving from FTL')}: tap the table to place it at least 24" from every enemy ship (and outside any interdiction field), then set its facing and speed.</p>
           <div class="bord"><div class="borow on"><label>x <input type="number" min="0" max="72" value="${o.x}" data-arr="x" style="width:4.5em"></label><label>y <input type="number" min="0" max="48" value="${o.y}" data-arr="y" style="width:4.5em"></label><label>Facing <input type="number" min="0" max="359" step="15" value="${o.hd}" data-arr="hd" style="width:4.5em">&deg;</label><label>Speed <input type="number" min="0" max="${4 * u.E}" value="${o.v}" data-arr="v" style="width:4em">"</label></div></div>${ok ? '' : '<div class="bcrit">Too close to an enemy ship or inside an interdiction field: the computer\'s spot will be used.</div>'}`; })() : ''}
         ${ent ? `<p class="muted bhelp">${rt('entry', 'Entering the table')}: pick a point on your edge (tap the table) and a starting speed, then add any turns.</p>
-          <div class="bord"><div class="borow on">${u.doc === 'raider' ? `<label>Edge <select data-ent="edge" data-id="${u.id}">${[['own', 'Your edge'], ['left', 'Left short edge'], ['right', 'Right short edge']].map(([k, l]) => `<option value="${k}"${(ent.edge || 'own') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<label>${ent.edge && ent.edge !== 'own' ? 'Inches from your edge (0 to 12)' : 'Entry'} <input type="number" min="0" max="${ent.edge && ent.edge !== 'own' ? 12 : 72}" step="1" value="${ent.x}" data-ent="x" data-id="${u.id}" aria-label="Entry point">"</label>
+          ${(() => { const segs = BFCSIM.entrySegs(g, n.side, u), sg = segs[ent.seg] || segs[0], L = Math.round(Math.hypot(sg.bx - sg.ax, sg.by - sg.ay)); return `<div class="bord"><div class="borow on">${segs.length > 1 ? `<label>Edge <select data-ent="edge" data-id="${u.id}">${segs.map((q, i) => `<option value="${i}"${ent.seg === i ? ' selected' : ''}>${q.short ? (i === 1 ? 'Left short edge (raider)' : 'Right short edge (raider)') : 'Your edge'}</option>`).join('')}</select></label>` : ''}<label>${sg.short ? 'Inches from your edge' : 'Inches from the left end'} <input type="number" min="0" max="${L}" step="1" value="${ent.t}" data-ent="x" data-id="${u.id}" aria-label="Entry point"> <small class="muted">(0 to ${L})</small></label>`; })()}
           <label>Starting speed <input type="number" min="1" max="${4 * u.E}" step="1" value="${ent.v}" data-ent="v" data-id="${u.id}" aria-label="Starting speed">" <small class="muted">(1 to ${4 * u.E})</small></label></div></div>`
         : `<div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>`}
         ${turnControls(pl)}
@@ -600,7 +619,8 @@ function renderBattle() {
       <div class="bside"><h2 style="--c:${bt.cfg.col[1]}">Opponent (computer)</h2><select id="bfb" aria-label="Opponent fleet">${opts(bt.cfg.b)}</select>${sw(1)}</div>
       <div class="bopts">
         <div class="bmode" role="radiogroup" aria-label="Who plays"><label class="chk"><input type="radio" name="bmode" value="play"${bt.cfg.mode === 'play' ? ' checked' : ''}><span>Play your fleet against the computer</span></label><label class="chk"><input type="radio" name="bmode" value="watch"${bt.cfg.mode === 'watch' ? ' checked' : ''}><span>Watch the computer play both fleets</span></label></div>
-        <div><label class="lab" for="bsc">Scenario</label><br><select id="bsc"><option value="pitched" selected>Pitched battle (8 turns)</option>${['Meeting engagement', 'Breakthrough', 'Convoy raid', 'Planetary assault', 'Caught at anchor'].map(n => `<option disabled>${n} (coming)</option>`).join('')}</select></div>
+        <div><label class="lab" for="bsc">${rt('scen:' + (bt.cfg.scen || 'pitched'), 'Scenario')}</label><br><select id="bsc">${SCEN_LIST.map(([k, l, on]) => `<option value="${k}"${(bt.cfg.scen || 'pitched') === k ? ' selected' : ''}${on ? '' : ' disabled'}>${l}${on ? '' : ' (coming)'}</option>`).join('')}</select>
+          ${(BFCSIM.SCEN_INFO[bt.cfg.scen] || {}).roles ? `<br><select id="brole" aria-label="Your role" style="margin-top:6px"><option value="defend"${bt.cfg.role !== 'attack' ? ' selected' : ''}>You defend, the computer attacks</option><option value="attack"${bt.cfg.role === 'attack' ? ' selected' : ''}>You attack, the computer defends</option></select>` : ''}</div>
         <div><label class="lab" for="bterr">${rt('terrain', 'Terrain')}</label><br><select id="bterr">${[['none', 'None'], ['random', 'Four random pieces'], ['place', 'Each side places two']].map(([k, l]) => `<option value="${k}"${(bt.cfg.terrain || 'none') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
         <div><label class="lab" for="bseed">Dice seed</label><br><input id="bseed" type="number" min="1" max="999999" value="${bt.cfg.seed}" style="width:9em"> <button type="button" class="btn sm" data-b="reseed">New</button></div>
         <div style="align-self:flex-end"><button class="btn pri" data-b="run">Start battle</button></div>
@@ -651,7 +671,7 @@ function battleUpdate() {
   const res = R.result, done = last && !!res;
   const vp = done ? res.vp : f.vp;
   $('#bvp').innerHTML = `<div class="bvpr"><span style="--c:${R.col[0]}">${esc(R.names[0])}</span><b>${vp[0]}</b></div><div class="bvpr"><span style="--c:${R.col[1]}">${esc(R.names[1])}</span><b>${vp[1]}</b></div>
-    <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + ' · includes holding the field' : 'Victory points so far'} · seed ${R.seed}</div>`;
+    <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + (R.scen === 'pitched' || !R.scen ? ' · includes holding the field' : ' · includes scenario points') : 'Victory points so far'} · seed ${R.seed}</div>`;
   renderUnitPanel(); renderRoster(); renderTray(f); renderLog(); renderDecision(); renderTape(); drawBattle();
   const bp = $('#bplay'); if (bp) bp.textContent = bt.playing ? 'Pause' : 'Play';
 }
@@ -679,7 +699,27 @@ function renderTape() {
 }
 // terrain: gas clouds, dust clouds, asteroid fields and planets, then the wreck bases of lost escorts
 const TCOL = { gas: ['rgba(80,200,190,', 'Gas cloud'], dust: ['rgba(190,140,90,', 'Dust cloud'], asteroid: ['rgba(160,160,170,', 'Asteroid field'], planet: ['rgba(90,120,200,', 'Planet'] };
+function drawScenario(x, v, f) {
+  const R = bt.rep;
+  if (f.scen === 'meeting') {
+    const cx = sx(v, BTW / 2), cy = sy(v, BTH / 2);
+    x.save(); x.strokeStyle = 'rgba(255,216,77,0.55)'; x.setLineDash([6, 5]); x.beginPath(); x.arc(cx, cy, 12 * v.ppi, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.fillStyle = '#FFD84D'; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 8, cy); x.lineTo(cx, cy + 8); x.lineTo(cx - 8, cy); x.closePath(); x.fill();
+    x.font = '600 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('Beacon (12")', cx, cy + 22); x.restore();
+  }
+  if (f.scen === 'breakthrough') {
+    const d = 1 - f.att, ey = f.att === 0 ? BTH : 0, y0 = sy(v, ey), y1 = sy(v, f.att === 0 ? BTH - 12 : 12);
+    x.save(); x.fillStyle = R.col[d] + '14'; x.fillRect(sx(v, 0), Math.min(y0, y1), BTW * v.ppi, Math.abs(y1 - y0));
+    x.strokeStyle = R.col[d]; x.lineWidth = 3; x.beginPath(); x.moveTo(sx(v, 0), y0); x.lineTo(sx(v, BTW), y0); x.stroke();
+    x.fillStyle = 'rgba(230,236,245,0.75)'; x.font = '600 11px Figtree, sans-serif'; x.textAlign = 'left'; x.fillText('Defender\'s edge: break through here · the line (12")', sx(v, 1), (y0 + y1) / 2 + 4); x.restore();
+  }
+  // where the player's waiting units may enter
+  if (R.live && R.need && R.need.need === 'move' && bt.ent && bt.ent[bt.psel]) {
+    const u = liveUnit(bt.psel); if (u) for (const sg of BFCSIM.entrySegs(R.game, R.need.side, u)) { x.save(); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = 5; x.beginPath(); x.moveTo(sx(v, sg.ax), sy(v, sg.ay)); x.lineTo(sx(v, sg.bx), sy(v, sg.by)); x.stroke(); x.restore(); }
+  }
+}
 function drawTerrain(x, v, f) {
+  drawScenario(x, v, f);
   for (const k of f.terrain || []) {
     const cx = sx(v, k.x), cy = sy(v, k.y), r = k.r * v.ppi, c = TCOL[k.type] || TCOL.gas;
     x.save();
@@ -719,7 +759,7 @@ function renderTray(f) {
     const mine = R.live && side === 0;   // the player is always side 0
     if (!mine && list.some(u => unknown(u))) { el.innerHTML = `<span class="btl2">${list.length} blip${list.length > 1 ? 's' : ''} waiting to enter</span>`; continue; }
     el.innerHTML = `<span class="btl2">${mine ? 'Your units waiting to enter' : esc(R.names[side]) + ', waiting to enter'}</span>` + list.map(u => {
-      if (u.rsv) return `<button class="btc2" data-b="tray" data-id="${u.id}" style="--c:${R.col[side]};border-style:dashed" title="In FTL reserve">${esc(unitLabel(R.meta[u.id]))} (reserve)</button>`;
+      if (u.rsv) return `<button class="btc2" data-b="tray" data-id="${u.id}" style="--c:${R.col[side]};border-style:dashed" title="${u.reinf ? 'Arrives later' : 'In FTL reserve'}">${esc(unitLabel(R.meta[u.id]))} (${u.reinf ? 'arrives later' : 'reserve'})</button>`;
       const m = R.meta[u.id], on = bt.sel === u.id;
       return `<button class="btc2${on ? ' on' : ''}" data-b="tray" data-id="${u.id}" style="--c:${R.col[side]}" title="${esc(m.type)} · ${m.pts} pts">${esc(unitLabel(m))}</button>`;
     }).join('');
@@ -849,10 +889,13 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return e.jump ? `${nm(e.u)} jumps out.` : `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'score') return `<b>${esc(bt.rep.names[e.side])} scores ${e.vp} VP</b> ${e.why === 'beacon' ? 'for holding the beacon' : e.why === 'line' ? 'for holding the line' : ''}.`;
+  if (e.t === 'broke') return `<b>${nm(e.u)} breaks through</b>: ${e.vp} VP.`;
   if (e.t === 'hazard') return `${nm(e.u)} rolls ${e.rolls} hazard d6${e.rolls > 1 ? 's' : ''} for terrain it moved through${e.lost ? `: <b>loses ${e.lost} structure</b>` : ', no damage'}.`;
   if (e.t === 'planet') return `<b>${nm(e.u)} hits a planet and is destroyed.</b>`;
   if (e.t === 'place') return `${esc(bt.rep.names[e.side])} places ${(TCOL[e.type] || ['', e.type])[1].toLowerCase()}${e.ok ? '' : ' (not allowed there: placed at random instead)'}.`;
   if (e.t === 'duel') return `<b>${nm(e.u)} challenges ${nm(e.tgt)}</b> under the Duelling code.`;
+  if (e.t === 'arrive' && e.reinf) return e.ok ? `${nm(e.u)} arrives this turn${e.need > 1 ? ` (rolled ${e.roll}, needed ${e.need}+)` : ''}.` : `${nm(e.u)} is delayed (rolled ${e.roll}, needed ${e.need}+).`;
   if (e.t === 'arrive') return e.ok ? `<b>${nm(e.u)} arrives from FTL</b> (rolled ${e.roll}, needed ${e.need}+).` : `${nm(e.u)} stays in reserve (rolled ${e.roll}, needed ${e.need}+).`;
   if (e.t === 'jump') return `${nm(e.u)} spools its drive to jump out.`;
   if (e.t === 'ram') return `${nm(e.u)} rams ${nm(e.tgt)}: ${e.evaded ? `evaded (${e.roll}, needed ${e.need}+)` : `<b>it hits</b> (evade roll ${e.roll}, needed ${e.need}+); neither ship fires this turn`}.`;
@@ -1118,6 +1161,7 @@ view.addEventListener('click', e => {
     liveAdvance({ plots: clone(bt.plots), launch: { ...bt.launch }, strike: bt.strike });
   }
   else if (a === 'first-me' || a === 'first-them') liveAdvance({ first: a === 'first-me' ? 'me' : 'them' });
+  else if (a === 'go-van') liveAdvance({ vanguard: bt.van.slice() });
   else if (a === 'go-terr') liveAdvance({ type: bt.tplace.type, x: bt.tplace.x, y: bt.tplace.y });
   else if (a === 'go-duel') liveAdvance({ duels: { ...bt.duels } });
   else if (a === 'go-rsv') liveAdvance({ reserve: (bt.rsv || []).slice() });
@@ -1129,7 +1173,7 @@ view.addEventListener('click', e => {
     const u = liveUnit(bt.psel), c = u && previewMove(u);
     if (!u || c.errors.length) { toast('Fix this unit\'s move first.'); return; }
     const e = bt.ent[u.id];
-    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, dark: !!(bt.dark && bt.dark[u.id]), ...(bt.mine[u.id] && bt.mine[u.id] !== 'auto' ? { mine: bt.mine[u.id] } : {}), ...(bt.ram[u.id] != null ? { ram: bt.ram[u.id] } : {}), ...(bt.arr && bt.arr[u.id] ? { ax: bt.arr[u.id].x, ay: bt.arr[u.id].y, ahd: bt.arr[u.id].hd, av: bt.arr[u.id].v } : {}), ...(e ? { x: e.x, v: e.v, ...(e.edge && e.edge !== 'own' ? { edge: e.edge } : {}) } : {}) });
+    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, dark: !!(bt.dark && bt.dark[u.id]), ...(bt.mine[u.id] && bt.mine[u.id] !== 'auto' ? { mine: bt.mine[u.id] } : {}), ...(bt.ram[u.id] != null ? { ram: bt.ram[u.id] } : {}), ...(bt.arr && bt.arr[u.id] ? { ax: bt.arr[u.id].x, ay: bt.arr[u.id].y, ahd: bt.arr[u.id].hd, av: bt.arr[u.id].v } : {}), ...(e ? { eseg: e.seg, et: e.t, v: e.v } : {}) });
   }
   else if (a === 'fsel') { bt.fsel = +t.dataset.id; bt.sel = bt.fsel; autoOrders(); battleUpdate(); }
   else if (a === 'go-fire' || a === 'go-auto') {
@@ -1160,7 +1204,7 @@ view.addEventListener('change', e => {
   if (e.target.id === 'bopen') { const f = e.target.files && e.target.files[0]; if (f) openSaveFile(f); e.target.value = ''; }
   else if (e.target.id === 'bfull') { bt.full = e.target.checked; renderLog(); }
   else if (e.target.name === 'bmode') bt.cfg.mode = e.target.value;
-  else if (e.target.dataset.ent) { const o = bt.ent[e.target.dataset.id], u = liveUnit(+e.target.dataset.id); if (e.target.dataset.ent === 'edge') { o.edge = e.target.value; o.x = o.edge === 'own' ? 36 : 6; } else if (e.target.dataset.ent === 'x') o.x = Math.max(0, Math.min(o.edge && o.edge !== 'own' ? 12 : 72, +e.target.value || 0)); else o.v = Math.max(bt.rep.need.need === 'move' ? 1 : 0, Math.min(4 * u.E, Math.round(+e.target.value || 0))); applyEntry(); }
+  else if (e.target.dataset.ent) { const o = bt.ent[e.target.dataset.id], u = liveUnit(+e.target.dataset.id), segs = BFCSIM.entrySegs(bt.rep.game, bt.rep.need.side, u); if (e.target.dataset.ent === 'edge') { o.seg = +e.target.value; o.t = Math.round(Math.hypot(segs[o.seg].bx - segs[o.seg].ax, segs[o.seg].by - segs[o.seg].ay) / 2); } else if (e.target.dataset.ent === 'x') { const sg = segs[o.seg] || segs[0]; o.t = Math.max(0, Math.min(Math.hypot(sg.bx - sg.ax, sg.by - sg.ay), +e.target.value || 0)); } else o.v = Math.max(bt.rep.need.need === 'move' ? 1 : 0, Math.min(4 * u.E, Math.round(+e.target.value || 0))); applyEntry(); }
   else if (e.target.dataset.fo) {
     const v = e.target.value ? +e.target.value : null, k = e.target.dataset.fo;
     if (k.includes('|')) { const [uid, key] = k.split('|'); (bt.gord[uid] = bt.gord[uid] || {})[key] = v; } else bt.forders[k] = v;
@@ -1194,6 +1238,9 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bram') bt.cfg.ram = e.target.checked;
   else if (e.target.id === 'bftl') bt.cfg.ftl = e.target.checked;
   else if (e.target.id === 'bterr') bt.cfg.terrain = e.target.value;
+  else if (e.target.id === 'bsc') { bt.cfg.scen = e.target.value; renderBattle(); }
+  else if (e.target.id === 'brole') bt.cfg.role = e.target.value;
+  else if (e.target.dataset.van) { const id = +e.target.dataset.van; bt.van = bt.van || []; if (e.target.checked) { if (!bt.van.includes(id)) bt.van.push(id); } else bt.van = bt.van.filter(x => x !== id); renderDecision(); }
   else if (e.target.dataset.ttype) { bt.tplace.type = e.target.value; renderDecision(); drawBattle(); }
   else if (e.target.dataset.rsv) { const id = +e.target.dataset.rsv; bt.rsv = bt.rsv || []; if (e.target.checked) { if (!bt.rsv.includes(id)) bt.rsv.push(id); } else bt.rsv = bt.rsv.filter(x => x !== id); renderDecision(); }
   else if (e.target.dataset.arr) { const o = bt.arr[bt.psel]; if (o) { const k = e.target.dataset.arr, v = +e.target.value || 0; o[k] = k === 'hd' ? ((v % 360) + 360) % 360 : k === 'v' ? Math.max(0, Math.min(4 * liveUnit(bt.psel).E, Math.round(v))) : Math.max(0, Math.min(k === 'x' ? BTW : BTH, v)); applyArrival(); } }
@@ -1209,7 +1256,7 @@ view.addEventListener('change', e => {
 view.addEventListener('input', e => { if (route() === 'battle' && e.target.id === 'bscrub') { stopPlay(); bgo(+e.target.value); } });
 function applyEntry() {
   const R = bt.rep; if (!R || !R.now || !['entry', 'move'].includes(R.need.need)) return;
-  for (const u of R.now.units) { const o = bt.ent[u.id]; if (o) { if (o.edge && o.edge !== 'own') { const p = BFCSIM.raiderEntry(R.need.side, o.edge, o.x); u.x = p.x; u.y = p.y; u.hd = p.hd; } else { u.x = R.need.side === 0 ? o.x : BTW - o.x; } u.v = o.v; } }
+  for (const u of R.now.units) { const o = bt.ent[u.id], lu = liveUnit(u.id); if (o && lu) { const p = entPoint(lu, o, R.need.side); u.x = p.x; u.y = p.y; u.hd = p.hd; u.v = o.v; } }
   if (R.need.need === 'move') renderDecision();
   drawBattle(); renderUnitPanel();
 }
@@ -1258,7 +1305,7 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
     if (drag && !drag.moved && bt.rep && btLive() && (bt.rep.need.need === 'entry' || (bt.rep.need.need === 'move' && bt.ent[bt.psel])) && bt.psel != null) {
       const p = tableAt(e.target, e), hit = btFrame(bt.i).units.find(u => !u.res && Math.hypot(u.x - p.x, u.y - p.y) < 2 && bt.rep.meta[u.id].side === bt.rep.need.side);
       if (hit && (bt.rep.need.need !== 'move' || bt.plots[hit.id])) { bt.psel = hit.id; bt.sel = hit.id; }
-      else if (!hit && bt.ent[bt.psel]) { const o = bt.ent[bt.psel]; if (o.edge && o.edge !== 'own') o.x = Math.round(Math.max(0, Math.min(12, bt.rep.need.side === 0 ? p.y : BTH - p.y))); else o.x = Math.round(Math.max(0, Math.min(72, bt.rep.need.side === 0 ? p.x : BTW - p.x))); applyEntry(); }
+      else if (!hit && bt.ent[bt.psel]) { const o = bt.ent[bt.psel], sn = BFCSIM.snapEntry(bt.rep.game, bt.rep.need.side, liveUnit(bt.psel), p); o.seg = sn.seg; o.t = sn.t; applyEntry(); }
       battleUpdate(); if (!pts.size) drag = null; pts.delete(e.pointerId); return;
     }
     if (drag && !drag.moved && bt.rep) {
