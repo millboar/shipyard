@@ -187,6 +187,7 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   if (u.platform && u.doc !== 'fortress') d -= 1;
   if (u.torpHalf) d -= 1;   // Torpedo doctrine: a ship that fired torpedoes at half firepower this turn
   if (extra.jam) d += 1;
+  if (attacker && attacker.sections && (game.terrain && game.terrain.length || game.wrecks && game.wrecks.length) && (WEAPON_KINDS.has(kind) || kind === 'pd')) d += lof(game, attacker, u).def;
   return Math.max(1, d);
 }
 
@@ -204,7 +205,9 @@ function crit(u, s, game, precise) {
 }
 function hullHit(u, s, n, game) {
   const ab = Math.min(s.abl, n); s.abl -= ab; n -= ab;
+  const lost0 = u.escort ? u.n - shipsLeft(u) : 0;
   s.dmg = Math.min(s.S, s.dmg + n);
+  if (game.wrecks && u.escort) for (let k = lost0; k < u.n - shipsLeft(u); k++) game.wrecks.push({ id: u.id, x: u.x + (k % 2 ? 1.2 : -1.2) * Math.ceil(k / 2) * 0.6, y: u.y - 1.1 * Math.ceil(k / 2), r: baseR(u) });
   if (s.rows) capRows(u, s);
   if (u.escort) {                       // a lost ship takes its guns with it
     const lost = u.n - shipsLeft(u);
@@ -212,7 +215,7 @@ function hullHit(u, s, n, game) {
   }
   if (s.dmg >= s.S && !s.dead) {
     s.dead = true;
-    if (!u.sectioned || u.sections.every(x => x.dead)) { u.dead = true; LOG(game, { t: 'destroyed', u: u.id }); }
+    if (!u.sectioned || u.sections.every(x => x.dead)) { u.dead = true; LOG(game, { t: 'destroyed', u: u.id }); if (game.wrecks && !u.escort) game.wrecks.push({ id: u.id, x: u.x, y: u.y, r: baseR(u) }); }
     else LOG(game, { t: 'section', u: u.id, sec: s.arc });
     if (u.sectioned && s.arc === 'aft') u.E = 0;
   }
@@ -369,8 +372,64 @@ function groupFP(u, s, g, r, turn) {
   if (half) fp = Math.floor(fp / 2);
   return fp;
 }
+// ---------- terrain (optional rule) ----------
+// round pieces: gas cloud 12 inches across, dust cloud and asteroid field 8, planet 6 (sizes chosen for the Battle page;
+// the rules give none). Wrecks are the bases destroyed ships leave.
+const TERRAIN_R = { gas: 6, dust: 4, asteroid: 4, planet: 3 };
+// length of the segment a-b inside a circle (centre c, radius r)
+function segIn(a, b, c, r) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy); if (!L) return Math.hypot(a.x - c.x, a.y - c.y) < r ? 0 : 0;
+  const fx = a.x - c.x, fy = a.y - c.y, A = dx * dx + dy * dy, B = 2 * (fx * dx + fy * dy), C = fx * fx + fy * fy - r * r, D = B * B - 4 * A * C;
+  if (D <= 0) return 0;
+  const sq = Math.sqrt(D), t1 = Math.max(0, (-B - sq) / (2 * A)), t2 = Math.min(1, (-B + sq) / (2 * A));
+  return t2 > t1 ? (t2 - t1) * L : 0;
+}
+const inside = (p, c, r) => Math.hypot(p.x - c.x, p.y - c.y) < r;
+// line of fire from a to t: blocked (planet, or an asteroid field the line passes right through) and the defence it adds
+function lof(game, a, t) {
+  let def = 0, blocked = null;
+  for (const k of game.terrain || []) {
+    const len = segIn(a, t, k, k.r); if (!len && !(k.type === 'asteroid' && inside(t, k, k.r))) continue;
+    if (k.type === 'planet') blocked = 'a planet';
+    else if (k.type === 'asteroid') { if (!inside(a, k, k.r) && !inside(t, k, k.r) && len > 0) blocked = blocked || 'an asteroid field'; else if (inside(t, k, k.r)) def += 2; }
+    else if (k.type === 'gas') def += Math.floor(len / 3);
+    else if (k.type === 'dust') def += Math.floor(len);
+  }
+  for (const w of game.wrecks || []) if (w.id !== a.id && w.id !== t.id && Math.hypot(w.x - t.x, w.y - t.y) > 0.01 && Math.hypot(w.x - a.x, w.y - a.y) > 0.01 && segIn(a, t, w, w.r) > 0) def += 1;
+  return { def, blocked };
+}
+// moving through terrain: a d6 per 3 inches inside dust or asteroids and per wreck base crossed (a 1 costs a box); a ship
+// that touches a planet is destroyed. Returns the expected boxes lost (for the AI) or applies the rolls.
+function terrainHazard(game, u, path, roll) {
+  if ((!game.terrain || !game.terrain.length) && (!game.wrecks || !game.wrecks.length)) return 0;
+  let rolls = 0, planet = false;
+  for (const k of game.terrain || []) {
+    let len = 0, touch = false;
+    for (let i = 1; i < path.length; i++) { const a = { x: path[i - 1][0], y: path[i - 1][1] }, b = { x: path[i][0], y: path[i][1] }; len += segIn(a, b, k, k.r); if (k.type === 'planet' && segIn(a, b, k, k.r + baseR(u)) > 0) touch = true; }
+    if (k.type === 'planet' && (touch || (path.length === 1 && inside({ x: path[0][0], y: path[0][1] }, k, k.r + baseR(u))))) planet = true;
+    if (k.type === 'dust' || k.type === 'asteroid') rolls += Math.floor(len / 3);
+  }
+  for (const w of game.wrecks || []) { let hit = false; for (let i = 1; i < path.length; i++) if (segIn({ x: path[i - 1][0], y: path[i - 1][1] }, { x: path[i][0], y: path[i][1] }, w, w.r) > 0) hit = true; if (hit && w.id !== u.id) rolls++; }
+  if (!roll) return planet ? 1e3 : rolls / 6;
+  if (planet) { for (const sx of u.sections) if (!sx.dead) hullHit(u, sx, sx.S, game); LOG(game, { t: 'planet', u: u.id }); return 0; }
+  let lost = 0; for (let k = 0; k < rolls; k++) if (d6() === 1) lost++;
+  if (rolls) LOG(game, { t: 'hazard', u: u.id, rolls, lost });
+  if (lost) hullHit(u, u.sections.find(x => !x.dead) || u.sections[0], lost, game);
+  return lost;
+}
+// terrain placement: at least 12 inches from the long edges where units enter, clear of other pieces
+function terrainOK(game, k) { return k.y - k.r >= 12 && k.y + k.r <= H - 12 && k.x - k.r >= 0 && k.x + k.r <= W && !(game.terrain || []).some(o => Math.hypot(o.x - k.x, o.y - k.y) < o.r + k.r); }
+function randomTerrain(game) {
+  const types = ['gas', 'dust', 'asteroid', 'gas', 'dust', 'asteroid', 'planet'];
+  for (let n = 0; n < 4; n++) for (let tries = 0; tries < 60; tries++) {
+    let type = types[Math.floor(rng() * types.length)]; if (type === 'planet' && game.terrain.some(k => k.type === 'planet')) type = 'gas';   // at most one planet
+    const r = TERRAIN_R[type], k = { type, r, x: Math.round(r + rng() * (W - 2 * r)), y: Math.round(12 + r + rng() * (H - 24 - 2 * r)) };
+    if (terrainOK(game, k)) { game.terrain.push(k); break; }
+  }
+}
 function bears(u, s, g, t) {
   if (g.type === 'flak' || g.type === 'mine') return false;   // flak fires only at craft and salvos (and has no arcs)
+  const G = u._game; if (G && G.terrain && G.terrain.length && lof(G, u, t).blocked) return false;   // no line of fire
   if (g.spinal && g.spinal !== 'none') return inSpinal(u, t);
   const a = arcOf(u, t);
   return g.arcs.includes(a);
@@ -476,7 +535,8 @@ function rayToEdge(p) {
 function canStayOn(u, pose) {
   if (u.platform || OLD_EDGE) return true;
   const fake = { ...u, x: pose.x, y: pose.y, hd: pose.hd, v: pose.v != null ? pose.v : u.v };
-  for (const p of plans(fake)) if (!simulateMove(fake, p).path.some(offTable)) return true;
+  const G = u._game, planets = G && G.terrain && G.terrain.some(k => k.type === 'planet');
+  for (const p of plans(fake)) { const path = simulateMove(fake, p).path; if (!path.some(offTable) && !(planets && terrainHazard(G, fake, path, false) >= 100)) return true; }
   return false;
 }
 // predicted position of an enemy next turn: straight on at current speed
@@ -687,6 +747,8 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       }
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
+      // terrain: planets are fatal, dust, asteroids and wrecks cost an expected box per six rolls
+      if (game.terrain && game.terrain.length || game.wrecks && game.wrecks.length) sc -= terrainHazard(game, u, pose.path, false) * vpb;
       // enemy mines: ending within 2 inches of one sets it off (expected boxes at this ship's defence)
       if (game.mines && game.mines.length) for (const m of game.mines) if (m.side !== u.side && dist(pose, m) <= 2.2) sc -= expBoxes(m.af * 3, Math.max(1, (u.sections[0].A || 0) + (u.sections[0].Sh || 0))) * vpb;
       if (boxed) sc -= 1e6;
@@ -720,6 +782,7 @@ function applyMove(u, m) {
   if (!m) { m = { p: { v: u.v, k: 0, dir: 0, spare: 0 }, pose: simulateMove(u, { v: u.v, k: 0, dir: 0 }) }; m.st = moveState(u.v); }
   const end = m.pose;
   u.x = end.x; u.y = end.y; u.hd = end.hd; u.v = m.p.v != null ? m.p.v : 0;
+  if (end.path && u._game && !u.platform) terrainHazard(u._game, u, end.path, true);
   u.entered = true;   // on the table now (until its first move a unit waits beyond its edge)
   const st = m.st || moveState(u.v);
   u.fast = st === 'fast'; u.vfast = VFAST > 0 && u.v >= VFAST; u.mfast = MIDFAST > 0 && st === 'cruise' && u.v >= MIDFAST; u.slow = st === 'slow'; u.stat = st === 'stat';
@@ -1098,6 +1161,7 @@ function fireView(u, sec, grp, t, game) {
   if (u.duel != null && t.id !== u.duel) return { ok: false, why: 'Duelling code: fires only at the ship it challenged' };
   if (u.dark) return { ok: false, why: 'Running dark: no fire this turn' };
   if (u.routing && !(u.hitBy && u.hitBy.has(t.id))) return { ok: false, why: 'Withdrawing: fires only at ships that attacked it this turn' };
+  if (game.terrain && game.terrain.length) { const L = lof(game, u, t); if (L.blocked && !['flak', 'mine'].includes(g.type)) return { ok: false, why: 'No line of fire: ' + L.blocked + ' in the way' }; }
   if (!bears(u, s, g, t)) return { ok: false, why: 'Out of arc' };
   let r = dist(u, t);
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
@@ -1636,6 +1700,9 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   // optional rules from the fleets (Battle page): morale and withdrawal for the whole game, an admiral per side
   game.morale = !!opts.morale;
   game.mines = [];
+  game.terrain = []; game.wrecks = opts.terrain ? [] : null;
+  if (Array.isArray(opts.terrain)) for (const k of opts.terrain) game.terrain.push({ type: k.type, r: TERRAIN_R[k.type] || 4, x: +k.x, y: +k.y });
+  else if (opts.terrain === 'random') randomTerrain(game);
   game.precision = !!opts.precision;
   game.ram = !!opts.ram; game.tractor = opts.tractor !== false;
   // fleet doctrines: each unit the fleet's doctrine covers carries it as u.doc (Duelling code and Stealth doctrine are
@@ -1648,6 +1715,22 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.dummies = [fleetA, fleetB].map((fl, x) => game.ew ? Math.floor(fleetPoints(fl) / (game.docSide && game.docSide[x] === 'stealth' ? 250 : 500)) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
   else for (const u of game.units) if (u.sys.stealth) u.dark = true;   // a stealth ship starts the game running dark
+  // terrain placed by the players: taking turns, two pieces each, the computer at random (a player is asked for theirs)
+  if (opts.terrain === 'place') {
+    const firstT = d6() > 3 ? 0 : 1;
+    for (let n = 0; n < 4; n++) {
+      const x = (firstT + n) % 2;
+      if ((opts.human || [])[x]) {
+        const dec = (yield { phase: 'deploy', need: 'terrain', side: x, game, n: Math.floor(n / 2) + 1 }) || {};
+        const k = { type: TERRAIN_R[dec.type] ? dec.type : 'gas', x: +dec.x, y: +dec.y }; k.r = TERRAIN_R[k.type];
+        LOG(game, { t: 'place', side: x, type: k.type, ok: terrainOK(game, k) });
+        if (terrainOK(game, k)) { game.terrain.push(k); continue; }
+      }
+      const before = game.terrain.length; const save = game.terrain.slice(); randomTerrain(game); game.terrain = save.concat(game.terrain.slice(save.length, save.length + 1));
+      if (game.terrain.length === before) continue;
+    }
+    LOG(game, { t: 'terrain', n: game.terrain.length });
+  }
   // FTL arrivals (optional rule): each player may hold up to half their units in reserve. A player is asked; the computer
   // holds none
   game.ftl = !!opts.ftl;
@@ -1932,4 +2015,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, lof, terrainOK, TERRAIN_R, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
