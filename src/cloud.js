@@ -278,10 +278,12 @@ async function cloudInit() {
   try { const { data } = await cloud.sb.auth.getSession(); cloud.user = data.session ? data.session.user : null; } catch (e) { cloud.user = null; }
   try { await cloudRefresh(); } catch (e) { }
   cloud.ready = true;
+  // a join link opened while already signed in: go straight to the game it names
+  if (cloud.user && typeof onlineCheckLink === 'function') { let pend = null; try { pend = localStorage.getItem(JOIN_KEY); } catch (e) { } if (pend) { if (route() !== 'battle') nav('battle'); else { renderBattle(); onlineCheckLink(); } } }
   cloud.sb.auth.onAuthStateChange((ev, session) => {
     const before = cloud.user && cloud.user.id, now = session ? session.user : null;
     cloud.user = now;
     if ((now && now.id) === before && ev !== 'USER_UPDATED') return;
-    setTimeout(async () => { try { await cloudRefresh(); } catch (e) { } renderAcct(); if (['library', 'browse'].includes(route())) render(); if (typeof bcloud !== 'undefined') { bcloud.list = null; if (route() === 'battle') renderBattle(); } if (ev === 'SIGNED_IN' && now) toast(`Signed in as ${cloud.name}`); }, 0);
+    setTimeout(async () => { try { await cloudRefresh(); } catch (e) { } renderAcct(); if (['library', 'browse'].includes(route())) render(); if (typeof bcloud !== 'undefined') { bcloud.list = null; ON.list = null; let pend = null; try { pend = localStorage.getItem(JOIN_KEY); } catch (e) { } if (now && pend && route() !== 'battle') nav('battle'); else if (route() === 'battle') { renderBattle(); onlineCheckLink(); } } if (ev === 'SIGNED_IN' && now) toast(`Signed in as ${cloud.name}`); }, 0);
   });
 }

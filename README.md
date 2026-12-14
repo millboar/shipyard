@@ -23,3 +23,4 @@ Players can sign in with an email link or Google to back up their library, use i
 - `vendor/supabase.js`: the Supabase browser library, version 2.119.2 (MIT licence in `vendor/supabase-js-LICENSE.txt`).
 - `supabase/migrations/`: the database tables and access rules, applied by Supabase when they land on `main`.
 - `supabase/tests/access_rules_check.mjs`: checks the access rules on an embedded Postgres.
+- Online battles (Battle page, Play a friend online): `matches` holds a game's join code, the host's fleet and rules and the guest's fleet; `match_moves` holds each player's orders in order. Both browsers run the same game from the same dice seed and exchange only orders (Supabase Realtime, with polling as a fallback). The host is side 0, the guest side 1, whose view is turned round.
