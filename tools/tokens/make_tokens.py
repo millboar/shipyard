@@ -130,7 +130,7 @@ def ships(manifest):
                 print('NO SHIP', pack, f)
                 continue
             grey, alpha, _ = got
-            if lay == 'A':   # bow down on these sheets: turn bow up
+            if lay in ('A', 'S'):   # bow down on these sheets (Solarian too, Riley 14 December 2026): turn bow up
                 grey, alpha = cv2.rotate(grey, cv2.ROTATE_180), cv2.rotate(alpha, cv2.ROTATE_180)
             h, w = grey.shape
             length = mm or (length_mm(masses[slug(name)]) if slug(name) in masses else None)
