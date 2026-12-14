@@ -434,7 +434,7 @@ function bears(u, s, g, t) {
   const a = arcOf(u, t);
   return g.arcs.includes(a);
 }
-const valuePerBox = t => t.pts / Math.max(1, S(t) + t.sections.reduce((a, s) => a + s.ablMax, 0));
+const valuePerBox = t => (t.aiPts != null ? t.aiPts : t.pts) / Math.max(1, S(t) + t.sections.reduce((a, s) => a + s.ablMax, 0));
 function remaining(t) { return t.sections.reduce((a, s) => a + (s.dead ? 0 : sLeft(s) + s.abl), 0); }
 // expected boxes of damage (both dice) from firepower fp against defence d
 const expBoxes = (fp, d, cb = 0) => { const c = Math.floor(fp / d) + cb; return c >= 1 ? c / 3 : 0; };
@@ -752,6 +752,22 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
         if (u.side === game.attacker) sc -= left * 0.015 * u.pts;   // attackers press on for the defender's edge
         else sc -= Math.max(0, left - 12) * 0.006 * u.pts;          // defenders hold the line within 12 inches of it
       }
+      if (game.scen === 'assault' && !u.platform) {
+        const pl = planetOf(game), d0 = pl ? dist(pose, pl) - pl.r : 99;
+        if (u.side === game.attacker && !u.escort && ['Cruiser', 'Capital'].includes(u.group) && !u.bombarded) sc += d0 <= 6 && (pose.v || 0) <= 4 ? 0.4 * u.pts : -Math.max(0, d0 - 6) * 0.012 * u.pts;   // close in, slow down, bombard
+        else if (u.side !== game.attacker) sc -= Math.max(0, d0 - 12) * 0.006 * u.pts;   // hold orbit
+      }
+      if (game.scen === 'anchor' && !u.platform) {
+        const sb = game.units.find(q => q.starbase && alive(q));
+        if (sb) sc -= (u.side === game.attacker ? dist(pose, sb) * 0.004 : Math.max(0, dist(pose, sb) - 14) * 0.005) * u.pts;
+      }
+      if (game.scen === 'convoy' && !u.freighter) {
+        const fr = game.units.filter(q => q.freighter && alive(q));
+        if (fr.length) {
+          if (u.side === game.attacker) sc -= Math.min(...fr.map(f => dist(pose, predict(f)))) * 0.008 * u.pts;   // hunt the freighters
+          else { const cx = fr.reduce((a, f) => a + predict(f).x, 0) / fr.length, cy = fr.reduce((a, f) => a + predict(f).y, 0) / fr.length; sc -= Math.max(0, Math.hypot(pose.x - cx, pose.y - cy) - 8) * 0.008 * u.pts; }   // escort them
+        }
+      }
       if (SCEN === 'obj' && game.turn >= 2 && !u.platform) {
         const od = Math.min(...OBJS().map(o => dist(pose, o))), ov = game.limit * 0.02 * (game.turns - game.turn + 1) / 6;
         sc += od <= 6 ? ov * 0.3 : -(od - 6) * 0.01 * ov;
@@ -801,7 +817,8 @@ function applyMove(u, m) {
   if (m.thr) { u.thrUsed = true; }
   if (offTable(u) && !u.withdrawn) {
     const G = u._game;
-    if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = crippled(u) ? Math.ceil(u.pts / 2) : u.pts; G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
+    if (G && G.scen === 'convoy' && u.freighter && end.path && end.path.some(q => (shortX(1 - G.attacker) === 0 ? q[0] > W : q[0] < 0))) { u.withdrawn = true; u.escaped = true; const v = Math.round(G.limit * 0.1); G.objVP[u.side] += v; LOG(G, { t: 'escape', u: u.id, vp: v }); }
+    else if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = crippled(u) ? Math.ceil(u.pts / 2) : u.pts; G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
     else { u.withdrawn = true; LOG(G, { t: 'offtable', u: u.id }); }
   }
 }
@@ -1022,6 +1039,8 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
   const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden) && (!u.routing || (u.hitBy && u.hitBy.has(e.id))) && (u.duel == null || e.id === u.duel));
   u.fired = true;
   if (u.dark || !foes.length) return;
+  // Planetary assault: a ship placed to bombard this turn holds its fire
+  if (game.scen === 'assault' && u.side === game.attacker && !u.bombarded && !u.escort && ['Cruiser', 'Capital'].includes(u.group)) { const pl = planetOf(game); if (pl && dist(u, pl) <= pl.r + 6 && u.v <= 4) return; }
   const targets = new Set(); const plan = new Map();   // target -> {type -> fp}
   const ew = game.craft.filter(c => c.side === u.side && c.state === 'out' && c.role === 'ew');
   const groups = [];
@@ -1673,13 +1692,38 @@ function entrySlots(us, given, len = W) {
   return out;
 }
 // ---------- scenarios ----------
-const SCEN_KEYS = ['pitched', 'meeting', 'breakthrough'];
-const SCEN_INFO = { pitched: { turns: 8, name: 'Pitched battle' }, meeting: { turns: 8, name: 'Meeting engagement' }, breakthrough: { turns: 8, roles: true, name: 'Breakthrough' } };
+// a freighter heads for the far short edge at full speed, leaving the table there if it can
+function convoyMove(u, game) {
+  const goal = shortX(1 - game.attacker) === 0 ? W : 0;
+  let best = null, bs = -Infinity;
+  for (const p of plans(u)) {
+    const pose = simulateMove(u, p), off = pose.path.some(offTable), out = pose.path.some(q => goal === W ? q[0] > W : q[0] < 0);
+    if (off && !out) continue;
+    const sc = (out ? 1000 : -Math.abs(goal - pose.x)) - (game.terrain && game.terrain.length ? terrainHazard(game, u, pose.path, false) * 50 : 0) - Math.abs(pose.y - H / 2) * 0.05;
+    if (sc > bs) { bs = sc; best = { p, pose, st: moveState(p.v) }; }
+  }
+  return best;
+}
+const SCEN_KEYS = ['pitched', 'meeting', 'breakthrough', 'assault', 'anchor', 'convoy'];
+const SCEN_INFO = { pitched: { turns: 8, name: 'Pitched battle' }, meeting: { turns: 8, name: 'Meeting engagement' }, breakthrough: { turns: 8, roles: true, name: 'Breakthrough' },
+  assault: { turns: 8, roles: true, name: 'Planetary assault' }, anchor: { turns: 8, roles: true, name: 'Caught at anchor' }, convoy: { turns: 10, roles: true, name: 'Convoy raid' } };
+// the free units some scenarios give the defender: the convoy's freighters and the starbase (a Bulwark gun platform)
+const FREIGHTER = { id: 'scenario-freighter', name: 'Freighter', faction: 'Convoy', type: 'Freighter', mass: 24, hull: { S: 6, A: 3, prow: false, Sh: 0, E: 2, fcx: 0, agile: false, pd: 2, weapons: [], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }, tech: 0, sectioned: false };
+const BULWARK = { id: 'official-bulwark', name: 'Starbase (Bulwark)', faction: 'Defence platforms', type: 'Gun platform', mass: 38, platform: true, hull: { S: 8, A: 4, prow: false, Sh: 1, E: 0, fcx: 0, agile: false, pd: 4, weapons: [{ type: 'massdriver', af: 8, spinal: 'none', arcs: ['fore', 'port'] }, { type: 'massdriver', af: 8, spinal: 'none', arcs: ['stbd', 'aft'] }, { type: 'beam', af: 6, spinal: 'none', arcs: ['fore', 'port', 'stbd', 'aft'] }], craft: [], sys: {}, marines: 0, abl: 0, btorp: 0 }, tech: 0, sectioned: false };
+const shortX = side => side === 0 ? 0 : W;   // a side's short edge in Caught at anchor and Convoy raid
+const shortSeg = x => x === 0 ? { ax: 0, ay: H, bx: 0, by: 0, hd: 0 } : { ax: W, ay: 0, bx: W, by: H, hd: 180 };
+const planetOf = game => game.terrain && game.terrain.find(k => k.scen);
 // where a side's units may enter: a list of edge segments, each with the heading that points into the table. A segment
 // runs from the side's left to its right as it looks across the table, so a distance along it reads the same for both
 function entrySegs(game, side, u) {
   const sc = game.scen; let out;
   if (sc === 'meeting') out = side === 0 ? [{ ax: 0, ay: 0, bx: W / 2, by: 0, hd: 90 }] : [{ ax: W, ay: H, bx: W / 2, by: H, hd: -90 }];
+  else if (sc === 'anchor') out = [shortSeg(shortX(side === game.attacker ? game.attacker : 1 - game.attacker))];
+  else if (sc === 'convoy') {
+    const d = 1 - game.attacker;
+    if (side === d) out = [shortSeg(shortX(d))];
+    else { const [x0, x1] = shortX(d) === 0 ? [48, W] : [0, W - 48]; out = [{ ax: x0, ay: 0, bx: x1, by: 0, hd: 90 }, { ax: x1, ay: H, bx: x0, by: H, hd: -90 }]; }
+  }
   else out = side === 0 ? [{ ax: 0, ay: 0, bx: W, by: 0, hd: 90 }] : [{ ax: W, ay: H, bx: 0, by: H, hd: -90 }];
   // Raider tactics: either short edge, within 12 inches of the side's own long edge
   if (u && u.doc === 'raider' && out[0].ay === out[0].by) {
@@ -1708,6 +1752,10 @@ function scenEndTurn(game) {
   if (game.scen === 'meeting' && game.turn >= 3) {   // the beacon: 5% to the side with more points within 12 inches of the centre
     const h = [0, 1].map(x => inR(x, { x: W / 2, y: H / 2 }, 12));
     if (h[0] !== h[1]) { const x = h[0] > h[1] ? 0 : 1, v = Math.round(L * 0.05); game.objVP[x] += v; LOG(game, { t: 'score', side: x, vp: v, why: 'beacon' }); }
+  }
+  if (game.scen === 'assault' && game.turn >= 3) {   // orbital control: 5% to the defender with more points within 12 inches of the planet
+    const pl = planetOf(game), d = 1 - game.attacker, near = x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, pl) <= pl.r + 12).reduce((a, u) => a + u.pts, 0);
+    if (pl && near(d) > near(game.attacker)) { const v = Math.round(L * 0.05); game.objVP[d] += v; LOG(game, { t: 'score', side: d, vp: v, why: 'orbit' }); }
   }
   if (game.scen === 'breakthrough' && game.turn >= 3) {   // hold the line: 5% to the defender with more points within 12 inches of its edge
     const d = 1 - game.attacker, ey = defEdgeY(game), near = x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && Math.abs(u.y - ey) <= 12).reduce((a, u) => a + u.pts, 0);
@@ -1765,6 +1813,25 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.morale = !!opts.morale;
   game.mines = [];
   game.terrain = []; game.wrecks = opts.terrain ? [] : null;
+  if (game.attacker != null) {
+    const a = game.attacker, d = 1 - a, mk = (des, side) => { const u = makeUnitFull(des, 1, side); u.q = 'regular'; u._game = game; game.units.push(u); return u; };
+    if (game.scen === 'assault') {   // the planet, 6 inches across, 12 inches from the defender's edge; platforms within 12 of it
+      const pl = { type: 'planet', r: 3, x: W / 2, y: d === 0 ? 12 : H - 12, scen: true }; game.terrain.push(pl);
+      const plats = game.units.filter(u => u.side === d && u.platform);
+      plats.forEach((u, i) => { const ang = (d === 0 ? 90 : -90) + (i - (plats.length - 1) / 2) * 40; u.x = snap(pl.x + 8 * Math.cos(rad(ang))); u.y = snap(pl.y + 8 * Math.sin(rad(ang))); u.hd = d === 0 ? 90 : -90; });
+    }
+    if (game.scen === 'anchor') {   // the starbase 6 inches from the defender's edge; the defender's fleet within 24 inches, drives cold
+      const sx0 = shortX(d), dir = sx0 === 0 ? 1 : -1, sb = mk(BULWARK, d);
+      sb.x = sx0 + dir * 6; sb.y = H / 2; sb.hd = dir > 0 ? 0 : 180; sb.v = 0; sb.pts = 0; sb.aiPts = Math.round(game.limit * 0.1); sb.starbase = true; sb.entered = true;
+      const plats = game.units.filter(u => u.side === d && u.platform && !u.starbase), ships = game.units.filter(u => u.side === d && !u.platform);
+      plats.forEach((u, i) => { const ang = (i + 1) * 360 / (plats.length + 1); u.x = snap(sb.x + dir * 4 + 8 * Math.cos(rad(ang)) * 0.6); u.y = snap(sb.y + 8 * Math.sin(rad(ang))); u.hd = sb.hd; });
+      ships.forEach((u, i) => { const col = Math.floor(i / 6), row = i % 6; u.x = sx0 + dir * (12 + col * 6); u.y = 6 + row * 7.2; u.hd = dir > 0 ? 0 : 180; u.v = 0; u.entered = true; });
+    }
+    if (game.scen === 'convoy') {   // six freighters that cost nothing, entering with the defender from its short edge
+      const sg = shortSeg(shortX(d));
+      for (let i = 0; i < 6; i++) { const f = mk(FREIGHTER, d); f.pts = 0; f.aiPts = Math.round(game.limit * 0.1); f.freighter = true; const pt = segPoint(sg, H / 2 - 7.5 + i * 3); f.x = pt.x; f.y = pt.y; f.hd = sg.hd; f.v = 8; }
+    }
+  }
   if (Array.isArray(opts.terrain)) for (const k of opts.terrain) game.terrain.push({ type: k.type, r: TERRAIN_R[k.type] || 4, x: +k.x, y: +k.y });
   else if (opts.terrain === 'random') randomTerrain(game);
   game.precision = !!opts.precision;
@@ -1817,6 +1884,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
     let first = d6() > 3 ? 0 : 1;
+    if (game.scen === 'anchor' && game.turn === 1) { first = game.attacker; for (const u of game.units) if (u.side !== game.attacker && !u.platform) { u.Ecold = u.E; u.E = Math.floor(u.E / 2); } }   // cold drives
     for (const u of game.units) u.hitBy = null;
     // admiral: once a game, seize the initiative after the roll. The computer does it the first turn the fleets are
     // within 36 inches of each other; a player is asked
@@ -1871,7 +1939,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (tgt) doRam(u, tgt, game);
         u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1;
       };
-      const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m, undefined, (human[u.side] || !game.ram) ? null : undefined); };
+      const activate = u => { game.xcache = new Map(); const m = u.freighter ? convoyMove(u, game) : u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m, undefined, (human[u.side] || !game.ram) ? null : undefined); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
         const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
@@ -1916,7 +1984,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (!pending(s).length) s = 1 - s;
         let u;
         // a withdrawing unit moves itself (full speed for the nearest edge): a player's go once they have no other
-        if (human[s] && pending(s).some(x => !x.routing)) u = yield* humanMove(s, pending(s).filter(x => !x.routing), false);
+        if (human[s] && pending(s).some(x => !x.routing && !x.freighter)) u = yield* humanMove(s, pending(s).filter(x => !x.routing && !x.freighter), false);
         else if (human[s]) { u = pending(s)[0]; activate(u); }
         else { u = nextOf(s); activate(u); }
         if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: u };
@@ -1969,6 +2037,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     game.boardT = BOARD ? [0, 1].map(side => boardTarget(game, side)) : null;
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
     yield { phase: 'move', game };
+    for (const u of game.units) if (u.Ecold != null) { u.E = u.Ecold; u.Ecold = null; }   // drives warm after turn 1
     // Fire phase
     game.salvos = game.next; game.next = [];
     // Duelling code challenges: a player is asked; the computer challenges the most valuable ship it can when most of its
@@ -1995,6 +2064,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     ordnance(game);
     yield { phase: 'ordnance', game };
+    for (const u of game.units) if (u.freighter) u.fired = true;   // freighters carry no weapons and give no fire orders
     let s = first; const owe = [0, 0];
     for (;;) {
       const ready = x => game.units.filter(u => u.side === x && alive(u) && !u.fired);
@@ -2045,6 +2115,12 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       s = 1 - s;
     }
     if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
+    if (game.scen === 'assault') {   // bombardment: attacker cruisers and capitals within 6 inches of the planet, slow, not firing
+      const pl = planetOf(game);
+      for (const u of game.units) if (pl && u.side === game.attacker && alive(u) && !u.escort && ['Cruiser', 'Capital'].includes(u.group) && !u.bombarded && dist(u, pl) <= pl.r + 6 && u.v <= 4 && !u.shot) {
+        u.bombarded = true; const v = Math.ceil(u.pts / 2); game.objVP[u.side] += v; LOG(game, { t: 'bombard', u: u.id, vp: v });
+      }
+    }
     endPhase(game);
     for (const u of game.units) if (u.jump && alive(u)) { u.withdrawn = true; u.jump = false; LOG(game, { t: 'offtable', u: u.id, jump: true }); }
     if (game.morale) {
@@ -2082,6 +2158,8 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   const vp = [0, 0];
   for (const u of game.units) vp[1 - u.side] += vpOf(u);
   for (const x of [0, 1]) { const A = game.adm && game.adm[x]; if (A && A.flag && A.flag.dead) vp[1 - x] += A.cost; }
+  if (game.scen === 'anchor') { const sb = game.units.find(u => u.starbase), v = Math.round(game.limit * 0.1); if (sb) { if (sb.dead) game.objVP[game.attacker] += v; else game.objVP[1 - game.attacker] += v; } }
+  if (game.scen === 'convoy') for (const f of game.units.filter(u => u.freighter && !u.escaped)) { if (f.dead) game.objVP[game.attacker] += Math.round(game.limit * 0.1); else if (crippled(f)) game.objVP[game.attacker] += Math.round(game.limit * 0.05); }
   if (game.objVP) { vp[0] += game.objVP[0]; vp[1] += game.objVP[1]; }
   // hold the field: more points of uncrippled units within 18 inches of the centre scores 10%
   const held = [0, 1].map(x => game.units.filter(u => u.side === x && alive(u) && !crippled(u) && dist(u, { x: W / 2, y: H / 2 }) <= 18).reduce((a, u) => a + u.pts, 0));

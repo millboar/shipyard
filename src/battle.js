@@ -85,10 +85,13 @@ function runBattle() {
    A game against the computer is its fleets, its dice seed and the player's decisions in order: replaying the
    decisions rebuilds every frame exactly, so the same record gives autosave, save files and undo. */
 const BSAVE = 'bfc-battle-v1';
-const SCEN_LIST = [['pitched', 'Pitched battle (8 turns)', 1], ['meeting', 'Meeting engagement (8 turns)', 1], ['breakthrough', 'Breakthrough (8 turns)', 1], ['assault', 'Planetary assault', 0], ['anchor', 'Caught at anchor', 0], ['convoy', 'Convoy raid', 0]];
+const SCEN_LIST = [['pitched', 'Pitched battle (8 turns)', 1], ['meeting', 'Meeting engagement (8 turns)', 1], ['breakthrough', 'Breakthrough (8 turns)', 1], ['assault', 'Planetary assault (8 turns)', 1], ['anchor', 'Caught at anchor (8 turns)', 1], ['convoy', 'Convoy raid (10 turns)', 1]];
 const SCEN_RULE = {
   pitched: ['Pitched battle', 'Both fleets enter on turn 1 from their own long edges. At the end, the side with more points of uncrippled units within 18" of the centre scores 10% of the game size (hold the field).'],
   meeting: ['Meeting engagement', 'Each side enters only on the left half of its own edge. Up to half the fleet by points is the vanguard, arriving on turn 1; the rest roll to arrive from turn 2 (4+, then 3+, then automatically on turn 4). From turn 3, at the end of each turn, the side with more points of uncrippled units within 12" of the central beacon scores 5% of the game size.'],
+  assault: ['Planetary assault', 'A planet 6" across sits 12" from the defender\'s edge; the defender\'s platforms start within 12" of it. In the End phase each attacker\'s cruiser or capital within 6" of the planet\'s edge that moved 4" or less and fired no weapons bombards it, scoring half its points (once per ship). From turn 3 the defender scores 5% a turn with more points of uncrippled units than the attacker within 12" of the planet\'s edge.'],
+  anchor: ['Caught at anchor', 'The fleets use the short edges. The defender starts on the table within 24" of its edge at speed 0, beside a free starbase (a Bulwark gun platform) 6" from its edge. Cold drives: on turn 1 the defender\'s units spend only half their engine points, and the attacker has the initiative. The attacker scores 10% of the game size if the starbase is destroyed; the defender 10% if it is still there at the end.'],
+  convoy: ['Convoy raid', 'The defender and six free freighters enter from the defender\'s short edge; the freighters run for the far short edge at full speed (they move themselves). The attacker enters from either long edge at least 48" from the defender\'s short edge. 10 turns. The attacker scores 10% of the game size for each freighter destroyed, 5% for each crippled at the end; the defender 10% for each that escapes.'],
   breakthrough: ['Breakthrough', 'The attacker must break through the defender\'s edge. An attacker\'s unit that leaves by the defender\'s edge scores its full points for the attacker (half if crippled) and does not count as withdrawn. From turn 3, at the end of each turn, the defender scores 5% of the game size if it has more points of uncrippled units than the attacker within 12" of its edge.'],
 };
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
@@ -707,6 +710,13 @@ function drawScenario(x, v, f) {
     x.fillStyle = '#FFD84D'; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx + 8, cy); x.lineTo(cx, cy + 8); x.lineTo(cx - 8, cy); x.closePath(); x.fill();
     x.font = '600 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('Beacon (12")', cx, cy + 22); x.restore();
   }
+  if (f.scen === 'assault') {
+    const pl = (f.terrain || []).find(k => k.scen); if (pl) { const cx = sx(v, pl.x), cy = sy(v, pl.y); x.save(); x.setLineDash([5, 5]); x.strokeStyle = 'rgba(255,216,77,0.6)'; x.beginPath(); x.arc(cx, cy, (pl.r + 6) * v.ppi, 0, Math.PI * 2); x.stroke(); x.strokeStyle = R.col[1 - f.att] + '99'; x.beginPath(); x.arc(cx, cy, (pl.r + 12) * v.ppi, 0, Math.PI * 2); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(230,236,245,0.75)'; x.font = '600 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('bombard within 6" · orbit within 12"', cx, cy - (pl.r + 12) * v.ppi - 6); x.restore(); }
+  }
+  if (f.scen === 'convoy') {
+    const gx = f.att === 1 ? BTW : 0, x0 = sx(v, gx); x.save(); x.strokeStyle = '#FFD84D'; x.lineWidth = 3; x.setLineDash([8, 6]); x.beginPath(); x.moveTo(x0, sy(v, 0)); x.lineTo(x0, sy(v, BTH)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(230,236,245,0.8)'; x.font = '600 11px Figtree, sans-serif'; x.textAlign = gx ? 'right' : 'left'; x.fillText('Convoy escapes here', x0 + (gx ? -6 : 6), sy(v, BTH) + 14); x.restore();
+  }
   if (f.scen === 'breakthrough') {
     const d = 1 - f.att, ey = f.att === 0 ? BTH : 0, y0 = sy(v, ey), y1 = sy(v, f.att === 0 ? BTH - 12 : 12);
     x.save(); x.fillStyle = R.col[d] + '14'; x.fillRect(sx(v, 0), Math.min(y0, y1), BTW * v.ppi, Math.abs(y1 - y0));
@@ -889,7 +899,9 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return e.jump ? `${nm(e.u)} jumps out.` : `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
-  if (e.t === 'score') return `<b>${esc(bt.rep.names[e.side])} scores ${e.vp} VP</b> ${e.why === 'beacon' ? 'for holding the beacon' : e.why === 'line' ? 'for holding the line' : ''}.`;
+  if (e.t === 'score') return `<b>${esc(bt.rep.names[e.side])} scores ${e.vp} VP</b> ${e.why === 'beacon' ? 'for holding the beacon' : e.why === 'line' ? 'for holding the line' : e.why === 'orbit' ? 'for orbital control' : ''}.`;
+  if (e.t === 'bombard') return `<b>${nm(e.u)} bombards the planet</b>: ${e.vp} VP.`;
+  if (e.t === 'escape') return `<b>${nm(e.u)} escapes</b>: ${e.vp} VP.`;
   if (e.t === 'broke') return `<b>${nm(e.u)} breaks through</b>: ${e.vp} VP.`;
   if (e.t === 'hazard') return `${nm(e.u)} rolls ${e.rolls} hazard d6${e.rolls > 1 ? 's' : ''} for terrain it moved through${e.lost ? `: <b>loses ${e.lost} structure</b>` : ', no damage'}.`;
   if (e.t === 'planet') return `<b>${nm(e.u)} hits a planet and is destroyed.</b>`;
