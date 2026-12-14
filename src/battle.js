@@ -4,7 +4,7 @@
 const TOKENS = /*TOKENS*/null;
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false, ew: false },
   arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
@@ -12,7 +12,7 @@ const bt = {
 const BTW = 72, BTH = 48;
 window.__bfcBattle = () => bt;   // for automated tests
 const CRAFT_TOKEN = { fbomber: 'fighter-bomber', repair: 'shuttle', layer: 'minelayer' };
-const PHASE_NAME = { seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
+const PHASE_NAME = { scan: 'Fire phase: scans', seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
 const KIND_NAME = { salvo: 'missile salvo', smart: 'smart missiles', craft: 'small craft strike', bomber: 'bomber strike', pd: 'point defence', massdriver: 'mass driver', ion: 'ion cannon', siege: 'siege cannon', swarm: 'swarm rockets', plasma: 'plasma cannon', kinetic: 'kinetic battery', thermal: 'thermal cannon', scatter: 'scatter cannon', graviton: 'graviton projector' };
 
 /* ---------- fleets that can play ---------- */
@@ -87,7 +87,7 @@ function runBattle() {
 const BSAVE = 'bfc-battle-v1';
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
 const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
-function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision, ew: bt.cfg.ew ? 'rules' : null, doctrine: [A && A.doctrine || null, Bf && Bf.doctrine || null] }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
@@ -150,14 +150,14 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, rout: !!u.routing, doc: u.doc || null, hid: !!(g.ew && u.hidden), dark: !!(g.ew && u.dark), q: g.morale && !u.platform ? u.q : null, flag: !!(g.adm && g.adm[u.side] && g.adm[u.side].flag === u), cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
     craft: u.hangar.filter(c => c.state === 'aboard').length }));
   const craft = g.craft.filter(c => c.state === 'out').map(c => ({ side: c.side, x: c.x, y: c.y, label: c.label, role: c.kind === 'gunship' ? gunshipKey(c) : c.role, home: c.home ? c.home.id : null }));
   const vp = [0, 0]; for (const u of g.units) vp[1 - u.side] += BFCSIM.vpOf(u);
-  return { phase: st.phase, turn: g.turn, unit: st.unit ? st.unit.id : null, group: st.group ? st.group.map(x => x.id) : null, first: g.first, units, craft, vp, events };
+  return { ew: !!g.ew, phase: st.phase, turn: g.turn, unit: st.unit ? st.unit.id : null, group: st.group ? st.group.map(x => x.id) : null, first: g.first, units, craft, vp, events };
 }
 function gunshipKey(c) {
   const l = (c.label || '').toLowerCase();
@@ -176,7 +176,7 @@ function liveAdvance(dec, first) {
   while (!r.done) {
     const st = r.value, g = st.game; R.game = g;
     if (!R.meta) R.meta = battleMeta(g);
-    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
+    if (st.need) { R.need = st; R.now = battleSnap({ phase: st.need === 'entry' ? 'entry' : st.need === 'plot' ? 'plot' : st.need === 'move' ? 'activate' : st.need === 'first' ? 'first' : st.need === 'seize' ? 'seize' : st.need === 'reroll' ? 'reroll' : st.need === 'scan' ? 'scan' : 'fire' }, g, g.log.slice(R.li)); R.now.need = st.need; break; }
     R.frames.push(battleSnap(st, g, g.log.slice(R.li))); R.li = g.log.length;
     r = R.gen.next();
   }
@@ -210,7 +210,15 @@ function prepDecision() {
   } else if (n.need === 'fire') {
     if (!n.ready.includes(bt.fsel)) bt.fsel = n.ready[0];
     autoOrders();
+  } else if (n.need === 'scan') {   // suggested scans: each unit takes the easiest blip not already being scanned
+    bt.scans = {}; const taken = new Set();
+    for (const u of mine) {
+      const o = BFCSIM.scanOptions(u, g); if (!o.n || !o.cand.length) continue;
+      const order = o.cand.filter(c => c.need <= 6).sort((a, b) => (taken.has(a.t) - taken.has(b.t)) || a.need - b.need);
+      bt.scans[u.id] = order.slice(0, o.n).map(c => c.t); bt.scans[u.id].forEach(t => taken.add(t));
+    }
   }
+  if (n.need === 'move') { bt.dark = {}; if (g.ew && g.turn === 1) for (const id of n.ready) { const u = liveUnit(id); if (u && u.sys.stealth) bt.dark[id] = true; } }
   // the ship panel and its arcs follow the unit you are giving orders to
   if (['move', 'plot', 'entry'].includes(n.need) && bt.psel != null) bt.sel = bt.psel;
   if (n.need === 'fire' && bt.fsel != null) bt.sel = bt.fsel;
@@ -227,7 +235,11 @@ function previewMove(u) {
   const c = BFCSIM.checkPlot(u, { ...pl, dv: 0 });
   u.x = ox; u.v = ov; return c;
 }
-const enemiesOf = side => bt.rep.game.units.filter(e => e.side !== side && !e.dead && !e.withdrawn);
+const enemiesOf = side => bt.rep.game.units.filter(e => e.side !== side && !e.dead && !e.withdrawn && !(bt.rep.live && bt.rep.game.ew && e.hidden));
+// electronic warfare: in a game against the computer, an enemy unit not yet scanned is a blip to the player: no name,
+// facing, token or arcs. Blips carry a fixed letter so the scan orders can name them
+const unknown = (u, f) => !!(bt.rep && bt.rep.live && u && u.hid && bt.rep.meta[u.id] && bt.rep.meta[u.id].side === 1);
+const blipLetter = id => { const ids = Object.keys(bt.rep.meta).map(Number).filter(k => bt.rep.meta[k].side === 1).sort((a, b) => a - b), i = ids.indexOf(id); return i < 0 ? '?' : (i < 26 ? String.fromCharCode(65 + i) : 'Z' + (i - 25)); };
 const WNAME = t => (B.WEAPONS[t] && B.WEAPONS[t].name) || t;
 // starting orders for the selected unit: each group at the target it does most to, within fire control
 function autoOrdersFor(u) {
@@ -301,6 +313,8 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  ew: ['Electronic warfare', 'Units start as blips. At the start of the Fire phase each unit may scan one enemy blip within 72" (escort squadrons once per ship): a d6 of the scan number or more identifies it. Only identified ships can be fired at. A blip that fires or launches is revealed at the end of the Fire phase. Recon flights reveal every blip within 12".'],
+  dark: ['Running dark', 'A unit that runs dark when it activates can\'t fire, launch or use shields that turn, and scans against it need 2 more (4 with stealth). A stealth ship that ran dark and is more than 24" from every enemy becomes a blip again in the End phase.'],
   gravity: ['Graviton projector', 'If the attack does damage, the firing player pushes the target up to 2 inches in any direction or turns it up to 45 degrees. A ship pushed into another stops, and each takes an attack of half the other\'s starting structure at multiplier 3, armour only. Pushed off the table, it has left. Titans and platforms can only be turned.'],
   precision: ['Precision strikes', 'When an attack made only by small craft scores a critical hit, the attacker may choose Command or Shields instead of rolling. The computer picks Shields while they are up, otherwise Command.'],
   nerve: ['Morale and withdrawal', 'In the End phase every unit that has lost at least half its structure rolls a d6: Green passes on 4+, Regular 3+, Veteran 2+. On a failure it withdraws: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. A fleet that has lost half its starting points to destruction or withdrawal breaks, and the battle ends.'],
@@ -349,6 +363,20 @@ function renderDecision0() {
       <button class="btn pri" data-b="go-entry">Start the battle</button>`;
     return;
   }
+  if (n.need === 'scan') {
+    const mine = g.units.filter(u => u.side === n.side && !u.dead && !u.withdrawn);
+    let rows = '';
+    for (const u of mine) {
+      const o = BFCSIM.scanOptions(u, g); if (!o.n || !o.cand.length) continue;
+      const cur = bt.scans[u.id] || [];
+      rows += `<div class="bgrp"><div><b>${esc(unitLabel(R.meta[u.id]))}</b> <span class="muted">${o.n} scan${o.n > 1 ? 's' : ''}${u.sys.sensors ? ', enhanced sensors' : ''}${u.sys.lrs ? ', long-range sensors' : ''}</span></div>
+        ${Array.from({ length: o.n }, (_, k) => `<select data-scan="${u.id}|${k}" aria-label="Scan ${k + 1}"><option value="">No scan</option>${o.cand.slice().sort((a, b) => a.need - b.need).map(c => `<option value="${c.t}"${cur[k] === c.t ? ' selected' : ''}${c.need > 6 ? ' disabled' : ''}>Blip ${blipLetter(c.t)} at ${c.r}": ${c.need <= 1 ? 'certain' : c.need > 6 ? 'out of reach' : `needs ${c.need}+`}</option>`).join('')}</select>`).join('')}</div>`;
+    }
+    el.innerHTML = `<h2>Turn ${g.turn}: scans</h2><p class="muted bhelp">Each unit may ${rt('ew', 'scan')} one enemy blip (an escort squadron one per ship). Roll a d6: the scan number starts at 2, +1 for each full 12" beyond the first 12", +2 if the blip runs dark or has stealth (+4 for both). An identified ship can be fired at.</p>
+      <div class="bplot">${rows || '<p class="muted">None of your units can reach a blip.</p>'}</div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-scan">Scan</button></div>`;
+    return;
+  }
   if (n.need === 'seize') {
     const A = g.adm[n.side], fl = A && A.flag;
     el.innerHTML = `<h2>Turn ${g.turn}: the computer won the initiative</h2><p class="muted bhelp">Your ${rt('admiral', 'admiral')} aboard ${fl ? esc(unitLabel(R.meta[fl.id])) : 'the flagship'} can seize it for this turn, as if you had won the roll. Once a game: it can't then re-roll a nerve test.</p>
@@ -381,6 +409,7 @@ function renderDecision0() {
         ${turnControls(pl)}
         <div class="bpinfo">${rt('legs', c.v + '"')} · ${rt('state', `${stName} (defence ${def})`)} · ${ent ? '' : `${rt('turncost', `engine ${c.cost} of ${c.E}`)} · `}${rt('handling', `turns ${pl.turns.length} of ${c.lim}`)}${c.spare >= 1 && u.agileThr ? ' · ' + rt('agile', 'agile +1') : ''}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
+        ${g.ew ? `<label class="chk sm"><input type="checkbox" data-dark="${u.id}"${bt.dark && bt.dark[u.id] ? ' checked' : ''}><span>${rt('dark', 'Run dark')} this turn: harder to scan, but no firing, launching or shields${u.sys.stealth ? ' (stealth)' : ''}</span></label>` : ''}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
         ${c.errors.map(e => `<div class="bcrit">${esc(e)}</div>`).join('')}${c.off ? `<div class="bcrit">This move leaves the table: the unit withdraws.</div>` : ''}</div>`;
     }
@@ -474,6 +503,7 @@ function fireRows(u, ord, split, tag, fc, used, foes, opt) {
 function whyNot(u, foes) {
   const R = bt.rep, out = [];
   for (const e of foes) {
+    if (bt.rep.game.ew && e.hidden) continue;
     const views = []; u.sections.forEach((s, si) => s.groups.forEach((gp, gi) => { if (!['flak', 'mine'].includes(gp.type)) views.push([gp, BFCSIM.fireView(u, si, gi, e, R.game)]); }));
     if (!views.length || views.some(v => v[1].ok)) continue;
     const by = new Map(); for (const [gp, v] of views) { const k = (v.why || 'cannot reach it').toLowerCase(), l = by.get(k) || []; const nm = WNAME(gp.type).toLowerCase(); if (!l.includes(nm)) l.push(nm); by.set(k, l); }
@@ -520,9 +550,10 @@ function renderBattle() {
       </div>
       ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
         return `<div class="bopt"><label class="chk"><input type="checkbox" id="bmor"${mor ? ' checked' : ''}><span>${rt('nerve', 'Morale and withdrawal')}: crew quality, nerve tests and fleet break${A && A.morale || Bf && Bf.morale ? '' : ' (every unit Regular)'}</span></label>
+        <label class="chk"><input type="checkbox" id="bew"${bt.cfg.ew ? ' checked' : ''}><span>${rt('ew', 'Electronic warfare')}: blips, scans, running dark and stealth</span></label>
         <label class="chk"><input type="checkbox" id="bprec"${bt.cfg.precision ? ' checked' : ''}><span>${rt('precision', 'Precision strikes')}: small craft criticals hit Shields or Command</span></label>
         <span class="muted">${adm.length ? `Admirals: ${adm.join(' and ')} (from the fleet). ` : ''}${doc.map(f => { const D = B.DOCTRINES[f.doctrine]; return D ? `${f === A ? 'Your' : 'The opponent\'s'} doctrine: ${rt('doc:' + f.doctrine, D.name)}${['duel', 'stealth'].includes(f.doctrine) ? ' (not played yet, ignored)' : ''}. ` : ''; }).join('')}</span></div>`; })()}
-      <p class="muted bnote">Not played yet: scenarios other than Pitched battle, terrain, mines and mine layers, ramming, tractor beams, FTL reserves, electronic warfare, and the Duelling code and Stealth doctrines. Line discipline ships don't yet combine fire as a squadron.</p>
+      <p class="muted bnote">Not played yet: scenarios other than Pitched battle, terrain, mines and mine layers, ramming, tractor beams, FTL reserves and the Duelling code doctrine. Line discipline ships don't yet combine fire as a squadron. With electronic warfare, dummy blips are counted for scans but not shown.</p>
     </section>`;
     view.innerHTML = o; return;
   }
@@ -555,7 +586,7 @@ function renderBattle() {
 function battleUpdate() {
   const R = bt.rep; if (!R || !$('#bcv')) return;
   const f = btFrame(bt.i), last = bt.i === btTotal() - 1;
-  const who = f.unit != null ? R.meta[f.unit] : null;
+  const whoU = f.unit != null ? f.units.find(q => q.id === f.unit) : null, who = whoU && !unknown(whoU) ? R.meta[f.unit] : null;
   $('#bstep').innerHTML = `<b>${f.phase === 'deploy' ? 'Deployment' : f.phase === 'entry' ? 'Before turn 1' : 'Turn ' + f.turn + '</b> · ' + esc(PHASE_NAME[f.phase]) + '<b>'}</b>${who ? ` · <span style="color:${R.col[who.side]}">${esc(unitLabel(who))}</span>${f.group && f.group.length > 1 ? ` with ${f.group.length - 1} more (fire-direction centre)` : ''}` : ''}${f.phase === 'move' ? ` · initiative: <span style="color:${R.col[f.first]}">${esc(R.names[f.first])}</span>` : ''}`;
   $('#bscrub').max = Math.max(0, btTotal() - 1); $('#bscrub').value = bt.i;
   const res = R.result, done = last && !!res;
@@ -605,6 +636,7 @@ function renderTray(f) {
     const list = f.units.filter(u => u.res && !u.dead && R.meta[u.id].side === side);
     el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; continue; }
     const mine = R.live && side === 0;   // the player is always side 0
+    if (!mine && list.some(u => unknown(u))) { el.innerHTML = `<span class="btl2">${list.length} blip${list.length > 1 ? 's' : ''} waiting to enter</span>`; continue; }
     el.innerHTML = `<span class="btl2">${mine ? 'Your units waiting to enter' : esc(R.names[side]) + ', waiting to enter'}</span>` + list.map(u => {
       const m = R.meta[u.id], on = bt.sel === u.id;
       return `<button class="btc2${on ? ' on' : ''}" data-b="tray" data-id="${u.id}" style="--c:${R.col[side]}" title="${esc(m.type)} · ${m.pts} pts">${esc(unitLabel(m))}</button>`;
@@ -613,7 +645,7 @@ function renderTray(f) {
 }
 function renderRoster() {
   const R = bt.rep, f = btFrame(bt.i);
-  $('#broster').innerHTML = [0, 1].map(side => `<div class="brs"><h3 style="--c:${R.col[side]}">${esc(R.names[side])}</h3>${f.units.filter(u => R.meta[u.id].side === side).map(u => {
+  $('#broster').innerHTML = [0, 1].map(side => `<div class="brs"><h3 style="--c:${R.col[side]}">${esc(R.names[side])}</h3>${(() => { const n = f.units.filter(u => R.meta[u.id].side === side && unknown(u) && !u.dead && !u.wd).length; return n ? `<p class="muted" style="margin:4px 0">${n} unidentified blip${n > 1 ? 's' : ''}</p>` : ''; })()}${f.units.filter(u => R.meta[u.id].side === side && !unknown(u)).map(u => {
     const m = R.meta[u.id], st = u.dead ? (u.cap ? 'captured' : 'destroyed') : u.wd ? 'left the table' : u.crip ? 'crippled' : '';
     const S = u.sec.reduce((a, s) => a + s.S, 0), d = u.sec.reduce((a, s) => a + Math.min(s.S, s.dmg), 0);
     return `<button type="button" class="bru${bt.sel === u.id ? ' on' : ''}${u.dead || u.wd ? ' gone' : ''}" data-b="sel" data-id="${u.id}"><span>${esc(unitLabel(m))}${m.escort && u.ships < m.n && !u.dead ? ` <small>(${u.ships} left)</small>` : ''}</span><span class="bhp"><i style="width:${S ? Math.round(100 * (S - d) / S) : 0}%"></i></span>${st ? `<small class="bst">${st}</small>` : ''}</button>`;
@@ -623,6 +655,7 @@ function renderUnitPanel() {
   const R = bt.rep, f = btFrame(bt.i), el = $('#bunit');
   if (bt.sel == null) { el.innerHTML = `<p class="muted" style="margin:0">Tap a ship on the table or in the lists below to see its state.</p>`; return; }
   const u = f.units.find(x => x.id === bt.sel), m = R.meta[bt.sel];
+  if (unknown(u)) { el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">Blip ${blipLetter(u.id)}</h2></div><p class="muted" style="margin:4px 0 0">An unknown contact: a ship, a squadron or a dummy. Scan it in the Fire phase to identify it; until then it can't be fired at. ${rt('ew', 'How scanning works')}</p>`; return; }
   const boxes = s => { let h = ''; const crossedW = Math.min(s.S, Math.floor(s.wh / 2)); for (let b = 0; b < s.S; b++) h += `<i class="${b < s.dmg ? 'x' : ''}"></i>`; return `<div class="bbox" title="Structure">${h}</div><div class="muted" style="font-size:12px">${s.S - Math.min(s.S, s.dmg)} of ${s.S} structure left${s.ablMax ? ` · ablative ${s.abl}/${s.ablMax}` : ''} · ${rt('weapbox', `${crossedW} weapons box${crossedW === 1 ? '' : 'es'} crossed out`)}</div>${s.crits.length ? `<div class="bcrit">Critical hits: ${s.crits.map(esc).join(', ')}</div>` : ''}${s.boarders ? `<div class="bcrit">${s.boarders} enemy team${s.boarders > 1 ? 's' : ''} aboard</div>` : ''}`; };
   const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.q ? ' · ' + rt('nerve', { green: 'Green', regular: 'Regular', veteran: 'Veteran' }[u.q]) : ''}${u.flag ? ' · ' + rt('admiral', 'flagship') : ''}${u.doc ? ' · ' + rt('doc:' + u.doc, B.DOCTRINES[u.doc].name) : ''}${u.rout ? ' · ' + rt('nerve', 'withdrawing') : ''}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
   el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">${esc(unitLabel(m))}</h2><span class="muted">${esc(m.type)} · ${m.pts} pts</span></div>
@@ -681,6 +714,7 @@ function drawArcs(x, v, R, f, posFn) {
   if (!m || !m.arm || !fu || fu.dead || fu.wd) return;
   const p0 = arcPose(bt.sel, f), p = p0 === fu ? posFn(fu) : p0;
   if (p0 === fu && fu.res) return;   // waiting to enter: no arcs until it has a planned entry
+  if (unknown(fu)) return;
   const pt = (a, r) => [sx(v, p.x + r * Math.cos(a * Math.PI / 180)), sy(v, p.y + r * Math.sin(a * Math.PI / 180))];
   const wedge = (a0, a1, r0, r1) => {
     x.beginPath(); const st = Math.max(2, (a1 - a0) / 30);
@@ -717,7 +751,8 @@ function drawArcs(x, v, R, f, posFn) {
   x.textBaseline = 'alphabetic';
 }
 function evText(e, R) {
-  const nm = id => { const m = R.meta[id]; return m ? `<span style="color:${R.col[m.side]}">${esc(unitLabel(m))}</span>` : 'a unit'; };
+  const fr = R.frames && btFrame(bt.i);
+  const nm = id => { const m = R.meta[id]; if (!m) return 'a unit'; const fu = fr && fr.units.find(q => q.id === id); return fu && unknown(fu) ? `<span style="color:${R.col[m.side]}">blip ${blipLetter(id)}</span>` : `<span style="color:${R.col[m.side]}">${esc(unitLabel(m))}</span>`; };
   const kind = k => KIND_NAME[k] || k;
   if (e.t === 'attack') {
     const by = e.from != null ? nm(e.from) : typeof e.src === 'number' ? `${nm(e.src)}'s ${kind(e.kind)}` : typeof e.src === 'string' && e.src.startsWith('craft:') ? `<span style="color:${R.col[+e.src.slice(6)]}">${e.kind === 'bomber' ? 'Bombers' : 'Small craft'}</span>` : kind(e.kind);
@@ -732,6 +767,7 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'scan') return e.need != null ? `${nm(e.from)} scans blip ${blipLetter(e.u)}: needs ${e.need}+, rolls ${e.roll}${e.ok ? `, <b>identified as ${nm(e.u)}</b>` : ', no contact'}.` : `${nm(e.from)} identifies ${nm(e.u)}.`;
   if (e.t === 'grav') return e.rot ? `Gravity from ${nm(e.from)} turns ${nm(e.u)} ${Math.abs(e.rot)} degrees ${e.rot > 0 ? 'left' : 'right'}.` : `Gravity from ${nm(e.from)} pushes ${nm(e.u)} ${e.push}"${e.into != null ? ` into ${nm(e.into)}: both ships take a collision attack` : ''}.`;
   if (e.t === 'nerve') return `${nm(e.u)} takes a nerve test: ${e.roll} against ${e.pass}+, ${e.ok ? 'it holds' : '<b>it withdraws</b>'}.`;
   if (e.t === 'reroll') return `The admiral re-rolls ${nm(e.u)}'s nerve test: ${e.from} becomes ${e.to}.`;
@@ -858,6 +894,14 @@ function drawDecision(x, v, R, f) {
 }
 function drawUnit(x, v, R, u, wreck, ghost) {
   const m = R.meta[u.id], col = wreck ? '#6B7280' : R.col[m.side];
+  if (!wreck && !ghost && unknown(u)) {   // a blip: a plain counter with its letter
+    const cx = sx(v, u.x), cy = sy(v, u.y), r = 0.75 * v.ppi;
+    x.save(); x.fillStyle = col + '30'; x.strokeStyle = col; x.lineWidth = bt.sel === u.id ? 2.5 : 1.5; x.setLineDash([4, 3]);
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.stroke(); x.setLineDash([]);
+    x.fillStyle = '#FFFFFF'; x.font = `700 ${Math.max(10, Math.round(r * 0.9))}px Figtree, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(blipLetter(u.id), cx, cy); x.textBaseline = 'alphabetic';
+    if (bt.sel === u.id) { x.strokeStyle = '#FFFFFF'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r + 5, 0, Math.PI * 2); x.stroke(); }
+    x.restore(); return;
+  }
   const n = m.escort ? (wreck ? m.n : Math.max(1, u.ships)) : 1;
   // escorts fly in a small arrow formation behind the lead ship
   const OFF = [[0, 0], [-1.25, -1.1], [1.25, -1.1], [-2.5, -2.2], [2.5, -2.2], [0, -2.2]];
@@ -885,6 +929,7 @@ function drawUnit(x, v, R, u, wreck, ghost) {
     x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(cx - w / 2, cy, w, 4);
     x.fillStyle = fr > 0.5 ? '#46C26B' : fr > 0.25 ? '#E0A82E' : '#E5483B'; x.fillRect(cx - w / 2, cy, w * fr, 4);
     if (u.stun) { x.fillStyle = '#7FD8FF'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'left'; x.fillText('ion ' + u.stun, cx + w / 2 + 3, cy + 5); }
+    if (u.hid || u.dark) { x.fillStyle = '#B9C3D6'; x.font = '600 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText([u.hid ? 'blip' : '', u.dark ? 'dark' : ''].filter(Boolean).join(', '), cx, cy + (u.rout ? 26 : 15)); }
     if (u.rout) { x.fillStyle = '#FFB86B'; x.font = '700 10px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('withdrawing', cx, cy + 15); }
     if (u.flag) { x.fillStyle = '#FFE08A'; x.font = '700 11px Figtree, sans-serif'; x.textAlign = 'center'; x.fillText('★', cx, sy(v, u.y) - m.base / 2 * v.ppi - 4); }
   }
@@ -965,6 +1010,7 @@ view.addEventListener('click', e => {
     liveAdvance({ plots: clone(bt.plots), launch: { ...bt.launch }, strike: bt.strike });
   }
   else if (a === 'first-me' || a === 'first-them') liveAdvance({ first: a === 'first-me' ? 'me' : 'them' });
+  else if (a === 'go-scan') liveAdvance({ scans: clone(bt.scans || {}) });
   else if (a === 'seize-yes' || a === 'seize-no') liveAdvance({ seize: a === 'seize-yes' });
   else if (a === 'reroll-yes' || a === 'reroll-no') liveAdvance({ reroll: a === 'reroll-yes' });
   else if (a === 'go-pass') liveAdvance({ pass: true });
@@ -972,7 +1018,7 @@ view.addEventListener('click', e => {
     const u = liveUnit(bt.psel), c = u && previewMove(u);
     if (!u || c.errors.length) { toast('Fix this unit\'s move first.'); return; }
     const e = bt.ent[u.id];
-    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, ...(e ? { x: e.x, v: e.v } : {}) });
+    liveAdvance({ unit: u.id, plot: clone(bt.plots[u.id]), launch: !!bt.launch[u.id], strike: bt.strike, dark: !!(bt.dark && bt.dark[u.id]), ...(e ? { x: e.x, v: e.v } : {}) });
   }
   else if (a === 'fsel') { bt.fsel = +t.dataset.id; bt.sel = bt.fsel; autoOrders(); battleUpdate(); }
   else if (a === 'go-fire' || a === 'go-auto') {
@@ -1031,6 +1077,9 @@ view.addEventListener('change', e => {
   else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) { readBattleCfg(); if (e.target.id !== 'bseed') { bt.cfg.morale = null; renderBattle(); } }
   else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
   else if (e.target.id === 'bprec') bt.cfg.precision = e.target.checked;
+  else if (e.target.id === 'bew') bt.cfg.ew = e.target.checked;
+  else if (e.target.dataset.dark) { bt.dark[e.target.dataset.dark] = e.target.checked; renderDecision(); }
+  else if (e.target.dataset.scan) { const [uid, k] = e.target.dataset.scan.split('|'); const l = bt.scans[uid] = bt.scans[uid] || []; l[+k] = e.target.value ? +e.target.value : null; bt.scans[uid] = l.filter(x => x != null); renderDecision(); drawBattle(); }
   else if (e.target.dataset.fgrav) { bt.fgrav[e.target.dataset.fgrav] = e.target.value; }
 });
 view.addEventListener('input', e => { if (route() === 'battle' && e.target.id === 'bscrub') { stopPlay(); bgo(+e.target.value); } });
