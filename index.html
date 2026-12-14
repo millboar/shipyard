@@ -425,6 +425,12 @@ button.sqc:hover i{color:var(--actink)}
 .barcs{border-top:1.5px solid var(--rule);margin-top:10px;padding-top:8px}
 .barc{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
 .barc i{width:12px;height:12px;border-radius:2px;flex:none;margin-top:3px}
+/* units waiting to enter the table, beyond their own edge */
+.btray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#0B1220;border:1px dashed rgba(200,210,230,0.3);color:#DDE4F0;font-size:13px}
+.btray[hidden]{display:none}
+.btl2{font-weight:700;margin-right:4px;font-size:12px;letter-spacing:.02em}
+.btc2{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--c);background:transparent;color:#fff;cursor:pointer;border-left-width:4px}
+.btc2.on,.btc2:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
 
 
 .sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
@@ -1597,6 +1603,23 @@ function checkPlot(u, plot) {
   out.off = out.pose.path.some(offTable);
   return out;
 }
+// smaller turns around a plan in whole 45-degree turns: the last turn cut to a quarter, half or three quarters, or
+// one small turn either way added to a straight move (when engine points and handling allow it)
+const FINE = process.env.FINE !== '0', FINE_SHARES = [0.25, 0.5, 0.75];
+const fineFor = side => FINE && (process.env.FINE_SIDE == null || +process.env.FINE_SIDE === side);   // test: FINE_SIDE=0 gives smaller turns to one side only
+function finePlans(u, p, extra = 0) {
+  const out = [];
+  if (u.platform) { if (p.rot) for (const sh of [0.5]) out.push({ dv: 0, k: 0, dir: 0, rot: Math.sign(p.rot) * 45 * sh }); return out; }
+  if (p.k >= 1) {
+    for (const sh of FINE_SHARES) out.push({ ...p, turns: [...Array(p.k - 1).fill(p.dir), p.dir * sh] });
+  } else {
+    const st = moveState(p.v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
+    const cost = Math.abs(p.dv) + turnCost(st), E = u.E + extra;
+    if (lim >= 1 && cost <= E + 1e-9) for (const d of [1, -1]) for (const sh of FINE_SHARES)
+      out.push({ ...p, k: 1, dir: d, turns: [d * sh], spare: Math.floor(E - cost + 1e-9) });
+  }
+  return out;
+}
 function simulateMove(u, p) {
   if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
   // p.turns: a player's own sequence of turns, each a share of 45 degrees (+1 = 45 left, -0.5 = 22.5 right);
@@ -1803,13 +1826,9 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
   const friends = game.units.filter(f => f !== u && f.side === u.side && alive(f));
   const hurt = friends.filter(f => f.sections.some(s => !s.dead && s.dmg > 0)).sort((a, b) => b.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(b) - a.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(a))[0];
   const pace = OFF.has('cohesion') || oldAI(u.side) ? null : fleetPace(u.side, game, pe);
-  const run = thr => {
-    let best = null, bs = -Infinity;
-    for (const p of plans(u, thr ? 2 : 0)) {
-      if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
-      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
+  const score = (p, thr) => {
       const pose = simulateMove(u, p); pose.spare = thr ? 0 : p.spare;
-      if (pose.path.some(offTable)) continue;
+      if (pose.path.some(offTable)) return null;
       const boxed = !canStayOn(u, pose);   // legal now, but no legal move next turn: only if nothing better exists
       const st = p.rot != null ? 'stat' : moveState(p.v);
       const { off, def } = poseThreat(u, pose, st, enemies, game, opts);
@@ -1841,7 +1860,21 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
       if (boxed) sc -= 1e6;
-      if (sc > bs) { bs = sc; best = { p, pose, st, thr, sc }; }
+      return { p, pose, st, thr, sc };
+  };
+  const run = thr => {
+    let best = null;
+    for (const p of plans(u, thr ? 2 : 0)) {
+      if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
+      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
+      const r = score(p, thr);
+      if (r && (!best || r.sc > best.sc)) best = r;
+    }
+    // turns are up to 45 degrees: around the best plan in whole turns, try a smaller last turn (or one small turn
+    // where it went straight on), each still costing a whole turn (FINE=0 keeps whole 45-degree turns only)
+    if (best && fineFor(u.side)) for (const p of finePlans(u, best.p, thr ? 2 : 0)) {
+      const r = score(p, thr);
+      if (r && r.sc > best.sc) best = r;
     }
     return best;
   };
@@ -1857,6 +1890,7 @@ function applyMove(u, m) {
   if (!m) { m = { p: { v: u.v, k: 0, dir: 0, spare: 0 }, pose: simulateMove(u, { v: u.v, k: 0, dir: 0 }) }; m.st = moveState(u.v); }
   const end = m.pose;
   u.x = end.x; u.y = end.y; u.hd = end.hd; u.v = m.p.v != null ? m.p.v : 0;
+  u.entered = true;   // on the table now (until its first move a unit waits beyond its edge)
   const st = m.st || moveState(u.v);
   u.fast = st === 'fast'; u.vfast = VFAST > 0 && u.v >= VFAST; u.mfast = MIDFAST > 0 && st === 'cruise' && u.v >= MIDFAST; u.slow = st === 'slow'; u.stat = st === 'stat';
   u.agileNow = u.agileThr && !m.thr && m.p.spare >= 1;
@@ -3963,7 +3997,7 @@ function battleMeta(g) {
   return m;
 }
 function battleSnap(st, g, events) {
-  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, cap: u.captured, stun: u.stun,
+  const units = g.units.map(u => ({ id: u.id, x: u.x, y: u.y, hd: u.hd, v: u.v, dead: u.dead, wd: u.withdrawn, res: g.turn <= 1 && !u.platform && !u.entered, cap: u.captured, stun: u.stun,
     st: u.stat ? 'stationary' : u.slow ? 'slow' : u.fast ? 'very fast' : u.mfast ? 'fast' : 'cruising',
     ships: BFCSIM.shipsLeft(u), crip: !u.dead && BFCSIM.crippled(u),
     sec: u.sections.map(s => ({ arc: s.arc, S: s.S, dmg: s.dmg, wh: s.wh, abl: s.abl, ablMax: s.ablMax, dead: s.dead, crits: Object.keys(s.crits), boarders: s.boarders, bSide: s.bSide })),
@@ -4193,7 +4227,9 @@ function renderBattle() {
       <div class="bstep" id="bstep"></div>
       <div class="bzoom"><button class="btn sm" data-b="zin" aria-label="Zoom in">+</button><button class="btn sm" data-b="zout" aria-label="Zoom out">&minus;</button><button class="btn sm" data-b="zfit">Fit</button></div>
     </div>
+    <div class="btray" id="btray1" hidden></div>
     <div class="bcanvas"><canvas id="bcv" aria-label="Battle table"></canvas></div>
+    <div class="btray" id="btray0" hidden></div>
     <input type="range" id="bscrub" min="0" max="${Math.max(0, btTotal() - 1)}" value="${bt.i}" aria-label="Step" class="bscrub"></div>
     <div class="broster" id="broster"></div>
     <aside class="bside2"><div id="bdec" class="bdec"${R.live ? '' : ' hidden'}></div><div id="bvp" class="bvp"></div><div id="bunit" class="bunit"></div><div class="blogh"><h2>What happened</h2><label class="chk sm"><input type="checkbox" id="bfull"${bt.full ? ' checked' : ''}><span>Whole game so far</span></label></div><div id="blog" class="blog" aria-live="polite"></div></aside>
@@ -4212,10 +4248,24 @@ function battleUpdate() {
   const vp = done ? res.vp : f.vp;
   $('#bvp').innerHTML = `<div class="bvpr"><span style="--c:${R.col[0]}">${esc(R.names[0])}</span><b>${vp[0]}</b></div><div class="bvpr"><span style="--c:${R.col[1]}">${esc(R.names[1])}</span><b>${vp[1]}</b></div>
     <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + ' · includes holding the field' : 'Victory points so far'} · seed ${R.seed}</div>`;
-  renderUnitPanel(); renderRoster(); renderLog(); renderDecision(); drawBattle();
+  renderUnitPanel(); renderRoster(); renderTray(f); renderLog(); renderDecision(); drawBattle();
   const bp = $('#bplay'); if (bp) bp.textContent = bt.playing ? 'Pause' : 'Play';
 }
 const unitLabel = m => (m.escort && m.n > 1 ? `${m.name} x${m.n}` : m.name) + (m.tag ? ` (${m.tag})` : '');
+// units that have not entered yet wait beyond their own edge: the computer's above the table, the player's below
+function renderTray(f) {
+  const R = bt.rep;
+  for (const side of [0, 1]) {
+    const el = $('#btray' + side); if (!el) continue;
+    const list = f.units.filter(u => u.res && !u.dead && R.meta[u.id].side === side);
+    el.hidden = !list.length; if (!list.length) { el.innerHTML = ''; continue; }
+    const mine = R.live && side === 0;   // the player is always side 0
+    el.innerHTML = `<span class="btl2">${mine ? 'Your units waiting to enter' : esc(R.names[side]) + ', waiting to enter'}</span>` + list.map(u => {
+      const m = R.meta[u.id], on = bt.sel === u.id;
+      return `<button class="btc2${on ? ' on' : ''}" data-b="tray" data-id="${u.id}" style="--c:${R.col[side]}" title="${esc(m.type)} · ${m.pts} pts">${esc(unitLabel(m))}</button>`;
+    }).join('');
+  }
+}
 function renderRoster() {
   const R = bt.rep, f = btFrame(bt.i);
   $('#broster').innerHTML = [0, 1].map(side => `<div class="brs"><h3 style="--c:${R.col[side]}">${esc(R.names[side])}</h3>${f.units.filter(u => R.meta[u.id].side === side).map(u => {
@@ -4285,6 +4335,7 @@ function drawArcs(x, v, R, f, posFn) {
   const m = R.meta[bt.sel], fu = f.units.find(q => q.id === bt.sel);
   if (!m || !m.arm || !fu || fu.dead || fu.wd) return;
   const p0 = arcPose(bt.sel, f), p = p0 === fu ? posFn(fu) : p0;
+  if (p0 === fu && fu.res) return;   // waiting to enter: no arcs until it has a planned entry
   const pt = (a, r) => [sx(v, p.x + r * Math.cos(a * Math.PI / 180)), sy(v, p.y + r * Math.sin(a * Math.PI / 180))];
   const wedge = (a0, a1, r0, r1) => {
     x.beginPath(); const st = Math.max(2, (a1 - a0) / 30);
@@ -4378,19 +4429,19 @@ function drawBattle() {
   const tw = bt.tween && bt.tween.i === bt.i ? Math.min(1, (performance.now() - bt.tween.t0) / 650) : 1;
   const pos = u => {
     if (tw >= 1 || !prev) return u;
-    const p = prev.units.find(q => q.id === u.id); if (!p) return u;
+    const p = prev.units.find(q => q.id === u.id); if (!p || p.res) return u;
     let dh = ((u.hd - p.hd + 540) % 360) - 180, e = tw < 0.5 ? 2 * tw * tw : 1 - Math.pow(-2 * tw + 2, 2) / 2;
     return { ...u, x: p.x + (u.x - p.x) * e, y: p.y + (u.y - p.y) * e, hd: p.hd + dh * e };
   };
   // movement trails this turn
   if (f.phase === 'move' && prev) for (const u of f.units) {
-    const p = prev.units.find(q => q.id === u.id); if (!p || u.dead || p.dead) continue;
+    const p = prev.units.find(q => q.id === u.id); if (!p || u.dead || p.dead || p.res || u.res) continue;
     x.strokeStyle = R.col[R.meta[u.id].side] + '66'; x.lineWidth = 1.5; x.setLineDash([3, 4]); x.beginPath(); x.moveTo(sx(v, p.x), sy(v, p.y)); x.lineTo(sx(v, u.x), sy(v, u.y)); x.stroke(); x.setLineDash([]);
   }
   drawArcs(x, v, R, f, pos);
   // wrecks, then units
   for (const u of f.units) if (u.dead && !u.wd) drawUnit(x, v, R, pos(u), true);
-  for (const u of f.units) if (!u.dead && !u.wd) drawUnit(x, v, R, pos(u), false);
+  for (const u of f.units) if (!u.dead && !u.wd && !u.res) drawUnit(x, v, R, pos(u), false);   // units still to enter wait in the tray
   // craft
   for (const c of f.craft) {
     const cx = sx(v, c.x), cy = sy(v, c.y), r = 12.5 / 25.4 * v.ppi, file = craftToken(R.meta[Object.keys(R.meta).find(k => R.meta[k].side === c.side)].pack, c.role);
@@ -4516,6 +4567,11 @@ view.addEventListener('click', e => {
   }
   else if (a === 'zfit') { bt.zoom = 1; bt.panX = bt.panY = 0; drawBattle(); }
   else if (a === 'sel') { bt.sel = +t.dataset.id; battleUpdate(); }
+  else if (a === 'tray') {
+    const id = +t.dataset.id; bt.sel = id;
+    if (btLive() && ['move', 'plot', 'entry'].includes(bt.rep.need.need) && bt.plots && bt.plots[id]) bt.psel = id;
+    battleUpdate();
+  }
   else if (a === 'skip' || a === 'now') { stopPlay(); bgo(btTotal() - 1); }
   else if (a === 'psel') { if (e.target.closest('input')) return; bt.psel = +t.dataset.id; bt.sel = bt.psel; battleUpdate(); }
   else if (a === 'arcall' || a === 'arcnone') { const m = bt.rep.meta[bt.sel]; if (m) for (const g of armOf(m, btFrame(bt.i).units.find(q => q.id === bt.sel))) a === 'arcall' ? bt.arcHide.delete(g.key) : bt.arcHide.add(g.key); bt.arcOn = true; renderUnitPanel(); drawBattle(); }
@@ -4601,7 +4657,7 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
   view.addEventListener('pointerup', e => {
     if (e.target.id !== 'bcv') return; pts.delete(e.pointerId);
     if (drag && !drag.moved && bt.rep && btLive() && (bt.rep.need.need === 'entry' || (bt.rep.need.need === 'move' && bt.ent[bt.psel])) && bt.psel != null) {
-      const p = tableAt(e.target, e), hit = btFrame(bt.i).units.find(u => Math.hypot(u.x - p.x, u.y - p.y) < 2 && bt.rep.meta[u.id].side === bt.rep.need.side);
+      const p = tableAt(e.target, e), hit = btFrame(bt.i).units.find(u => !u.res && Math.hypot(u.x - p.x, u.y - p.y) < 2 && bt.rep.meta[u.id].side === bt.rep.need.side);
       if (hit && (bt.rep.need.need !== 'move' || bt.plots[hit.id])) { bt.psel = hit.id; bt.sel = hit.id; }
       else if (!hit && bt.ent[bt.psel]) { bt.ent[bt.psel].x = Math.round(Math.max(0, Math.min(72, bt.rep.need.side === 0 ? p.x : BTW - p.x))); applyEntry(); }
       battleUpdate(); if (!pts.size) drag = null; pts.delete(e.pointerId); return;
@@ -4609,7 +4665,7 @@ function clampPan() { const lim = z => (1 - 1 / z) / 2; bt.panX = Math.max(-BTW 
     if (drag && !drag.moved && bt.rep) {
       const p = tableAt(e.target, e), f = btFrame(bt.i);
       let best = null, bd = 1e9;
-      for (const u of f.units) { if (u.wd) continue; const d = Math.hypot(u.x - p.x, u.y - p.y), r = Math.max(bt.rep.meta[u.id].base / 2 + 0.3, bt.rep.meta[u.id].escort ? 2.2 : 0); if (d < r && d < bd) { bd = d; best = u; } }
+      for (const u of f.units) { if (u.wd || u.res) continue; const d = Math.hypot(u.x - p.x, u.y - p.y), r = Math.max(bt.rep.meta[u.id].base / 2 + 0.3, bt.rep.meta[u.id].escort ? 2.2 : 0); if (d < r && d < bd) { bd = d; best = u; } }
       bt.sel = best ? best.id : null;
       if (best && btLive() && (bt.rep.need.need === 'plot' || bt.rep.need.need === 'move') && bt.plots[best.id]) bt.psel = best.id;
       if (best && btLive() && bt.rep.need.need === 'fire' && bt.rep.need.ready.includes(best.id)) { bt.fsel = best.id; autoOrders(); }

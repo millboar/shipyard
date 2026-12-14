@@ -394,6 +394,23 @@ function checkPlot(u, plot) {
   out.off = out.pose.path.some(offTable);
   return out;
 }
+// smaller turns around a plan in whole 45-degree turns: the last turn cut to a quarter, half or three quarters, or
+// one small turn either way added to a straight move (when engine points and handling allow it)
+const FINE = process.env.FINE !== '0', FINE_SHARES = [0.25, 0.5, 0.75];
+const fineFor = side => FINE && (process.env.FINE_SIDE == null || +process.env.FINE_SIDE === side);   // test: FINE_SIDE=0 gives smaller turns to one side only
+function finePlans(u, p, extra = 0) {
+  const out = [];
+  if (u.platform) { if (p.rot) for (const sh of [0.5]) out.push({ dv: 0, k: 0, dir: 0, rot: Math.sign(p.rot) * 45 * sh }); return out; }
+  if (p.k >= 1) {
+    for (const sh of FINE_SHARES) out.push({ ...p, turns: [...Array(p.k - 1).fill(p.dir), p.dir * sh] });
+  } else {
+    const st = moveState(p.v), lim = u.handling[0] + (st === 'stat' || st === 'slow' ? 1 : 0);
+    const cost = Math.abs(p.dv) + turnCost(st), E = u.E + extra;
+    if (lim >= 1 && cost <= E + 1e-9) for (const d of [1, -1]) for (const sh of FINE_SHARES)
+      out.push({ ...p, k: 1, dir: d, turns: [d * sh], spare: Math.floor(E - cost + 1e-9) });
+  }
+  return out;
+}
 function simulateMove(u, p) {
   if (p.rot != null) return { x: u.x, y: u.y, hd: u.hd + p.rot, v: 0, path: [[u.x, u.y]] };
   // p.turns: a player's own sequence of turns, each a share of 45 degrees (+1 = 45 left, -0.5 = 22.5 right);
@@ -600,13 +617,9 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
   const friends = game.units.filter(f => f !== u && f.side === u.side && alive(f));
   const hurt = friends.filter(f => f.sections.some(s => !s.dead && s.dmg > 0)).sort((a, b) => b.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(b) - a.sections.reduce((x, s) => x + s.dmg, 0) * valuePerBox(a))[0];
   const pace = OFF.has('cohesion') || oldAI(u.side) ? null : fleetPace(u.side, game, pe);
-  const run = thr => {
-    let best = null, bs = -Infinity;
-    for (const p of plans(u, thr ? 2 : 0)) {
-      if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
-      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
+  const score = (p, thr) => {
       const pose = simulateMove(u, p); pose.spare = thr ? 0 : p.spare;
-      if (pose.path.some(offTable)) continue;
+      if (pose.path.some(offTable)) return null;
       const boxed = !canStayOn(u, pose);   // legal now, but no legal move next turn: only if nothing better exists
       const st = p.rot != null ? 'stat' : moveState(p.v);
       const { off, def } = poseThreat(u, pose, st, enemies, game, opts);
@@ -638,7 +651,21 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
       if (boxed) sc -= 1e6;
-      if (sc > bs) { bs = sc; best = { p, pose, st, thr, sc }; }
+      return { p, pose, st, thr, sc };
+  };
+  const run = thr => {
+    let best = null;
+    for (const p of plans(u, thr ? 2 : 0)) {
+      if (thr && Math.abs(p.dv) + p.k * turnCost(moveState(p.v)) <= u.E + 1e-9) continue;   // only moves that need the thrusters
+      if (game.turn === 1 && !OLD_DEPLOY && !u.platform && p.v < 1) continue;   // a unit entering the table must move at least 1 inch
+      const r = score(p, thr);
+      if (r && (!best || r.sc > best.sc)) best = r;
+    }
+    // turns are up to 45 degrees: around the best plan in whole turns, try a smaller last turn (or one small turn
+    // where it went straight on), each still costing a whole turn (FINE=0 keeps whole 45-degree turns only)
+    if (best && fineFor(u.side)) for (const p of finePlans(u, best.p, thr ? 2 : 0)) {
+      const r = score(p, thr);
+      if (r && r.sc > best.sc) best = r;
     }
     return best;
   };
@@ -654,6 +681,7 @@ function applyMove(u, m) {
   if (!m) { m = { p: { v: u.v, k: 0, dir: 0, spare: 0 }, pose: simulateMove(u, { v: u.v, k: 0, dir: 0 }) }; m.st = moveState(u.v); }
   const end = m.pose;
   u.x = end.x; u.y = end.y; u.hd = end.hd; u.v = m.p.v != null ? m.p.v : 0;
+  u.entered = true;   // on the table now (until its first move a unit waits beyond its edge)
   const st = m.st || moveState(u.v);
   u.fast = st === 'fast'; u.vfast = VFAST > 0 && u.v >= VFAST; u.mfast = MIDFAST > 0 && st === 'cruise' && u.v >= MIDFAST; u.slow = st === 'slow'; u.stat = st === 'stat';
   u.agileNow = u.agileThr && !m.thr && m.p.spare >= 1;

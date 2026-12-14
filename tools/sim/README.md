@@ -293,3 +293,12 @@ Same 35 lists, 6 games a seat, plotted against alternating (`lists.js run 6`):
   ways), but Meridian, the most spinal-heavy faction, still lost ground, so arc prices stay as they are.
 - Faction strength now explains 0.32 of the spread between pairings (0.17 under plotting): a faction rebalance
   is due.
+
+## Smaller turns for the AI (13 December 2026)
+
+Turns are up to 45 degrees. The AI first finds its best move in whole 45-degree turns, then tries the same move with the last turn cut to a quarter, half or three quarters, or with one small turn added to a straight move, each still costing a whole turn. Platforms may also turn 22.5 degrees.
+
+- `FINE=0` keeps whole 45-degree turns only (exactly the old AI).
+- `FINE_SIDE=0` (or 1) gives smaller turns to one side only, for head-to-head tests.
+
+Over 294 games (7 sample fleets, every pairing, both sides) smaller turns against whole turns came out level: about +1 VP a game and 53% wins once the side bias is taken out. The AI judges a pose against where it predicts the enemy will be, so finer facing gains it little; it costs about 4% more time a game.

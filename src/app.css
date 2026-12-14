@@ -415,3 +415,9 @@ button.sqc:hover i{color:var(--actink)}
 .barcs{border-top:1.5px solid var(--rule);margin-top:10px;padding-top:8px}
 .barc{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
 .barc i{width:12px;height:12px;border-radius:2px;flex:none;margin-top:3px}
+/* units waiting to enter the table, beyond their own edge */
+.btray{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:#0B1220;border:1px dashed rgba(200,210,230,0.3);color:#DDE4F0;font-size:13px}
+.btray[hidden]{display:none}
+.btl2{font-weight:700;margin-right:4px;font-size:12px;letter-spacing:.02em}
+.btc2{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--c);background:transparent;color:#fff;cursor:pointer;border-left-width:4px}
+.btc2.on,.btc2:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
