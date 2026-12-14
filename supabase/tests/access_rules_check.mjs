@@ -42,6 +42,17 @@ await expect('B sees the public pack', Bu, `select * from public.packs`, rows(1)
 await expect('B sees its designs', Bu, `select * from public.designs`, rows(1));
 await expect('Visitor sees it in the browse view', 'anon', `select name, author, design_count from public.public_packs`, (r, e) => !e && r.rows.length === 1 && r.rows[0].author === 'Riley' && Number(r.rows[0].design_count) === 1);
 await expect('Visitor cannot read fleets', 'anon', `select * from public.fleets`, denied);
+await expect('A saves a battle', A, `insert into public.battles (name, data) values ('Kestrel vs Meridian', '{"v":1,"decs":[]}') returning id`, rows(1));
+await expect('A updates the battle', A, `update public.battles set data = '{"v":1,"decs":[{"need":"move"}]}'`, affected(1));
+await expect('B cannot see A battles', Bu, `select * from public.battles`, rows(0));
+await expect('B cannot change A battles', Bu, `update public.battles set name = 'x'`, affected(0));
+await expect('B cannot delete A battles', Bu, `delete from public.battles`, affected(0));
+await expect('B cannot file a battle as A', Bu, `insert into public.battles (owner, name, data) values ('${A}', 'x', '{}')`, denied);
+await expect('Visitor cannot read battles', 'anon', `select * from public.battles`, denied);
+await expect('A battle must be an object', A, `insert into public.battles (name, data) values ('x', '[]')`, denied);
+await db.exec(`reset role; insert into public.battles (owner, name, data) select '${Bu}', 'b' || g, '{}' from generate_series(1, 50) g`);
+await expect('A 51st battle is refused', Bu, `insert into public.battles (name, data) values ('one more', '{}')`, denied);
+await expect('A deletes the battle', A, `delete from public.battles`, affected(1));
 await expect('Visitor cannot create packs', 'anon', `insert into public.packs (name) values ('x')`, denied);
 await expect('B still cannot edit A design', Bu, `update public.designs set name='Hacked'`, affected(0));
 await expect('B still cannot delete A pack', Bu, `delete from public.packs`, affected(0));

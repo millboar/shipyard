@@ -282,6 +282,6 @@ async function cloudInit() {
     const before = cloud.user && cloud.user.id, now = session ? session.user : null;
     cloud.user = now;
     if ((now && now.id) === before && ev !== 'USER_UPDATED') return;
-    setTimeout(async () => { try { await cloudRefresh(); } catch (e) { } renderAcct(); if (['library', 'browse'].includes(route())) render(); if (ev === 'SIGNED_IN' && now) toast(`Signed in as ${cloud.name}`); }, 0);
+    setTimeout(async () => { try { await cloudRefresh(); } catch (e) { } renderAcct(); if (['library', 'browse'].includes(route())) render(); if (typeof bcloud !== 'undefined') { bcloud.list = null; if (route() === 'battle') renderBattle(); } if (ev === 'SIGNED_IN' && now) toast(`Signed in as ${cloud.name}`); }, 0);
   });
 }

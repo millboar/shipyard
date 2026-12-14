@@ -11,6 +11,7 @@ const bt = {
 };
 const BTW = 72, BTH = 48;
 window.__bfcBattle = () => bt;   // for automated tests
+window.__bfcCloud = () => ({ cloud: typeof cloud !== 'undefined' ? cloud : null, bcloud, renderBattle });   // for automated tests
 const CRAFT_TOKEN = { fbomber: 'fighter-bomber', repair: 'shuttle', layer: 'minelayer' };
 const PHASE_NAME = { anchor: 'Before turn 1: your fleet at anchor', vanguard: 'Before turn 1: vanguard', terrain: 'Before turn 1: terrain', duel: 'Fire phase: challenges', reserves: 'Before turn 1: reserves', scan: 'Fire phase: scans', seize: 'Move phase: initiative', reroll: 'End phase: nerve test', entry: 'Opening orders', plot: 'Plot phase', activate: 'Move phase: your move', first: 'Move phase: who moves first', deploy: 'Deployment', move: 'Move phase', ordnance: 'Fire phase: small craft and salvos', fire: 'Fire phase: ship fire', end: 'End phase' };
 const KIND_NAME = { mine: 'mines', ram: 'collision', salvo: 'missile salvo', smart: 'smart missiles', craft: 'small craft strike', bomber: 'bomber strike', pd: 'point defence', massdriver: 'mass driver', ion: 'ion cannon', siege: 'siege cannon', swarm: 'swarm rockets', plasma: 'plasma cannon', kinetic: 'kinetic battery', thermal: 'thermal cannon', scatter: 'scatter cannon', graviton: 'graviton projector' };
@@ -128,9 +129,47 @@ function startLive(sv) {
   bt.i = btTotal() - 1;
   autosave();
 }
+const saveRecord = R => ({ ...R.save, saved: new Date().toISOString(), turn: R.game ? R.game.turn : 0, done: !!R.result, vp: R.result ? R.result.vp : (R.frames.length ? R.frames[R.frames.length - 1].vp : [0, 0]) });
 function autosave() {
   const R = bt.rep; if (!R || !R.live || !R.save) return;
-  try { localStorage.setItem(BSAVE, JSON.stringify({ ...R.save, saved: new Date().toISOString(), turn: R.game ? R.game.turn : 0, done: !!R.result, vp: R.result ? R.result.vp : (R.frames.length ? R.frames[R.frames.length - 1].vp : [0, 0]) })); } catch (e) { /* storage full or blocked: the game goes on unsaved */ }
+  try { localStorage.setItem(BSAVE, JSON.stringify(saveRecord(R))); } catch (e) { /* storage full or blocked: the game goes on unsaved */ }
+  // a game saved to the player's account keeps its cloud copy up to date, a few seconds after the last order
+  if (R.save.cloudId && cloudOK() && !bt.replaying) { clearTimeout(bcloud.timer); bcloud.timer = setTimeout(() => cloudPush().catch(e => { bcloud.err = cloudBattleErr(e); }), 3000); }
+}
+/* saved battles in the player's account (Supabase table battles, private to them): the same record as a save file */
+const bcloud = { list: null, err: '', loading: false, timer: null };
+const cloudOK = () => typeof cloud !== 'undefined' && !!cloud.sb && !!cloud.user;
+const cloudBattleErr = e => { const m = (e && e.message) || String(e); return /relation|schema cache|does not exist/i.test(m) ? 'Saved battles in your account are not switched on yet. Your game is still saved in this browser.' : cloudErr(e); };
+async function cloudPush() {
+  const R = bt.rep; if (!R || !R.save || !cloudOK()) return false;
+  const rec = saveRecord(R); delete rec.cloudId;
+  const row = { name: `${rec.names[0]} vs ${rec.names[1]}, ${rec.done ? 'finished' : 'turn ' + Math.max(1, rec.turn)}`.slice(0, 200), data: rec };
+  if (R.save.cloudId) { const d = must(await cloud.sb.from('battles').update(row).eq('id', R.save.cloudId).select('id')); if (d.length) return true; }
+  const d = must(await cloud.sb.from('battles').insert(row).select('id').single());
+  R.save.cloudId = d.id; bcloud.list = null; autosave(); return true;
+}
+function cloudSaveNow() {
+  if (!cloudOK()) { signInDialog(); return; }
+  const first = !bt.rep.save.cloudId;
+  work_('Saving to your account...', async () => { try { await cloudPush(); } catch (e) { throw new Error(cloudBattleErr(e)); } toast(first ? 'Saved to your account. It now updates after every order.' : 'Saved to your account'); renderBattle(); });
+}
+async function cloudList() {
+  if (!cloudOK() || bcloud.loading) return; bcloud.loading = true; bcloud.err = '';
+  try { bcloud.list = must(await cloud.sb.from('battles').select('id,name,updated_at').order('updated_at', { ascending: false }).limit(50)); }
+  catch (e) { bcloud.list = []; bcloud.err = cloudBattleErr(e); }
+  bcloud.loading = false; if (bt.setup || !bt.rep) renderBattle();
+}
+function cloudOpen(id) {
+  work_('Opening...', async () => {
+    const r = must(await cloud.sb.from('battles').select('data').eq('id', id).single()), sv = r && r.data;
+    if (!sv || sv.v !== 1 || !Array.isArray(sv.decs)) { toast('That saved battle could not be read.'); return; }
+    bt.setup = false; bt.zoom = 1; bt.panX = bt.panY = 0; bt.sel = null; startLive({ ...sv, cloudId: id }); renderBattle();
+  });
+}
+function cloudDelete(id) {
+  confirmBox('Delete this saved battle from your account?', 'It cannot be brought back. A copy saved in this browser or to a file is not affected.', 'Delete', () => work_('Deleting...', async () => {
+    must(await cloud.sb.from('battles').delete().eq('id', id)); if (bt.rep && bt.rep.save && bt.rep.save.cloudId === id) delete bt.rep.save.cloudId;
+    bcloud.list = null; toast('Deleted from your account'); renderBattle(); }));
 }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(BSAVE) || 'null'); return s && s.v === 1 && Array.isArray(s.decs) ? s : null; } catch (e) { return null; } }
 // undo: take back your last move while the move phase it was made in is still going (no dice rolled since)
@@ -664,6 +703,13 @@ function pathAt(path, f) {
 const fmtIn = v => (Math.round(v * 2) / 2).toString().replace(/\.5$/, '½');
 
 /* ---------- page ---------- */
+function cloudBattlesHtml() {
+  if (!cloudOK()) return '';
+  if (bcloud.list == null) { setTimeout(cloudList, 0); return '<div class="bcl muted">Looking for battles saved in your account...</div>'; }
+  if (bcloud.err) return `<div class="bcl muted">${esc(bcloud.err)}</div>`;
+  if (!bcloud.list.length) return '<div class="bcl muted">No battles saved in your account yet. Use Save to my account during a game to carry it on from any device.</div>';
+  return `<div class="bcl"><b>Saved in your account</b>${bcloud.list.map(b => `<div class="bclr"><span>${esc(b.name)} <small class="muted">${esc(new Date(b.updated_at).toLocaleString())}</small></span><span class="row"><button class="btn sm" data-b="bc-open" data-id="${esc(b.id)}">Open</button><button class="btn sm" data-b="bc-del" data-id="${esc(b.id)}">Delete</button></span></div>`).join('')}</div>`;
+}
 function renderBattle() {
   const fl = battleFleets();
   if (!bt.cfg.a || !bfleet(bt.cfg.a)) bt.cfg.a = (fl.find(f => f.key.startsWith('my:')) || fl[0] || {}).key || null;
@@ -671,11 +717,11 @@ function renderBattle() {
   const opts = sel => { let o = '', grp = ''; for (const f of fl) { if (f.group !== grp) { o += (grp ? '</optgroup>' : '') + `<optgroup label="${esc(f.group)}">`; grp = f.group; } o += `<option value="${esc(f.key)}"${f.key === sel ? ' selected' : ''}>${esc(f.name)}</option>`; } return o + (grp ? '</optgroup>' : ''); };
   const sw = side => `<div class="bsw" role="radiogroup" aria-label="${side ? 'Opponent' : 'Your'} colour">${BCOL.map(([n, c]) => `<button type="button" class="bswc${bt.cfg.col[side] === c ? ' on' : ''}" style="--c:${c}" data-b="col" data-side="${side}" data-c="${c}" role="radio" aria-checked="${bt.cfg.col[side] === c}" title="${n}" aria-label="${n}"></button>`).join('')}</div>`;
   const R = bt.rep;
-  let o = `<div class="row" style="justify-content:space-between"><h1>Battle</h1>${R ? `<div class="row">${R.live ? '<button class="btn" data-b="savefile" title="Download this game to carry on later or on another device">Save to a file</button>' : ''}<button class="btn" data-b="again">${R.live ? 'Restart, new dice' : 'Same fleets, new dice'}</button><button class="btn" data-b="setup">${R.live ? 'New battle' : 'Change fleets'}</button></div>` : ''}</div>`;
+  let o = `<div class="row" style="justify-content:space-between"><h1>Battle</h1>${R ? `<div class="row">${R.live && typeof cloud !== 'undefined' && cloud.sb ? `<button class="btn" data-b="cloudsave" title="Keep this game in your account, so you can carry on from any device">${R.save && R.save.cloudId && cloudOK() ? 'Saved to my account' : 'Save to my account'}</button>` : ''}${R.live ? '<button class="btn" data-b="savefile" title="Download this game to carry on later or on another device">Save to a file</button>' : ''}<button class="btn" data-b="again">${R.live ? 'Restart, new dice' : 'Same fleets, new dice'}</button><button class="btn" data-b="setup">${R.live ? 'New battle' : 'Change fleets'}</button></div>` : ''}</div>`;
   if (!R || bt.setup) {
     o += `<p class="muted" style="margin:6px 0 12px">Pick two fleets. Play yours against the computer turn by turn, or watch the computer play both, phase by phase.</p>
     ${(() => { const sv = loadSave(); return `<section class="panel bresume">${sv ? `<div><b>${sv.done ? 'Last game' : 'Game in progress'}:</b> ${esc(sv.names[0])} against ${esc(sv.names[1])}, ${sv.done ? 'finished' : 'turn ' + Math.max(1, sv.turn)}, ${sv.vp ? sv.vp[0] + ' to ' + sv.vp[1] + ' VP, ' : ''}saved ${esc(new Date(sv.saved).toLocaleString())}.</div>
-      <div class="row"><button class="btn pri" data-b="resume">${sv.done ? 'Open it' : 'Resume'}</button><button class="btn" data-b="discard">Discard</button>` : '<div class="muted">Your game is saved in this browser after every order. You can also save it to a file and open it here on any device.</div><div class="row">'}<label class="btn">Open a save file<input type="file" id="bopen" accept=".json,application/json" hidden></label></div></section>`; })()}
+      <div class="row"><button class="btn pri" data-b="resume">${sv.done ? 'Open it' : 'Resume'}</button><button class="btn" data-b="discard">Discard</button>` : '<div class="muted">Your game is saved in this browser after every order. You can also save it to a file and open it here on any device.</div><div class="row">'}<label class="btn">Open a save file<input type="file" id="bopen" accept=".json,application/json" hidden></label></div>${cloudBattlesHtml()}</section>`; })()}
     <section class="panel bsetup">
       <div class="bside"><h2 style="--c:${bt.cfg.col[0]}">Your fleet</h2><select id="bfa" aria-label="Your fleet">${opts(bt.cfg.a)}</select>${sw(0)}</div>
       <div class="bvs" aria-hidden="true">vs</div>
@@ -1003,7 +1049,7 @@ function renderLog() {
   if (bt.full) { for (let k = 0; k <= bt.i; k++) evs = evs.concat(btFrame(k).events); } else evs = btFrame(bt.i).events;
   const f = btFrame(bt.i);
   const lines = evs.map(e => evText(e, R)).filter(Boolean);
-  if (!lines.length) lines.push(f.phase === 'move' ? (f.unit != null ? 'This unit has moved. The dashed line shows where it came from.' : 'Small craft move.') : f.phase === 'activate' ? 'Your turn to move a unit.' : f.phase === 'first' ? 'You won the initiative.' : f.phase === 'deploy' ? 'Both fleets enter from opposite long edges.' : f.phase === 'end' ? 'Fires burn, crews repair, craft land and rearm.' : f.phase === 'entry' ? 'Your fleet waits beyond your table edge (the bottom). The computer\'s fleet enters from the top.' : f.phase === 'plot' ? 'Both sides plot in secret, then every ship moves at once.' : f.phase === 'fire' && f.need ? 'Your turn to fire a unit.' : 'Nothing to report.');
+  if (!lines.length) lines.push(f.phase === 'move' ? (f.unit != null ? 'This unit has moved. The dashed line shows where it came from.' : 'Small craft move.') : f.phase === 'activate' ? 'Your turn to move a unit.' : f.phase === 'first' ? 'You won the initiative.' : f.phase === 'deploy' ? ({ meeting: 'Each fleet sends its vanguard in from its half of its long edge.', breakthrough: 'Both fleets enter from opposite long edges. The attacker must break through the defender\'s edge.', assault: 'Both fleets enter from opposite long edges; the planet and the defender\'s platforms are already in place.', anchor: 'The defender is at anchor by its short edge; the attacker enters from the far short edge.', convoy: 'The convoy and its escort enter from the defender\'s short edge; the attacker from a long edge.' }[f.scen] || 'Both fleets enter from opposite long edges.') : f.phase === 'end' ? 'Fires burn, crews repair, craft land and rearm.' : f.phase === 'entry' ? 'Your fleet waits beyond your table edge (the bottom). The computer\'s fleet enters from the top.' : f.phase === 'plot' ? 'Both sides plot in secret, then every ship moves at once.' : f.phase === 'fire' && f.need ? 'Your turn to fire a unit.' : 'Nothing to report.');
   $('#blog').innerHTML = `<ol>${(bt.full ? lines.slice(-200) : lines).map(l => `<li>${l}</li>`).join('')}</ol>`;
   if (bt.full) $('#blog').scrollTop = 1e6;
 }
@@ -1215,6 +1261,9 @@ view.addEventListener('click', e => {
   else if (a === 'undo') { if (canUndo()) undoLast(); }
   else if (a === 'measure') { bt.measure = !bt.measure; if (!bt.measure) bt.tape = null; t.classList.toggle('pri', bt.measure); t.setAttribute('aria-pressed', bt.measure); renderTape(); drawBattle(); }
   else if (a === 'savefile') saveFile();
+  else if (a === 'cloudsave') cloudSaveNow();
+  else if (a === 'bc-open') cloudOpen(t.dataset.id);
+  else if (a === 'bc-del') cloudDelete(t.dataset.id);
   else if (a === 'resume') { const sv = loadSave(); if (sv) { bt.setup = false; bt.zoom = 1; bt.panX = bt.panY = 0; bt.sel = null; startLive(sv); renderBattle(); } }
   else if (a === 'discard') confirmBox('Discard the saved game?', 'It cannot be brought back unless you saved it to a file.', 'Discard', () => { localStorage.removeItem(BSAVE); renderBattle(); });
   else if (a === 'first') { stopPlay(); bgo(0); }

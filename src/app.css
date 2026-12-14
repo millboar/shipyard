@@ -478,3 +478,7 @@ button.sqc:hover i{color:var(--actink)}
 .brr{border:1px solid var(--line,#2a3446);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:13px}
 .brr .btn{margin:6px 6px 0 0;text-align:left}
 .brrl{max-height:150px;overflow:auto}
+
+.bcl{border-top:1px solid var(--rule);margin-top:10px;padding-top:8px;font-size:14px}
+.bclr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bclr:last-child{border-bottom:0}

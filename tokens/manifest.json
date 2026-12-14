@@ -286,6 +286,14 @@
 "pack": "kestrel-free-systems",
 "w": 68
 },
+"bulwark": {
+"aspect": 1.0,
+"file": "defence-platforms/bulwark.webp",
+"h": 161,
+"mm": 46.0,
+"pack": "defence-platforms",
+"w": 161
+},
 "cabal": {
 "aspect": 0.4028,
 "file": "solarian-remnant/cabal.webp",
@@ -373,6 +381,14 @@
 "mm": 84.5,
 "pack": "solarian-remnant",
 "w": 119
+},
+"citadel": {
+"aspect": 1.0,
+"file": "defence-platforms/citadel.webp",
+"h": 252,
+"mm": 72.0,
+"pack": "defence-platforms",
+"w": 252
 },
 "claimant": {
 "aspect": 0.4264,
@@ -1550,6 +1566,14 @@
 "pack": "thalassan-communion",
 "w": 40
 },
+"sentinel": {
+"aspect": 1.0,
+"file": "defence-platforms/sentinel.webp",
+"h": 105,
+"mm": 30.0,
+"pack": "defence-platforms",
+"w": 105
+},
 "sentry": {
 "aspect": 0.3633,
 "file": "meridian-directorate/sentry.webp",
@@ -1629,6 +1653,14 @@
 "mm": 44.0,
 "pack": "kestrel-free-systems",
 "w": 63
+},
+"spire": {
+"aspect": 1.0,
+"file": "defence-platforms/spire.webp",
+"h": 154,
+"mm": 44.0,
+"pack": "defence-platforms",
+"w": 154
 },
 "squire": {
 "aspect": 0.4823,
