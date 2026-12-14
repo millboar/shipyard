@@ -140,7 +140,7 @@ const S = u => u.sections.reduce((a, s) => a + s.S, 0);
 const sLeft = s => s.S - s.dmg;
 const crossed = s => Math.min(s.S, Math.floor(s.wh / 2));
 const shipsLeft = u => u.escort ? Math.max(0, Math.ceil(sLeft(u.sections[0]) / u.shipS)) : 1;
-const alive = u => !u.dead && !u.withdrawn;
+const alive = u => !u.dead && !u.withdrawn && !u.reserve;   // a unit held in FTL reserve is not on the table
 function boxesLeft(u, s) {
   let left = s.S - crossed(s);
   if (u.stun && left > 0) left = Math.max(1, left - u.stun);
@@ -155,6 +155,7 @@ function sectionFacing(u, attacker) {   // titans: the section facing the attack
 }
 function shieldsOf(u, s, game) {
   if (s.crits.shields || u.dark) return 0;
+  if (u.arriving && u.arriving === game.turn) return 0;   // arrived from FTL this turn
   let sh = s.Sh;
   // area shield projectors within 6 inches (not its own ship), max 4, bonuses don't add
   if (game.asp.some(p => p !== u && p.side === u.side && alive(p) && !p.sections.some(x => x.crits.shields && x.sys.asp) && dist(p, u) <= 6)) sh = Math.min(4, Math.max(1, sh + 1));
@@ -1432,6 +1433,32 @@ function doTractor(u, tid, game) {
   LOG(game, { t: 'tractor', u: u.id, tgt: t.id, roll, ok });
   if (ok) t.held = game.turn + 1;
 }
+// ---------- FTL arrivals and escapes (optional rule) ----------
+// an arrival point must be on the table, at least 24 inches from every enemy ship, and not within 36 inches of an
+// interdiction field (either side's); the computer arrives about 26 inches from the enemy, behind their facing
+const interdicted = (p, game) => game.units.some(f => alive(f) && f.sys.interdictor && dist(f, p) <= 36);
+function arrivalOK(u, p, game) {
+  if (p.x < 1 || p.x > W - 1 || p.y < 1 || p.y > H - 1) return false;
+  if (game.units.some(e => e.side !== u.side && alive(e) && dist(e, p) < 24)) return false;
+  return !interdicted(p, game);
+}
+function arrivalSpot(u, game) {
+  const foes = game.units.filter(e => e.side !== u.side && alive(e));
+  let best = null, bv = -Infinity;
+  for (let x = 2; x <= W - 2; x += 2) for (let y = 2; y <= H - 2; y += 2) {
+    const p = { x, y }; if (!arrivalOK(u, p, game)) continue;
+    const near = foes.length ? Math.min(...foes.map(e => dist(e, p))) : 30;
+    const behind = foes.reduce((a, e) => a + (arcOf(e, p) === 'aft' ? e.pts : 0), 0) / 100;
+    const v = -Math.abs(near - 26) + behind;
+    if (v > bv) { bv = v; best = p; }
+  }
+  if (!best) return null;
+  const tgt = foes.length ? foes.reduce((a, e) => (dist(e, best) < dist(a, best) ? e : a)) : { x: W / 2, y: H / 2 };
+  return { x: best.x, y: best.y, hd: norm(bearing(best, tgt)), v: Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E))) };
+}
+// escape: a unit that started the turn at half its top speed or more may jump out instead of firing; it is removed in the
+// End phase and counts as withdrawn
+const canJump = (u, game) => game.ftl && alive(u) && !u.platform && (u.vStart || 0) * 2 >= 4 * u.E && !interdicted(u, game);
 // ---------- mines ----------
 // a mine layer group drops one marker on the path its ship just moved, with the group's current AF; an escort squadron
 // lays one a turn. Each group keeps at most 3 on the table (the oldest goes). A player picks the point ('start', 'mid',
@@ -1609,6 +1636,15 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.dummies = [fleetA, fleetB].map((fl, x) => game.ew ? Math.floor(fleetPoints(fl) / (game.docSide && game.docSide[x] === 'stealth' ? 250 : 500)) : 0);
   if (!game.ew) for (const u of game.units) u.hidden = false;
   else for (const u of game.units) if (u.sys.stealth) u.dark = true;   // a stealth ship starts the game running dark
+  // FTL arrivals (optional rule): each player may hold up to half their units in reserve. A player is asked; the computer
+  // holds none
+  game.ftl = !!opts.ftl;
+  if (game.ftl) for (const x of [0, 1]) if ((opts.human || [])[x]) {
+    const mine = game.units.filter(u => u.side === x && !u.platform);
+    const dec = (yield { phase: 'deploy', need: 'reserves', side: x, game, max: Math.floor(game.units.filter(u => u.side === x).length / 2) }) || {};
+    const ids = (dec.reserve || []).filter(id => mine.some(u => u.id === id)).slice(0, Math.floor(game.units.filter(u => u.side === x).length / 2));
+    for (const u of mine) if (ids.includes(u.id)) { u.reserve = true; u.entered = true; }
+  }
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
     let first = d6() > 3 ? 0 : 1;
@@ -1641,6 +1677,15 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       }
       if (dec.strike != null) strikeOverride[side] = dec.strike;
     }
+    for (const u of game.units) u.vStart = u.v;   // for escapes: speed at the start of the turn
+    if (game.ftl && game.turn >= 2) {   // reserves roll to arrive: 4+ on turn 2, 3+ on turn 3, 2+ later
+      const need = game.turn === 2 ? 4 : game.turn === 3 ? 3 : 2;
+      for (const u of game.units) if (u.reserve && !u.dead) {
+        const r = d6(), ok = r >= need && arrivalSpot(u, game);
+        LOG(game, { t: 'arrive', u: u.id, roll: r, need, ok: !!ok });
+        if (ok) { u.reserve = false; u.arriving = game.turn; const sp = arrivalSpot(u, game); Object.assign(u, sp); }
+      }
+    }
     if (alt) {
       for (const u of game.units) u.movedNow = false;
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
@@ -1659,6 +1704,10 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (bonus && dec.pass) return null;
         const u = ready.find(x => x.id === dec.unit) || ready[0];
         // entering the table: anywhere on the player's edge, at a starting speed of 1 inch to top speed, in place of a speed change
+        if (u.arriving === game.turn && dec.ax != null && dec.ay != null) {   // the player's own arrival point, facing and speed
+          const p = { x: +dec.ax, y: +dec.ay };
+          if (arrivalOK(u, p, game)) { u.x = snap(p.x); u.y = snap(p.y); if (dec.ahd != null) u.hd = norm(+dec.ahd); if (dec.av != null) u.v = Math.max(0, Math.min(4 * u.E, dec.av | 0)); }
+        }
         const entering = game.turn === 1 && !OLD_DEPLOY && !u.platform;
         if (entering && dec.x != null) { const fx = Math.max(0, Math.min(W, +dec.x)); u.x = s === 0 ? fx : W - fx; }
         if (entering && dec.v != null) u.v = Math.max(1, Math.min(4 * u.E, dec.v | 0));
@@ -1763,6 +1812,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         const dec = (yield { phase: 'fire', need: 'fire', side: s, game, ready: ready(s).map(u => u.id) }) || {};
         const u = ready(s).find(x => x.id === dec.unit) || ready(s)[0];
         const centre = dec.fdc && !dec.auto ? fdcCentre(u, game) : null;
+        if (dec.jump && canJump(u, game)) { u.fired = true; u.jump = true; LOG(game, { t: 'jump', u: u.id }); yield { phase: 'fire', game, unit: u }; if (owe[s] > 0) { owe[s]--; continue; } s = 1 - s; continue; }
         if (centre) {   // the player's fire-direction centre group: every member's orders pool by target and type
           const members = fdcMembers(centre, game), pool = new Map(), fired = [u];
           fireOrders(u, game, dec.orders, dec.over, { pool, board: dec.board });
@@ -1778,6 +1828,9 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (owe[s] > 0) { owe[s]--; continue; }
         s = 1 - s; continue;
       }
+      // FTL escapes: the computer jumps out a badly hurt unit that can't take another round
+      if (game.ftl) for (const u of ready(s)) if (canJump(u, game) && crippled(u) && remaining(u) <= 3) { u.fired = true; u.jump = true; LOG(game, { t: 'jump', u: u.id }); }
+      if (!ready(s).length) continue;
       // fire the unit with the most expected damage first
       const pick = ready(s).map(u => [u, u.pts * (u.stun ? 0.5 : 1)]).sort((a, b) => b[1] - a[1])[0][0];
       // fire-direction centre: every unfired friendly ship within 6 inches of an unfired centre ship (the picked
@@ -1798,6 +1851,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     if (game.ew && game.ew.fireReveals) for (const u of game.units) if (alive(u) && (u.shot || u.launched)) u.hidden = false;
     endPhase(game);
+    for (const u of game.units) if (u.jump && alive(u)) { u.withdrawn = true; u.jump = false; LOG(game, { t: 'offtable', u: u.id, jump: true }); }
     if (game.morale) {
       // nerve tests: every unit that has lost at least half its structure rolls a d6 (Green 4+, Regular 3+, Veteran 2+);
       // on a failure it withdraws. An admiral may re-roll one failed test (the computer saves its most valuable units)
@@ -1847,4 +1901,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
