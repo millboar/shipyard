@@ -176,7 +176,7 @@ Before, every team worked on every critical hit, so fires went out too fast. `OL
 
 ## Quarter-speed turning trial (14 December 2026)
 
-`TURNS` picks where turns may happen. `legs` (default, the rules today): the move is split into equal legs, one more
+`TURNS` picks where turns may happen. Adopted 14 December 2026: `q-agile` is the default and the rule in the Fleet Manual. `legs` (the rules before): the move is split into equal legs, one more
 than the turns. The quarter rules: a moving ship turns only after moving at least a quarter of its speed this turn,
 rounded up to a whole inch, since the start of its move or its last turn. `q-noend`: the move must also end with at
 least a quarter after the last turn. `q-end`: a turn may come at the very end. `q-agile`: only ships with agile

@@ -463,10 +463,10 @@ const colShift = (u, r, veryFast) => u.doc === 'gunnery' ? (r > 24 && !veryFast 
 function moveState(dist_) { return dist_ === 0 ? 'stat' : dist_ <= 4 ? 'slow' : dist_ < 12 ? 'cruise' : 'fast'; }
 const turnCost = st => st === 'stat' || st === 'slow' ? 0.5 : st === 'cruise' ? 1 : 2;
 // where turns happen. legs: the move split into equal legs, one more than the turns (rules to 14 December 2026).
-// The quarter rules (trial, 14 December 2026): a moving ship turns only after moving at least a quarter of its speed
+// The quarter rules (tested 14 December 2026; q-agile adopted the same day): a moving ship turns only after moving at least a quarter of its speed
 // (rounded up to a whole inch) since the start or its last turn. q-noend: the move also ends with at least a quarter
 // after the last turn; q-end: a turn may come at the very end; q-agile: only ships with agile thrusters may turn at the end
-const TURNS = process.env.TURNS || 'legs';
+const TURNS = process.env.TURNS || 'q-agile';   // rules from 14 December 2026: q-agile
 const quarter = v => Math.ceil(v / 4);
 const endTurnOK = u => TURNS === 'q-end' || (TURNS === 'q-agile' && !!u.agileThr);
 function maxTurnsAt(u, v) {
@@ -532,8 +532,23 @@ function checkPlot(u, plot) {
     // a turn is up to 45 degrees (turns are stored as a share of 45: +1 is 45 degrees left, -0.5 is 22.5 right)
     if (turns.some(t => !(Math.abs(t) > 0) || Math.abs(t) > 1 + 1e-9)) out.errors.push('Each turn is up to 45 degrees.');
     if (cost > E + 1e-9) out.errors.push(`Needs ${cost} engine points; it has ${E}.`);
+    // where the turns come: plot.at holds the inches from the start of the move to each turn; a turn with no place given
+    // comes as early as it may (a quarter of the speed, rounded up, after the start or the previous turn)
+    if (TURNS !== 'legs' && turns.length && v > 0) {
+      const q = quarter(v), k = turns.length, at = [], mx = maxTurnsAt(u, v);
+      for (let i = 0; i < k; i++) at.push(plot.at && plot.at[i] != null && isFinite(+plot.at[i]) ? +plot.at[i] : (i ? at[i - 1] : 0) + q);
+      out.at = at; out.q = q;
+      if (mx < k) out.errors.push(mx <= 0 ? `At ${v}" a ship cannot turn${u.agileThr ? '' : ' (agile thrusters could turn at the end)'}: stop to turn in place, or go faster.`
+        : `At ${v}" at most ${mx} turn${mx > 1 ? 's' : ''} fit, ${q}" apart.`);
+      else {
+        if (at[0] < q - 1e-9) out.errors.push(`The first turn comes after at least ${q}" (a quarter of ${v}", rounded up).`);
+        if (at.some((a, i) => i && a - at[i - 1] < q - 1e-9)) out.errors.push(`Turns must be at least ${q}" apart.`);
+        if (at[k - 1] > v + 1e-9) out.errors.push(`A turn must come within the ${v}" move.`);
+        else if (!endTurnOK(u) && v - at[k - 1] < q - 1e-9) out.errors.push(`Move at least ${q}" after the last turn${u.agileThr ? '' : ' (only agile thrusters may turn at the very end)'}.`);
+      }
+    }
   }
-  out.pose = u.platform ? { x: u.x, y: u.y, hd: norm(u.hd + 45 * (turns[0] || 0)), v: 0, path: [[u.x, u.y]] } : simulateMove(u, { v: Math.max(0, v), turns });
+  out.pose = u.platform ? { x: u.x, y: u.y, hd: norm(u.hd + 45 * (turns[0] || 0)), v: 0, path: [[u.x, u.y]] } : simulateMove(u, { v: Math.max(0, v), turns, at: out.at });
   out.off = out.pose.path.some(offTable);
   return out;
 }
@@ -560,7 +575,7 @@ function simulateMove(u, p) {
   // otherwise k turns of 45 degrees all one way
   const k = p.turns ? p.turns.length : p.k;
   let x = u.x, y = u.y, hd = u.hd; const path = [[x, y]];
-  let at = p.at;
+  let at = p.at && p.at.length === k ? p.at.map(a => Math.max(0, Math.min(p.v, a))) : null;
   if (!at && TURNS !== 'legs' && k) { const pl = turnPlaces(u, p.v, k); at = pl.length ? pl[pl.length - 1] : null; }
   if (at) {
     let done = 0;
@@ -2074,7 +2089,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       for (const u of game.units) if (u.side === side && alive(u)) {
         const pl = (dec.plots || {})[u.id] || { dv: 0, turns: [] }, c = checkPlot(u, pl);
         const ok = !c.errors.length && !(game.turn === 1 && !OLD_DEPLOY && !u.platform && c.v < 1);
-        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : null;
+        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, at: c.at, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : null;
         plansNow.set(u, m);
         if ((dec.launch || {})[u.id]) launchOK.add(u.id);
       }
@@ -2132,7 +2147,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         const c = checkPlot(u, entering ? { ...(dec.plot || {}), dv: 0, turns: (dec.plot || {}).turns || [] } : (dec.plot || { dv: 0, turns: [] }));
         const ok = !c.errors.length && !(entering && c.v < 1);
         game.xcache = new Map();
-        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : pick(u);
+        const m = ok ? { p: { v: c.v, k: c.turns.length, dir: 0, turns: c.turns, at: c.at, spare: c.spare }, pose: c.pose, st: c.st, thr: c.thr } : pick(u);
         u.dark = !!game.ew && !!dec.dark;   // running dark: no firing, launching or shields this turn
         if (dec.launch && !u.dark) launchNow(u);
         if (dec.strike != null) strikeOverride[s] = dec.strike;

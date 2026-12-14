@@ -107,7 +107,7 @@ const SSD = (() => {
     const notes = [];
     if (h.prow || (h.items || []).some(x => x.key === 'prow')) notes.push('<b>Armoured prow:</b> armour +2 against attacks from the fore arc');
     const raw = h.src || {};
-    if (raw.agile) notes.push('<b>Agile thrusters:</b> +1 defence while an engine point is left unspent');
+    if (raw.agile) notes.push('<b>Agile thrusters:</b> +1 defence while an engine point is left unspent; may turn at the end of its move');
     for (const [k, s] of Object.entries(B.SYSTEMS)) if ((raw.sys || {})[k]) notes.push(`<b>${s.name}:</b> ${s.note}${s.oneShot ? ' <span class="sd-cb" style="vertical-align:-2px;margin-left:3px"></span>' : ''}`);
     if (raw.marines) notes.push(`<b>Marines:</b> ${raw.marines} team${raw.marines > 1 ? 's' : ''} for boarding`);
     if (raw.btorp) notes.push(`<b>Boarding torpedoes:</b> ${'<span class="sd-cb" style="vertical-align:-2px;margin-right:3px"></span>'.repeat(raw.btorp)} one shot each, 12", one marine team`);

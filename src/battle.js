@@ -389,8 +389,8 @@ const RULE = {
   state: ['Movement state', 'Set by how far the ship moves this turn. Stationary (0") defence -2, slow (1 to 4") -1, cruising (5 to 7") none, fast (8 to 11") +1, very fast (12" or more) +2.'],
   turncost: ['Turn cost', 'Each turn is up to 45 degrees and costs the same, whatever its size: 1/2 point stationary or slow, 1 cruising or fast, 2 very fast.'],
   handling: ['Handling limit', 'The most turns a ship can make in one move, whatever its engine points: escorts 4, cruisers 3, capitals 2, titans 1, each one more when stationary or slow.'],
-  legs: ['Where turns happen', 'The move is split into equal legs, one more than the number of turns, and the ship turns between legs.'],
-  agile: ['Agile thrusters', 'A ship with agile thrusters gains +1 defence for the turn if it ends its move with at least one whole engine point unspent.'],
+  legs: ['Where turns happen', 'A moving ship turns only after moving at least a quarter of its speed (rounded up) since the start of its move or its last turn, and must move that far again after its last turn. Ships with agile thrusters may make their last turn at the very end. A stationary ship turns in place.'],
+  agile: ['Agile thrusters', 'A ship with agile thrusters gains +1 defence for the turn if it ends its move with at least one whole engine point unspent. It may also make its last turn at the very end of its move.'],
   thrusters: ['Combat thrusters', 'Once a game, 2 extra engine points in one move, for speed or turns. They cannot take the ship past its top speed or its handling limit.'],
   entry: ['Entering the table', 'A unit enters as its first move: anywhere on its own edge, at a starting speed from 1 inch to its top speed, in place of a speed change.'],
   launch: ['Launching small craft', 'When it activates, before it moves, a carrier may launch up to half its loaded bays, rounding up. A gunship uses two bays of that. Not on the turn it arrives.'],
@@ -567,7 +567,7 @@ function renderDecision0() {
           ${(() => { const segs = BFCSIM.entrySegs(g, n.side, u), sg = segs[ent.seg] || segs[0], L = Math.round(Math.hypot(sg.bx - sg.ax, sg.by - sg.ay)); return `<div class="bord"><div class="borow on">${segs.length > 1 ? `<label>Edge <select data-ent="edge" data-id="${u.id}">${segs.map((q, i) => `<option value="${i}"${ent.seg === i ? ' selected' : ''}>${q.short ? (i === 1 ? 'Left short edge (raider)' : 'Right short edge (raider)') : 'Your edge'}</option>`).join('')}</select></label>` : ''}<label>${sg.short ? 'Inches from your edge' : 'Inches from the left end'} <input type="number" min="0" max="${L}" step="1" value="${ent.t}" data-ent="x" data-id="${u.id}" aria-label="Entry point"> <small class="muted">(0 to ${L})</small></label>`; })()}
           <label>Starting speed <input type="number" min="1" max="${4 * u.E}" step="1" value="${ent.v}" data-ent="v" data-id="${u.id}" aria-label="Starting speed">" <small class="muted">(1 to ${4 * u.E})</small></label></div></div>`
         : `<div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>`}
-        ${turnControls(pl)}
+        ${turnControls(pl, false, c)}
         <div class="bpinfo">${rt('legs', c.v + '"')} · ${rt('state', `${stName} (defence ${def})`)} · ${ent ? '' : `${rt('turncost', `engine ${c.cost} of ${c.E}`)} · `}${rt('handling', `turns ${pl.turns.length} of ${c.lim}`)}${c.spare >= 1 && u.agileThr ? ' · ' + rt('agile', 'agile +1') : ''}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
         ${u.sections.some(sc => !sc.dead && (sc.layers || []).length) ? `<label class="lab2">${rt('mines', 'Lay a mine')} on this move<select data-mine="${u.id}">${MINE_OPTS.map(([k, l]) => `<option value="${k}"${(bt.mine[u.id] || 'auto') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
@@ -593,12 +593,12 @@ function renderDecision0() {
       const pl = bt.plots[u.id], c = BFCSIM.checkPlot(u, pl), stName = { stat: 'stationary', slow: 'slow', cruise: c.v >= 8 ? 'fast' : 'cruising', fast: 'very fast' }[c.st];
       const def = { stat: '-2', slow: '-1', cruise: c.v >= 8 ? '+1' : '0', fast: '+2' }[c.st];
       const enterErr = g.turn === 1 && !u.platform && c.v < 1 ? ['Entering units must move at least 1 inch.'] : [];
-      const seq = []; const legs = pl.turns.length + 1, L = Math.max(0, c.v) / legs;
-      for (let i = 0; i < legs; i++) { seq.push(fmtIn(L)); if (i < pl.turns.length) seq.push(turnLabel(pl.turns[i])); }
+      const seq = []; const at = c.at || pl.turns.map((_, i) => Math.max(0, c.v) * (i + 1) / (pl.turns.length + 1));
+      for (let i = 0, done = 0; i <= pl.turns.length; i++) { const L = (i < pl.turns.length ? at[i] : Math.max(0, c.v)) - done; done += L; if (L > 1e-9 || i < pl.turns.length) seq.push(fmtIn(L)); if (i < pl.turns.length) seq.push(turnLabel(pl.turns[i])); }
       det = `<div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">engine ${u.E}, top speed ${4 * u.E}"</span></div>
         ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p>${turnControls(pl, true)}` : `
         <div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>
-        ${turnControls(pl)}
+        ${turnControls(pl, false, c)}
         <div class="bpinfo"><code>${pl.dv >= 0 ? '+' : ''}${pl.dv}, ${seq.join(' ')}</code> · ${stName} (defence ${def}) · engine ${c.cost} of ${c.E}${c.spare >= 1 && u.agileThr ? ' · agile +1' : ''} · turns ${pl.turns.length} of ${c.lim}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
@@ -682,11 +682,11 @@ function whyNot(u, foes) {
 // turns are kept as a share of 45 degrees: +1 is 45 left, -0.5 is 22.5 right
 const turnDeg = t => Math.round(Math.abs(t) * 45);
 const turnLabel = t => (t > 0 ? 'L' : 'R') + (turnDeg(t) === 45 ? '' : turnDeg(t));
-function turnControls(pl, platform) {
+function turnControls(pl, platform, c) {
   const deg = bt.tdeg || 45;
   return `<div class="bturn"><label>Turn size <input type="number" min="1" max="45" step="1" value="${deg}" data-tdeg="1" aria-label="Size of the next turn in degrees">&deg;</label>
     <button class="btn sm" data-b="turn" data-d="1">${platform ? 'Turn' : 'Add'} left</button><button class="btn sm" data-b="turn" data-d="-1">${platform ? 'Turn' : 'Add'} right</button>${pl.turns.length ? '<button class="btn sm" data-b="clr">Clear</button>' : ''}</div>
-    ${pl.turns.length ? `<div class="btl" aria-label="Turns in order">${pl.turns.map((t, i) => `<span class="btc"><b>${i + 1}. ${t > 0 ? 'Left' : 'Right'}</b><input type="number" min="1" max="45" step="1" value="${turnDeg(t)}" data-tdi="${i}" aria-label="Turn ${i + 1} in degrees">&deg;<button type="button" data-b="trm" data-i="${i}" aria-label="Remove turn ${i + 1}">&times;</button></span>`).join('')}</div>` : ''}`;
+    ${pl.turns.length ? `<div class="btl" aria-label="Turns in order">${pl.turns.map((t, i) => `<span class="btc"><b>${i + 1}. ${t > 0 ? 'Left' : 'Right'}</b><input type="number" min="1" max="45" step="1" value="${turnDeg(t)}" data-tdi="${i}" aria-label="Turn ${i + 1} in degrees">&deg;${!platform && c && c.at ? ` after <input type="number" min="0" max="${Math.max(0, c.v)}" step="1" value="${+c.at[i].toFixed(1)}" data-tat="${i}" aria-label="Turn ${i + 1}: inches from the start of the move" style="width:3.6em">"` : ''}<button type="button" data-b="trm" data-i="${i}" aria-label="Remove turn ${i + 1}">&times;</button></span>`).join('')}</div>` : ''}`;
 }
 const MINE_OPTS = [['auto', 'Where the enemy will be (computer\'s choice)'], ['start', 'Where the move starts'], ['mid', 'Halfway along'], ['end', 'Where the move ends'], ['none', 'Don\'t lay one']];
 // show the player's arrival point on the table (the live unit itself moves; the simulator sets it again from the order)
@@ -1503,13 +1503,13 @@ view.addEventListener('click', e => {
   else if (a === 'skip' || a === 'now') { stopPlay(); bgo(btTotal() - 1); }
   else if (a === 'psel') { if (e.target.closest('input')) return; bt.psel = +t.dataset.id; bt.sel = bt.psel; battleUpdate(); }
   else if (a === 'arcall' || a === 'arcnone') { const m = bt.rep.meta[bt.sel]; if (m) for (const g of armOf(m, btFrame(bt.i).units.find(q => q.id === bt.sel))) a === 'arcall' ? bt.arcHide.delete(g.key) : bt.arcHide.add(g.key); bt.arcOn = true; renderUnitPanel(); drawBattle(); }
-  else if (a === 'trm') { const pl = bt.plots[bt.psel]; if (pl) { pl.turns.splice(+t.dataset.i, 1); renderDecision(); drawBattle(); } }
+  else if (a === 'trm') { const pl = bt.plots[bt.psel]; if (pl) { pl.turns.splice(+t.dataset.i, 1); if (pl.at) pl.at.splice(+t.dataset.i, 1); renderDecision(); drawBattle(); } }
   else if (a === 'dv' || a === 'turn' || a === 'untrn' || a === 'clr') {
     const pl = bt.plots[bt.psel]; if (!pl) return;
     if (a === 'dv') pl.dv += +t.dataset.d;
     else if (a === 'turn') { const q = +t.dataset.d * (bt.tdeg || 45) / 45; if (liveUnit(bt.psel).platform) pl.turns = [q]; else pl.turns.push(q); }
-    else if (a === 'untrn') pl.turns.pop();
-    else { pl.dv = 0; pl.turns = []; }
+    else if (a === 'untrn') { pl.turns.pop(); if (pl.at) pl.at.length = Math.min(pl.at.length, pl.turns.length); }
+    else { pl.dv = 0; pl.turns = []; pl.at = []; }
     renderDecision(); drawBattle();
   }
   else if (a === 'go-entry') { const x = {}, v = {}; for (const [id, o] of Object.entries(bt.ent)) { x[id] = o.x; v[id] = o.v; } liveAdvance({ x, v }); }
@@ -1588,6 +1588,7 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'barcon') { bt.arcOn = e.target.checked; drawBattle(); }
   else if (e.target.dataset.arc) { e.target.checked ? bt.arcHide.delete(e.target.dataset.arc) : bt.arcHide.add(e.target.dataset.arc); drawBattle(); }
   else if (e.target.dataset.tdeg) { bt.tdeg = Math.max(1, Math.min(45, Math.round(+e.target.value || 45))); e.target.value = bt.tdeg; }
+  else if (e.target.dataset.tat != null) { const pl = bt.plots[bt.psel], i = +e.target.dataset.tat, u = liveUnit(bt.psel); if (pl && u && pl.turns[i] != null) { const c = previewMove(u); pl.at = (c.at || []).slice(); pl.at[i] = Math.max(0, +e.target.value || 0); renderDecision(); drawBattle(); } }
   else if (e.target.dataset.tdi != null) { const pl = bt.plots[bt.psel], i = +e.target.dataset.tdi; if (pl && pl.turns[i] != null) { const d = Math.max(1, Math.min(45, Math.round(+e.target.value || 45))); pl.turns[i] = Math.sign(pl.turns[i]) * d / 45; renderDecision(); drawBattle(); } }
   else if (e.target.id === 'bstk') bt.strike = e.target.value ? +e.target.value : null;
   else if (e.target.id === 'bprc') bt.prec = e.target.value;
