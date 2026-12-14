@@ -4,7 +4,7 @@
 const TOKENS = /*TOKENS*/null;
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false, ew: false, ram: false, ftl: false, terrain: 'none' },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1, scen: 'pitched', mode: 'play', morale: null, precision: false, ew: false, ram: false, ftl: false, terrain: 'none' },
   arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, mine: {}, dark: {}, ram: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
@@ -58,11 +58,18 @@ function baseMM(d, r) {
 }
 
 /* ---------- running a battle ---------- */
+// Every battle gets fresh dice from the browser's secure random generator. The seed is never shown; it is kept only
+// inside the battle's save record so autosave, save files and undo can rebuild the game exactly.
+function freshSeed() {
+  const c = typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967296);
+  return (c >>> 0) || 1;
+}
 function runBattle() {
   const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b);
   if (!A || !Bf) { toast('Choose both fleets first.'); return; }
   const fa = A.units(), fb = Bf.units();
   if (!fa.length || !fb.length) { toast('A fleet has no designs in your library.'); return; }
+  bt.cfg.seed = freshSeed();
   BFCSIM.setSeed(bt.cfg.seed);
   const limit = Math.max(A.limit, Bf.limit);
   if (bt.cfg.mode === 'play') {
@@ -625,7 +632,6 @@ function renderBattle() {
         <div><label class="lab" for="bsc">${rt('scen:' + (bt.cfg.scen || 'pitched'), 'Scenario')}</label><br><select id="bsc">${SCEN_LIST.map(([k, l, on]) => `<option value="${k}"${(bt.cfg.scen || 'pitched') === k ? ' selected' : ''}${on ? '' : ' disabled'}>${l}${on ? '' : ' (coming)'}</option>`).join('')}</select>
           ${(BFCSIM.SCEN_INFO[bt.cfg.scen] || {}).roles ? `<br><select id="brole" aria-label="Your role" style="margin-top:6px"><option value="defend"${bt.cfg.role !== 'attack' ? ' selected' : ''}>You defend, the computer attacks</option><option value="attack"${bt.cfg.role === 'attack' ? ' selected' : ''}>You attack, the computer defends</option></select>` : ''}</div>
         <div><label class="lab" for="bterr">${rt('terrain', 'Terrain')}</label><br><select id="bterr">${[['none', 'None'], ['random', 'Four random pieces'], ['place', 'Each side places two']].map(([k, l]) => `<option value="${k}"${(bt.cfg.terrain || 'none') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div><label class="lab" for="bseed">Dice seed</label><br><input id="bseed" type="number" min="1" max="999999" value="${bt.cfg.seed}" style="width:9em"> <button type="button" class="btn sm" data-b="reseed">New</button></div>
         <div style="align-self:flex-end"><button class="btn pri" data-b="run">Start battle</button></div>
       </div>
       ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
@@ -674,7 +680,7 @@ function battleUpdate() {
   const res = R.result, done = last && !!res;
   const vp = done ? res.vp : f.vp;
   $('#bvp').innerHTML = `<div class="bvpr"><span style="--c:${R.col[0]}">${esc(R.names[0])}</span><b>${vp[0]}</b></div><div class="bvpr"><span style="--c:${R.col[1]}">${esc(R.names[1])}</span><b>${vp[1]}</b></div>
-    <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + (R.scen === 'pitched' || !R.scen ? ' · includes holding the field' : ' · includes scenario points') : 'Victory points so far'} · seed ${R.seed}</div>`;
+    <div class="muted" style="font-size:12px">${done ? (res.result === -1 ? 'Draw (within 10% of the game size)' : `${esc(R.names[res.result])} wins`) + (R.scen === 'pitched' || !R.scen ? ' · includes holding the field' : ' · includes scenario points') : 'Victory points so far'}</div>`;
   renderUnitPanel(); renderRoster(); renderTray(f); renderLog(); renderDecision(); renderTape(); drawBattle();
   const bp = $('#bplay'); if (bp) bp.textContent = bt.playing ? 'Pause' : 'Play';
 }
@@ -1126,9 +1132,8 @@ view.addEventListener('click', e => {
   const t = e.target.closest('[data-b]'); if (!t) return;
   const a = t.dataset.b;
   if (a === 'col') { const s = +t.dataset.side; bt.cfg.col[s] = t.dataset.c; if (bt.cfg.col[1 - s] === t.dataset.c) bt.cfg.col[1 - s] = BCOL.find(([, c]) => c !== t.dataset.c)[1]; renderBattle(); }
-  else if (a === 'reseed') { bt.cfg.seed = 1 + Math.floor(Math.random() * 99999); renderBattle(); }
   else if (a === 'run') { readBattleCfg(); const m = $('input[name="bmode"]:checked'); if (m) bt.cfg.mode = m.value; bt.setup = false; runBattle(); }
-  else if (a === 'again') { bt.cfg.seed = 1 + Math.floor(Math.random() * 99999); runBattle(); }
+  else if (a === 'again') runBattle();
   else if (a === 'setup') { stopPlay(); bt.setup = true; renderBattle(); }
   else if (a === 'undo') { if (canUndo()) undoLast(); }
   else if (a === 'measure') { bt.measure = !bt.measure; if (!bt.measure) bt.tape = null; t.classList.toggle('pri', bt.measure); t.setAttribute('aria-pressed', bt.measure); renderTape(); drawBattle(); }
@@ -1244,7 +1249,7 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bstk') bt.strike = e.target.value ? +e.target.value : null;
   else if (e.target.dataset.b === 'thr') { bt.plots[bt.psel].thr = e.target.checked; renderDecision(); drawBattle(); }
   else if (e.target.dataset.b === 'lnch') bt.launch[bt.psel] = e.target.checked;
-  else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) { readBattleCfg(); if (e.target.id !== 'bseed') { bt.cfg.morale = null; renderBattle(); } }
+  else if (['bfa', 'bfb'].includes(e.target.id)) { readBattleCfg(); bt.cfg.morale = null; renderBattle(); }
   else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
   else if (e.target.id === 'bprec') bt.cfg.precision = e.target.checked;
   else if (e.target.id === 'bew') bt.cfg.ew = e.target.checked;
@@ -1274,8 +1279,8 @@ function applyEntry() {
   drawBattle(); renderUnitPanel();
 }
 function readBattleCfg() {
-  const a = $('#bfa'), b = $('#bfb'), s = $('#bseed');
-  if (a) bt.cfg.a = a.value; if (b) bt.cfg.b = b.value; if (s) bt.cfg.seed = Math.max(1, Math.min(999999, parseInt(s.value, 10) || 1));
+  const a = $('#bfa'), b = $('#bfb');
+  if (a) bt.cfg.a = a.value; if (b) bt.cfg.b = b.value;
 }
 document.addEventListener('keydown', e => {
   if (route() !== 'battle' || !bt.rep || bt.setup || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.id !== 'bscrub') return;
