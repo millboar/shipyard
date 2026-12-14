@@ -86,10 +86,14 @@ const MAXR = t => t === 'siege' ? 60 : LAUNCHERS.includes(t) ? 48 : t === 'plasm
 
 // ---------- building units from Shipyard designs ----------
 let UID = 0;
+// mines (13 December 2026): mine layer groups lay markers on their ship's path; MINES=0 leaves them out as before
+const MINES = process.env.MINES !== '0';
+let MID = 0;
 function makeSection(h, sectionArc) {
   return {
     arc: sectionArc, S: h.S, abl: h.abl || 0, ablMax: h.abl || 0, A: h.A, Sh: h.Sh, prow: !!h.prow, pd: h.pd || 0,
     groups: h.groups.filter(g => g.type !== 'mine').map(g => ({ type: g.type, af: g.af, arcs: g.arcs, spinal: g.spinal, cd: 0, shots: 0 })),
+    layers: MINES ? h.groups.filter(g => g.type === 'mine').map(g => ({ af: g.af, marks: [] })) : [],
     sys: h.sys || {}, dmg: 0, wh: 0, crits: {}, dead: false, pdUsed: false,
     mPer: h.marines | 0, btorp: h.btorp | 0, boarders: 0, bSide: -1, bRow: -1,
   };
@@ -108,7 +112,7 @@ function makeUnit(design, n, side) {
   const sections = r.hulls.map(h => {
     const hd = r.sectioned ? design.sections[h.arc] : design.hull;
     const s = makeSection({ ...h, prow: !!hd.prow, sys: hd.sys || {} }, r.sectioned ? h.arc : null);
-    if (esc) { s.S *= k; s.abl *= k; s.ablMax *= k; s.pd *= k; s.btorp *= k; s.groups.forEach(g => { g.af *= k; }); }
+    if (esc) { s.S *= k; s.abl *= k; s.ablMax *= k; s.pd *= k; s.btorp *= k; s.groups.forEach(g => { g.af *= k; }); s.layers.forEach(l => { l.af *= k; }); }
     return s;
   });
   const hull = r.sectioned ? design.sections.aft : design.hull;
@@ -677,6 +681,8 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       }
       if (u.sys.asp) sc += 0.04 * friends.filter(f => dist(pose, pe(f)) <= 6).reduce((a, f) => a + f.pts, 0) / 10;
       if (u.sys.tender && hurt) sc -= Math.max(0, dist(pose, pe(hurt)) - 3) * 0.05 * vpb;
+      // enemy mines: ending within 2 inches of one sets it off (expected boxes at this ship's defence)
+      if (game.mines && game.mines.length) for (const m of game.mines) if (m.side !== u.side && dist(pose, m) <= 2.2) sc -= expBoxes(m.af * 3, Math.max(1, (u.sections[0].A || 0) + (u.sections[0].Sh || 0))) * vpb;
       if (boxed) sc -= 1e6;
       return { p, pose, st, thr, sc };
   };
@@ -729,7 +735,8 @@ function launchCraft(game, u) {
     if (c.role === 'swarm' && CRAFT_AI !== 'old' && !OFF.has('swarmhold') && !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= 2 * c.move)) continue;
     if (c.role === 'assault') {   // assault boats go only when they carry a team and an enemy ship is within reach
       if (!BOARD || !c.marine || !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= c.move + 6)) continue;
-    } else if (['layer', 'sweeper'].includes(c.role)) continue;   // not modelled
+    } else if (c.role === 'layer') { if (!MINES || !game.units.some(e => e.side !== u.side && alive(e) && dist(e, u) <= 2 * c.move + 2)) continue; }
+    else if (c.role === 'sweeper') { if (!MINES || !game.mines.some(m => m.side !== u.side && dist(m, u) <= 2 * c.move + 6)) continue; }
     const w = c.kind === 'gunship' ? 2 : 1; if (w > allowance) continue;
     allowance -= w;
     game.stats.launches = (game.stats.launches || 0) + 1; c.state = 'out'; c.x = u.x; c.y = u.y; c.outAt = game.turn; c.hits = c.hits || 1; c.hp = c.hits; c.home = u; c.side = u.side; c.spent = false; c.turnsOut = 0; RS(game, c, 'launch');
@@ -746,6 +753,12 @@ function craftMove(game, c) {
   } else if (c.spent || (c.role !== 'swarm' && !c.home) || (c.role === 'assault' && !c.marine)) {
     const carriers = friends.filter(f => f.maxBays > 0);
     goal = c.home && alive(c.home) ? c.home : carriers.sort((a, b) => dist(a, c) - dist(b, c))[0];
+  } else if (c.role === 'layer') {   // minelayers fly for the nearest enemy ship, to drop on it
+    goal = foes.map(e => ({ ...predict(e), e })).sort((a, b) => dist(a, c) - dist(b, c))[0];
+    if (goal) { const e = goal.e; goal = { x: goal.x, y: goal.y, state: 'pt' }; if (dist(e, c) <= 2) goal = null; }
+  } else if (c.role === 'sweeper') {   // minesweepers go for the enemy mine nearest a friendly ship
+    const m = game.mines.filter(q => q.side !== c.side).sort((a, b) => Math.min(...friends.map(f => dist(f, a))) - Math.min(...friends.map(f => dist(f, b))))[0];
+    goal = m ? { x: m.x, y: m.y, state: 'pt' } : friends.sort((a, b) => b.pts - a.pts)[0];
   } else if (['interceptor', 'decoy', 'repair', 'ew'].includes(c.role)) {
     // stay with the most valuable friendly ship; interceptors go for enemy craft that come close
     const eCraft = game.craft.filter(k => k.side !== c.side && k.state === 'out');
@@ -885,6 +898,7 @@ function ordnance(game) {
     if (sv.nuke) for (const o of game.units) if (o !== sv.t && alive(o) && dist(o, sv.t) <= 2) attack(o, null, Math.floor(af / 2) * 3, 'salvo', game);
   }
   game.salvos = [];
+  mineStep(game);
   // assault boats put their teams aboard; a marine gunship may board instead of attacking when that is worth more
   if (BOARD) for (const c of out().filter(k => !k.spent && k.marine && k.target && alive(k.target) && dist(k, k.target) <= 2)) {
     const t = c.target, sx = boardSection(t, c); if (!sx || !sx.rows) continue;
@@ -1363,6 +1377,69 @@ const DOC_PLAYED = new Set(['line', 'carrier', 'raider', 'missile', 'boarding', 
 const WEAPON_KINDS = new Set(['beam', 'kinetic', 'massdriver', 'lance', 'plasma', 'ion', 'thermal', 'scatter', 'disruptor', 'graviton', 'siege', 'torpedo', 'swarm']);
 // Line discipline: another covered friendly ship within 3 inches
 const lineMate = (u, game) => u.doc === 'line' && game.units.some(f => f !== u && f.side === u.side && alive(f) && f.doc === 'line' && dist(f, u) <= 3);
+// ---------- mines ----------
+// a mine layer group drops one marker on the path its ship just moved, with the group's current AF; an escort squadron
+// lays one a turn. Each group keeps at most 3 on the table (the oldest goes). A player picks the point ('start', 'mid',
+// 'end', a fraction 0 to 1 along the path, or 'none'); the computer lays where its enemies are expected to be.
+function layMines(u, game, path, choice) {
+  if (!MINES || !alive(u) || u.dark || choice === 'none') return;
+  if (!path || !path.length) path = [[u.x, u.y]];
+  const at = f => { // a point a fraction f of the way along the path
+    const seg = []; let L = 0; for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(d); L += d; }
+    let want = f * L; for (let i = 1; i < path.length; i++) { if (want <= seg[i - 1] || i === path.length - 1) { const k = seg[i - 1] ? Math.min(1, want / seg[i - 1]) : 0; return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * k, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * k]; } want -= seg[i - 1]; }
+    return path[path.length - 1];
+  };
+  let f;
+  if (choice === 'start') f = 0; else if (choice === 'mid') f = 0.5; else if (choice === 'end') f = 1; else if (typeof choice === 'number') f = Math.max(0, Math.min(1, choice));
+  else {   // the computer: the point nearest where enemy ships will be next
+    const foes = game.units.filter(e => e.side !== u.side && alive(e) && !e.platform);
+    let bv = -1; f = 1;
+    for (let k = 0; k <= 10; k++) { const [x, y] = at(k / 10); const v = foes.reduce((a, e) => { const p = predict(e), d = Math.hypot(p.x - x, p.y - y); return a + (d < 8 ? (8 - d) * e.pts : 0); }, 0); if (v > bv) { bv = v; f = k / 10; } }
+  }
+  let laid = 0;
+  for (const s of u.sections) {
+    if (s.dead) continue;
+    for (const l of s.layers) {
+      if (u.escort && laid) break;
+      const af = Math.floor(l.af * boxesLeft(u, s) / s.S); if (af <= 0) continue;
+      const [x, y] = at(f), m = { id: ++MID, side: u.side, x: snap(x), y: snap(y), af, by: u.id };
+      game.mines.push(m); l.marks.push(m.id); laid++;
+      if (l.marks.length > 3) { const old = l.marks.shift(); game.mines = game.mines.filter(q => q.id !== old); }
+      LOG(game, { t: 'mine', u: u.id, x: m.x, y: m.y, af });
+    }
+  }
+}
+// in the ordnance step: minesweepers and point defence or flak clear enemy mines, minelayer flights drop theirs, then
+// every mine attacks the nearest enemy ship within 2 inches (a player's mines on one ship pool) and is removed
+function mineStep(game) {
+  if (!MINES) return;
+  const out = game.craft.filter(c => c.state === 'out');
+  for (const c of out) if (c.role === 'layer' && !c.spent && game.units.some(e => e.side !== c.side && alive(e) && dist(e, c) <= 2)) {
+    const af = c.weight === 'light' ? 4 : 6; game.mines.push({ id: ++MID, side: c.side, x: snap(c.x), y: snap(c.y), af, by: null });
+    c.spent = true; LOG(game, { t: 'mine', craft: true, side: c.side, x: c.x, y: c.y, af });
+  }
+  if (!game.mines.length) return;
+  const hit = (m, boxes, by) => { if (boxes > 0) { m.af = Math.max(0, m.af - boxes); LOG(game, { t: 'sweep', by, af: boxes, left: m.af, side: m.side }); } };
+  for (const c of out) if (c.role === 'sweeper' && !c.spent) { const m = game.mines.filter(q => q.side !== c.side && q.af > 0 && dist(q, c) <= 2).sort((a, b) => b.af - a.af)[0]; if (m) hit(m, 6, 'sweeper'); }
+  for (const f of game.units) {
+    if (!alive(f)) continue;
+    const near = game.mines.filter(q => q.side !== f.side && q.af > 0 && dist(q, f) <= 6).sort((a, b) => dist(a, f) - dist(b, f));
+    if (!near.length) continue;
+    // flak always sweeps; point defence only against a mine that would go off on this ship (within 2 inches)
+    for (const s of f.sections) if (!s.dead) for (const g of s.groups) if (g.type === 'flak') { const m = near.find(q => q.af > 0); if (!m) break; const fp = Math.floor(g.af * boxesLeft(f, s) / s.S) * 3; if (fp >= 2) hit(m, 3 * chart(Math.floor(fp / 2), d6()), f.id); }
+    const close = near.find(q => q.af > 0 && dist(q, f) <= 2);
+    if (close) { const fp = pdFire(f, 1); if (fp >= 2) hit(close, 3 * chart(Math.floor(fp / 2), d6()), f.id); }
+  }
+  game.mines = game.mines.filter(m => m.af > 0);
+  const pools = new Map();
+  for (const m of game.mines) {
+    const t = game.units.filter(e => e.side !== m.side && alive(e) && dist(e, m) <= 2).sort((a, b) => dist(a, m) - dist(b, m))[0];
+    if (!t) continue;
+    const k = m.side + '>' + t.id; if (!pools.has(k)) pools.set(k, { t, side: m.side, af: 0, ids: [] });
+    const p = pools.get(k); p.af += m.af; p.ids.push(m.id);
+  }
+  for (const p of pools.values()) { game.mines = game.mines.filter(m => !p.ids.includes(m.id)); if (alive(p.t)) attack(p.t, null, p.af * 3, 'mine', game, { src: 'mine:' + p.side }); }
+}
 // morale: the nerve test target by crew quality, and whether a unit has lost half its structure
 const QUAL_PASS = { green: 4, regular: 3, veteran: 2 };
 function halfLost(u) {
@@ -1464,6 +1541,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   // optional rules from the fleets (Battle page): morale and withdrawal for the whole game, an admiral per side
   game.morale = !!opts.morale;
+  game.mines = [];
   game.precision = !!opts.precision;
   // fleet doctrines: each unit the fleet's doctrine covers carries it as u.doc (Duelling code and Stealth doctrine are
   // not played yet); game.docSide for the "your" drawbacks that reach the whole fleet
@@ -1511,7 +1589,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       for (const u of game.units) u.movedNow = false;
       const pick = (u, extra) => oldAI(u.side) || OFF.has('move') ? chooseMove(u, foesOf(u), game) : chooseMoveRange(u, foesOf(u), game, extra);
       const launchNow = u => { if (!u.dark && !(game.turn === 1 && !OLD_DEPLOY)) { const n = game.craft.length; launchCraft(game, u); if (game.craft.length > n) u.launched = true; } };
-      const finish = (u, m) => { applyMove(u, m); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
+      const finish = (u, m, mine) => { const path = m && m.pose && m.pose.path; applyMove(u, m); layMines(u, game, path, mine); u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1; };
       const activate = u => { game.xcache = new Map(); const m = u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
@@ -1529,7 +1607,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         u.dark = !!game.ew && !!dec.dark;   // running dark: no firing, launching or shields this turn
         if (dec.launch && !u.dark) launchNow(u);
         if (dec.strike != null) strikeOverride[s] = dec.strike;
-        finish(u, m);
+        finish(u, m, dec.mine);
         return u;
       };
       for (const u of game.units) if (alive(u) && u.platform && !human[u.side]) activate(u);   // computer platforms only turn: they count as moved
@@ -1707,4 +1785,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
