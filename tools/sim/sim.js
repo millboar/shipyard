@@ -1233,6 +1233,9 @@ function play(fleetA, fleetB, opts = {}) {
 // the same game, one step at a time: yields { phase, game, unit? } after deployment, movement, ordnance, each unit's
 // fire and the End phase, then returns the result as play() does
 function* playSteps(fleetA, fleetB, opts = {}) {
+  // unit ids count up across games in one run; a replayed game (the Battle page's undo and resume) starts them from 0
+  // so saved decisions name the same units
+  if (opts.resetIds) UID = 0;
   SIDE_AI = opts.ai && opts.ai.sides ? opts.ai.sides : null;
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit

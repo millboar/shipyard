@@ -431,6 +431,18 @@ button.sqc:hover i{color:var(--actink)}
 .btl2{font-weight:700;margin-right:4px;font-size:12px;letter-spacing:.02em}
 .btc2{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--c);background:transparent;color:#fff;cursor:pointer;border-left-width:4px}
 .btc2.on,.btc2:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.bresume{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
+.bundo{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+/* rule reminders */
+.brule{text-decoration:underline dotted;text-underline-offset:3px;cursor:help;text-decoration-color:color-mix(in srgb,currentColor 55%,transparent)}
+.brule:focus-visible{outline:2px solid var(--accent,#1F4FD8);outline-offset:2px}
+.brtip{position:absolute;z-index:60;background:#111827;color:#F3F4F6;font-size:13px;line-height:1.45;padding:9px 11px;box-shadow:0 6px 24px rgba(0,0,0,.25);pointer-events:none}
+.brtip[hidden]{display:none}
+.brtip b{display:block;margin-bottom:2px;color:#fff}
+.bwhy{margin-top:8px;font-size:13px}
+.bwhy summary{cursor:pointer;font-weight:600}
+.bwhy ul{margin:6px 0 0;padding-left:18px}
+.bwhy li{margin:2px 0}
 
 
 .sd-card{width:672px;box-sizing:border-box;border:2px solid #111111;background:#FFFFFF;color:#111111;font-family:'Proxima Nova','Figtree',system-ui,sans-serif;text-align:left;line-height:1.2}
@@ -2442,6 +2454,9 @@ function play(fleetA, fleetB, opts = {}) {
 // the same game, one step at a time: yields { phase, game, unit? } after deployment, movement, ordnance, each unit's
 // fire and the End phase, then returns the result as play() does
 function* playSteps(fleetA, fleetB, opts = {}) {
+  // unit ids count up across games in one run; a replayed game (the Battle page's undo and resume) starts them from 0
+  // so saved decisions name the same units
+  if (opts.resetIds) UID = 0;
   SIDE_AI = opts.ai && opts.ai.sides ? opts.ai.sides : null;
   const game = { ew: opts.ew !== undefined ? (typeof opts.ew === 'string' ? EW_VARIANTS[opts.ew] : opts.ew) : EW, turn: 0, turns: opts.turns || 8, units: [], craft: [], salvos: [], next: [], asp: [], ai: { ...DEFAULT_AI, ...(opts.ai || {}) }, stats: { attacks: 0, ionPlaced: 0, ionWasted: 0, stunnedShots: 0, stunLost: 0 }, limit: opts.limit || 1500,
     ionCap: opts.ionCap != null ? opts.ionCap : (process.env.ION_CAP ? +process.env.ION_CAP : 3) };   // rules 1.6: at most 3 ion markers on a unit
@@ -3966,10 +3981,8 @@ function runBattle() {
   BFCSIM.setSeed(bt.cfg.seed);
   const limit = Math.max(A.limit, Bf.limit);
   if (bt.cfg.mode === 'play') {
-    const gen = BFCSIM.playSteps(fa, fb, { log: true, limit, human: [true, false] });
-    bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: [A.name, Bf.name], limit, seed: bt.cfg.seed, col: bt.cfg.col.slice() };
-    bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0; stopPlay();
-    liveAdvance(undefined, true);
+    startLive({ v: 1, names: [A.name, Bf.name], col: bt.cfg.col.slice(), seed: bt.cfg.seed, limit, fa: clone(fa), fb: clone(fb), decs: [] });
+    bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0;
     renderBattle(); return;
   }
   const gen = BFCSIM.playSteps(fa, fb, { log: true, limit });
@@ -3982,6 +3995,58 @@ function runBattle() {
   bt.rep = { meta, frames, result: r.value, names: [A.name, Bf.name], limit, seed: bt.cfg.seed, col: bt.cfg.col.slice() };
   bt.i = 0; bt.sel = null; bt.zoom = 1; bt.panX = bt.panY = 0; stopPlay();
   renderBattle();
+}
+/* ---------- saving, resuming and undo ----------
+   A game against the computer is its fleets, its dice seed and the player's decisions in order: replaying the
+   decisions rebuilds every frame exactly, so the same record gives autosave, save files and undo. */
+const BSAVE = 'bfc-battle-v1';
+function startLive(sv) {
+  stopPlay();
+  BFCSIM.setSeed(sv.seed);
+  const gen = BFCSIM.playSteps(clone(sv.fa), clone(sv.fb), { log: true, limit: sv.limit, human: [true, false], resetIds: true });
+  bt.rep = { meta: null, frames: [], live: true, gen, game: null, need: null, li: 0, result: null, names: sv.names, limit: sv.limit, seed: sv.seed, col: sv.col.slice(), save: { ...sv, decs: [] } };
+  bt.replaying = true;
+  try {
+    liveAdvance(undefined, true);
+    for (const d of sv.decs || []) { if (!bt.rep.need || bt.rep.need.need !== d.need) break; liveAdvance(d.dec, true); }
+  } finally { bt.replaying = false; }
+  if (bt.rep.need) prepDecision();
+  bt.i = btTotal() - 1;
+  autosave();
+}
+function autosave() {
+  const R = bt.rep; if (!R || !R.live || !R.save) return;
+  try { localStorage.setItem(BSAVE, JSON.stringify({ ...R.save, saved: new Date().toISOString(), turn: R.game ? R.game.turn : 0, done: !!R.result, vp: R.result ? R.result.vp : (R.frames.length ? R.frames[R.frames.length - 1].vp : [0, 0]) })); } catch (e) { /* storage full or blocked: the game goes on unsaved */ }
+}
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(BSAVE) || 'null'); return s && s.v === 1 && Array.isArray(s.decs) ? s : null; } catch (e) { return null; } }
+// undo: take back your last move while the move phase it was made in is still going (no dice rolled since)
+function canUndo() {
+  const R = bt.rep; if (!R || !R.live || !R.save || R.result || !R.need) return false;
+  const d = R.save.decs[R.save.decs.length - 1];
+  return !!d && ['move', 'first'].includes(d.need) && R.need.need === 'move' && R.game.turn === d.turn;
+}
+function undoLast() {
+  const R = bt.rep, sv = { ...R.save, decs: R.save.decs.slice(0, -1) }, keep = { sel: bt.sel, zoom: bt.zoom, panX: bt.panX, panY: bt.panY, tdeg: bt.tdeg };
+  startLive(sv); Object.assign(bt, keep);
+  if (bt.rep.need && bt.rep.need.need === 'move' && bt.rep.need.ready.includes(R.save.decs[R.save.decs.length - 1].dec.unit)) { bt.psel = R.save.decs[R.save.decs.length - 1].dec.unit; bt.sel = bt.psel; }
+  battleUpdate(); toast('Move taken back');
+}
+function saveFile() {
+  const R = bt.rep; if (!R || !R.save) return;
+  const blob = new Blob([JSON.stringify({ ...R.save, saved: new Date().toISOString(), app: 'Battlefleet Commander Shipyard battle' })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `Battle ${R.names[0]} vs ${R.names[1]} turn ${R.game ? R.game.turn : 0}.json`.replace(/[^\w .-]+/g, ' ').replace(/ +/g, ' ');
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function openSaveFile(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    let sv = null; try { sv = JSON.parse(fr.result); } catch (e) { /* handled below */ }
+    if (!sv || sv.v !== 1 || !Array.isArray(sv.decs) || !sv.fa || !sv.fb) { toast('That file is not a saved battle.'); return; }
+    bt.setup = false; bt.zoom = 1; bt.panX = bt.panY = 0; bt.sel = null; startLive(sv); renderBattle();
+    if (bt.rep.save.decs.length < sv.decs.length) toast('The save was made with an older version: it resumes where the two stop agreeing.');
+  };
+  fr.readAsText(file);
 }
 function battleMeta(g) {
   const m = {};
@@ -4018,6 +4083,7 @@ const btFrame = i => { const R = bt.rep; return i < R.frames.length ? R.frames[i
 const btLive = () => bt.rep.live && bt.rep.need && bt.i === btTotal() - 1 && !bt.playing;
 function liveAdvance(dec, first) {
   const R = bt.rep, start = R.frames.length;
+  if (dec !== undefined && R.need && R.save) R.save.decs.push({ need: R.need.need, turn: R.game.turn, dec: clone(dec) });
   let r = R.gen.next(dec);
   while (!r.done) {
     const st = r.value, g = st.game; R.game = g;
@@ -4027,6 +4093,8 @@ function liveAdvance(dec, first) {
     r = R.gen.next();
   }
   if (r.done) { R.result = r.value; R.need = null; R.now = null; }
+  if (bt.replaying) return;   // rebuilding a saved game: no decisions to prepare or frames to show until the end
+  autosave();
   if (R.need) prepDecision();
   // show what happened since the last decision, then the new decision
   if (!first && R.frames.length > start) { bt.i = start; bt.playing = setTimeout(playStep, 250); battleUpdate(); }
@@ -4084,7 +4152,54 @@ function autoOrders() {
   opts.sort((a, b) => b.score - a.score);
   for (const o of opts) { if (bt.forders[o.key] !== undefined) continue; if (!used.has(o.e) && used.size >= fc) continue; bt.forders[o.key] = o.e; used.add(o.e); }
 }
+/* ---------- rule reminders: hover, focus or tap a dotted term ---------- */
+const RULE = {
+  engine: ['Engine rating', 'The engine points a ship can spend each turn, on speed changes (1 point an inch) and turns. Top speed is 4 inches per point.'],
+  state: ['Movement state', 'Set by how far the ship moves this turn. Stationary (0") defence -2, slow (1 to 4") -1, cruising (5 to 7") none, fast (8 to 11") +1, very fast (12" or more) +2.'],
+  turncost: ['Turn cost', 'Each turn is up to 45 degrees and costs the same, whatever its size: 1/2 point stationary or slow, 1 cruising or fast, 2 very fast.'],
+  handling: ['Handling limit', 'The most turns a ship can make in one move, whatever its engine points: escorts 4, cruisers 3, capitals 2, titans 1, each one more when stationary or slow.'],
+  legs: ['Where turns happen', 'The move is split into equal legs, one more than the number of turns, and the ship turns between legs.'],
+  agile: ['Agile thrusters', 'A ship with agile thrusters gains +1 defence for the turn if it ends its move with at least one whole engine point unspent.'],
+  thrusters: ['Combat thrusters', 'Once a game, 2 extra engine points in one move, for speed or turns. They cannot take the ship past its top speed or its handling limit.'],
+  entry: ['Entering the table', 'A unit enters as its first move: anywhere on its own edge, at a starting speed from 1 inch to its top speed, in place of a speed change.'],
+  launch: ['Launching small craft', 'When it activates, before it moves, a carrier may launch up to half its loaded bays, rounding up. A gunship uses two bays of that. Not on the turn it arrives.'],
+  initiative: ['Initiative', 'Each player rolls a d6 at the start of the turn; the winner chooses who moves first, and fires first in the ship fire step.'],
+  bridge: ['Command bridge', 'After the flagship\'s unit or a unit within 12" of it moves, another unit within 12" of the bridge may move straight away.'],
+  fc: ['Fire control', 'The number of different targets a ship can engage in one turn. An escort squadron engages up to one target per ship left.'],
+  column: ['Column', 'Firepower divided by the target\'s defence, rounded down, picks the column of the damage chart. Column 0 does nothing.'],
+  defence: ['Defence', 'Armour plus shields, adjusted by the target\'s movement state, agile thrusters and strain. Some weapons ignore shields or lower armour.'],
+  firepower: ['Firepower', 'A group\'s AF times its range multiplier: 3 at short range, 2 at medium, 1 at long.'],
+  overcharge: ['Reactor overcharge', 'One group fires at 1.5 times its AF. On a 1 the reactor surges and damages the ship.'],
+  pd: ['Point defence', 'An all-round group that intercepts salvos and craft and can fire at ships within 6 inches at multiplier 1.'],
+  spinal: ['Spinal mount', 'Fires only into a 45-degree cone dead ahead.'],
+  salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
+  ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
+  crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  weapbox: ['Weapons box', 'A box on the damage track; each takes two hits before it is crossed out. Each box crossed out cuts the unit\'s AF.'],
+};
+const rt = (key, text) => RULE[key] ? `<span class="brule" tabindex="0" data-rule="${key}">${text}</span>` : text;
+function ruleTip(el) {
+  let tip = $('#brtip');
+  if (!el) { if (tip) tip.hidden = true; return; }
+  const r = RULE[el.dataset.rule]; if (!r) return;
+  if (!tip) { tip = document.createElement('div'); tip.id = 'brtip'; tip.className = 'brtip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+  tip.innerHTML = `<b>${esc(r[0])}</b>${esc(r[1])}`; tip.hidden = false;
+  const b = el.getBoundingClientRect(), w = Math.min(300, window.innerWidth - 16);
+  tip.style.width = w + 'px';
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
+  const h = tip.offsetHeight, below = b.bottom + 8 + h < window.innerHeight;
+  tip.style.top = (window.scrollY + (below ? b.bottom + 8 : b.top - h - 8)) + 'px';
+}
+document.addEventListener('mouseover', e => { const t = e.target.closest && e.target.closest('.brule'); if (t) ruleTip(t); });
+document.addEventListener('mouseout', e => { const t = e.target.closest && e.target.closest('.brule'); if (t && !t.contains(e.relatedTarget)) ruleTip(null); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.brule'); ruleTip(t || null); });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.brule'); if (t) { e.preventDefault(); ruleTip(t); } else ruleTip(null); }, true);
+window.addEventListener('scroll', () => ruleTip(null), { passive: true });
 function renderDecision() {
+  renderDecision0();
+  const el = $('#bdec'); if (el && !el.hidden && btLive() && canUndo()) el.insertAdjacentHTML('afterbegin', `<div class="bundo"><button class="btn sm" data-b="undo" title="Take back your last move. The computer's moves since then are taken back too.">Undo my last move</button></div>`);
+}
+function renderDecision0() {
   const R = bt.rep, el = $('#bdec'); if (!el) return;
   if (!R.live) { el.hidden = true; return; }
   el.hidden = false;
@@ -4101,7 +4216,7 @@ function renderDecision() {
     return;
   }
   if (n.need === 'first') {
-    el.innerHTML = `<h2>Turn ${g.turn}: you have the initiative</h2><p class="muted bhelp">Choose who moves first. Moving second lets you see where the enemy's first unit goes before you commit; the player with more units left moves the last few with everything else already in place.</p>
+    el.innerHTML = `<h2>Turn ${g.turn}: you have the initiative</h2><p class="muted bhelp">You won the ${rt('initiative', 'initiative')} roll. Choose who moves first. Moving second lets you see where the enemy's first unit goes before you commit; the player with more units left moves the last few with everything else already in place.</p>
       <div class="row"><button class="btn pri" data-b="first-them">Computer moves first</button><button class="btn" data-b="first-me">I move first</button></div>`;
     return;
   }
@@ -4111,21 +4226,21 @@ function renderDecision() {
     if (u) {
       const pl = bt.plots[u.id], c = previewMove(u), ent = bt.ent[u.id], stName = { stat: 'stationary', slow: 'slow', cruise: c.v >= 8 ? 'fast' : 'cruising', fast: 'very fast' }[c.st];
       const def = { stat: '-2', slow: '-1', cruise: c.v >= 8 ? '+1' : '0', fast: '+2' }[c.st];
-      det = `<div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">engine ${u.E}, top speed ${4 * u.E}"</span></div>
+      det = `<div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('engine', `engine ${u.E}, top speed ${4 * u.E}"`)}</span></div>
         ${u.platform ? `<p class="muted bhelp">A platform may turn up to 45 degrees.</p>${turnControls(pl, true)}` : `
-        ${ent ? `<p class="muted bhelp">Entering the table: pick a point on your edge (tap the table) and a starting speed, then add any turns.</p>
+        ${ent ? `<p class="muted bhelp">${rt('entry', 'Entering the table')}: pick a point on your edge (tap the table) and a starting speed, then add any turns.</p>
           <div class="bord"><div class="borow on"><label>Entry <input type="number" min="0" max="72" step="1" value="${ent.x}" data-ent="x" data-id="${u.id}" aria-label="Entry point, inches from your left corner">"</label>
           <label>Starting speed <input type="number" min="1" max="${4 * u.E}" step="1" value="${ent.v}" data-ent="v" data-id="${u.id}" aria-label="Starting speed">" <small class="muted">(1 to ${4 * u.E})</small></label></div></div>`
         : `<div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>`}
         ${turnControls(pl)}
-        <div class="bpinfo">${c.v}" · ${stName} (defence ${def}) · ${ent ? '' : `engine ${c.cost} of ${c.E} · `}turns ${pl.turns.length} of ${c.lim}${c.spare >= 1 && u.agileThr ? ' · agile +1' : ''}</div>
-        ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire combat thrusters (+2 engine points, once a game)</span></label>` : ''}`}
-        ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>Launch small craft${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
+        <div class="bpinfo">${rt('legs', c.v + '"')} · ${rt('state', `${stName} (defence ${def})`)} · ${ent ? '' : `${rt('turncost', `engine ${c.cost} of ${c.E}`)} · `}${rt('handling', `turns ${pl.turns.length} of ${c.lim}`)}${c.spare >= 1 && u.agileThr ? ' · ' + rt('agile', 'agile +1') : ''}</div>
+        ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
+        ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
         ${c.errors.map(e => `<div class="bcrit">${esc(e)}</div>`).join('')}${c.off ? `<div class="bcrit">This move leaves the table: the unit withdraws.</div>` : ''}</div>`;
     }
     const mine = g.units.filter(x => x.side === n.side && !x.dead && !x.withdrawn);
     const strikers = g.craft.some(k => k.side === n.side && k.state === 'out' && k.strike) || mine.some(x => x.hangar.some(k => k.strike));
-    el.innerHTML = `<h2>${n.bonus ? 'Command bridge: move another unit now?' : `Turn ${g.turn}: your move`}</h2><p class="muted bhelp">${n.bonus ? 'Your bridge lets one more unit within 12" of it move straight away, before the computer moves again.' : `Pick one unit to move. Players take turns, one unit each. Moving first this turn: <b style="color:${R.col[g.moveFirst]}">${esc(R.names[g.moveFirst])}</b>.`}</p>
+    el.innerHTML = `<h2>${n.bonus ? 'Command bridge: move another unit now?' : `Turn ${g.turn}: your move`}</h2><p class="muted bhelp">${n.bonus ? `Your ${rt('bridge', 'command bridge')} lets one more unit within 12" of it move straight away, before the computer moves again.` : `Pick one unit to move. Players take turns, one unit each. Moving first this turn (${rt('initiative', 'initiative')}): <b style="color:${R.col[g.moveFirst]}">${esc(R.names[g.moveFirst])}</b>.`}</p>
       <div class="bulist">${n.ready.map(id => { const x = liveUnit(id), c = previewMove(x); return `<button type="button" class="bud${bt.psel === id ? ' on' : ''}${c.errors.length ? ' bad' : ''}" data-b="psel" data-id="${id}">${esc(unitLabel(R.meta[id]))}<small>${c.errors.length ? 'needs a change' : c.v + '"'}</small></button>`; }).join('')}</div>
       ${det}
       ${strikers ? `<label class="lab" for="bstk" style="margin-top:8px;display:block">Strike craft target</label><select id="bstk"><option value="">Let the flight leaders choose</option>${enemiesOf(n.side).map(e => `<option value="${e.id}"${bt.strike === e.id ? ' selected' : ''}>${esc(unitLabel(R.meta[e.id]))}</option>`).join('')}</select>` : ''}
@@ -4147,8 +4262,8 @@ function renderDecision() {
         <div class="bspd"><span>Speed</span><button class="btn sm" data-b="dv" data-d="-1" aria-label="Slower">&minus;</button><b>${u.v}" &rarr; ${c.v}"</b><button class="btn sm" data-b="dv" data-d="1" aria-label="Faster">+</button></div>
         ${turnControls(pl)}
         <div class="bpinfo"><code>${pl.dv >= 0 ? '+' : ''}${pl.dv}, ${seq.join(' ')}</code> · ${stName} (defence ${def}) · engine ${c.cost} of ${c.E}${c.spare >= 1 && u.agileThr ? ' · agile +1' : ''} · turns ${pl.turns.length} of ${c.lim}</div>
-        ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire combat thrusters (+2 engine points, once a game)</span></label>` : ''}`}
-        ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>Launch small craft${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
+        ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
+        ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
         ${[...c.errors, ...enterErr].map(e => `<div class="bcrit">${esc(e)}</div>`).join('')}${c.off ? `<div class="bcrit">This move leaves the table: the unit withdraws.</div>` : ''}</div>`;
     }
     const strikers = g.craft.some(k => k.side === n.side && k.state === 'out' && k.strike) || mine.some(x => x.hangar.some(k => k.strike));
@@ -4167,15 +4282,29 @@ function renderDecision() {
       if (['flak', 'mine'].includes(gp.type)) return;
       const key = si + ':' + gi, cur = bt.forders[key];
       const opts = foes.map(e => [e, BFCSIM.fireView(u, si, gi, e, R.game)]).filter(x => x[1].ok);
-      rows += `<div class="bgrp"><div><b>${esc(WNAME(gp.type))}</b> <span class="muted">${gp.af} AF${u.sections.length > 1 ? ', ' + esc(s.arc) + ' section' : ''}, ${gp.spinal && gp.spinal !== 'none' ? 'spinal' : esc((gp.arcs || []).join(', '))}</span></div>
-        ${opts.length ? `<select data-fo="${key}" aria-label="Target for ${esc(WNAME(gp.type))}"><option value="">Hold fire</option>${opts.map(([e, v]) => { const dis = cur !== e.id && !used.has(e.id) && used.size >= fc; return `<option value="${e.id}"${cur === e.id ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[e.id]))}: ${v.launcher ? `salvo ${v.fp} AF, strikes next turn` : `firepower ${v.fp} vs defence ${v.def}, column ${v.col}`} (${Math.round(v.r)}")</option>`; }).join('')}</select>` : `<div class="muted" style="font-size:13px">${esc(foes.length ? (BFCSIM.fireView(u, si, gi, foes.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0], R.game).why || 'No target') : 'No target')}</div>`}
-        ${u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>Overcharge (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
+      rows += `<div class="bgrp"><div><b>${esc(WNAME(gp.type))}</b> <span class="muted">${gp.af} AF${u.sections.length > 1 ? ', ' + esc(s.arc) + ' section' : ''}, ${gp.spinal && gp.spinal !== 'none' ? rt('spinal', 'spinal') : esc((gp.arcs || []).join(', '))}</span></div>
+        ${opts.length ? `<select data-fo="${key}" aria-label="Target for ${esc(WNAME(gp.type))}"><option value="">Hold fire</option>${opts.map(([e, v]) => { const dis = cur !== e.id && !used.has(e.id) && used.size >= fc; return `<option value="${e.id}"${cur === e.id ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[e.id]))}: ${v.launcher ? `salvo ${v.fp} AF, strikes next turn` : `firepower ${v.fp} vs defence ${v.def}, column ${v.col}`} (${Math.round(v.r)}")${dis ? ', fire control is full' : ''}</option>`; }).join('')}</select>` : `<div class="muted" style="font-size:13px">${esc(foes.length ? (BFCSIM.fireView(u, si, gi, foes.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0], R.game).why || 'No target') : 'No target')}</div>`}
+        ${u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>${rt('overcharge', 'Overcharge')} (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
     }));
-    el.innerHTML = `<h2>Turn ${R.game.turn}: your fire</h2><p class="muted bhelp">Pick a unit to fire next. Each group fires once, at one target; this unit can engage ${fc} target${fc > 1 ? 's' : ''}. Point defence fires on its own at ships within 6".</p>
+    el.innerHTML = `<h2>Turn ${R.game.turn}: your fire</h2><p class="muted bhelp">Pick a unit to fire next. Each group fires once, at one target; this unit can engage ${rt('fc', `${fc} target${fc > 1 ? 's' : ''}`)}. ${rt('firepower', 'Firepower')} divided by ${rt('defence', 'defence')} gives the ${rt('column', 'column')}. ${rt('pd', 'Point defence')} fires on its own at ships within 6".</p>
       <div class="bulist">${n.ready.map(id => `<button type="button" class="bud${bt.fsel === id ? ' on' : ''}" data-b="fsel" data-id="${id}">${esc(unitLabel(R.meta[id]))}</button>`).join('')}</div>
-      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">targets ${used.size} of ${fc}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}</div>
+      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('fc', `targets ${used.size} of ${fc}`)}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}${whyNot(u, foes)}</div>
       <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-fire">Fire</button><button class="btn" data-b="go-auto" title="Let the computer choose this unit's targets">Choose for me</button></div>`;
   }
+}
+// enemy units no group of this unit can fire at, and why (out of arc, out of range, no line of fire...)
+function whyNot(u, foes) {
+  const R = bt.rep, out = [];
+  for (const e of foes) {
+    const views = []; u.sections.forEach((s, si) => s.groups.forEach((gp, gi) => { if (!['flak', 'mine'].includes(gp.type)) views.push([gp, BFCSIM.fireView(u, si, gi, e, R.game)]); }));
+    if (!views.length || views.some(v => v[1].ok)) continue;
+    const by = new Map(); for (const [gp, v] of views) { const k = (v.why || 'cannot reach it').toLowerCase(), l = by.get(k) || []; const nm = WNAME(gp.type).toLowerCase(); if (!l.includes(nm)) l.push(nm); by.set(k, l); }
+    const why = [...by].map(([k, l]) => (by.size > 1 ? l.join(', ') + ' ' : '') + k).join('; ');
+    out.push([e, Math.hypot(e.x - u.x, e.y - u.y), why]);
+  }
+  if (!out.length) return '';
+  out.sort((a, b) => a[1] - b[1]);
+  return `<details class="bwhy"><summary>Can't be targeted (${out.length})</summary><ul>${out.map(([e, r, w]) => `<li><b>${esc(unitLabel(R.meta[e.id]))}</b> ${Math.round(r)}": ${esc(w)}</li>`).join('')}</ul></details>`;
 }
 // turns are kept as a share of 45 degrees: +1 is 45 left, -0.5 is 22.5 right
 const turnDeg = t => Math.round(Math.abs(t) * 45);
@@ -4196,9 +4325,11 @@ function renderBattle() {
   const opts = sel => { let o = '', grp = ''; for (const f of fl) { if (f.group !== grp) { o += (grp ? '</optgroup>' : '') + `<optgroup label="${esc(f.group)}">`; grp = f.group; } o += `<option value="${esc(f.key)}"${f.key === sel ? ' selected' : ''}>${esc(f.name)}</option>`; } return o + (grp ? '</optgroup>' : ''); };
   const sw = side => `<div class="bsw" role="radiogroup" aria-label="${side ? 'Opponent' : 'Your'} colour">${BCOL.map(([n, c]) => `<button type="button" class="bswc${bt.cfg.col[side] === c ? ' on' : ''}" style="--c:${c}" data-b="col" data-side="${side}" data-c="${c}" role="radio" aria-checked="${bt.cfg.col[side] === c}" title="${n}" aria-label="${n}"></button>`).join('')}</div>`;
   const R = bt.rep;
-  let o = `<div class="row" style="justify-content:space-between"><h1>Battle</h1>${R ? `<div class="row"><button class="btn" data-b="again">${R.live ? 'Restart, new dice' : 'Same fleets, new dice'}</button><button class="btn" data-b="setup">${R.live ? 'New battle' : 'Change fleets'}</button></div>` : ''}</div>`;
+  let o = `<div class="row" style="justify-content:space-between"><h1>Battle</h1>${R ? `<div class="row">${R.live ? '<button class="btn" data-b="savefile" title="Download this game to carry on later or on another device">Save to a file</button>' : ''}<button class="btn" data-b="again">${R.live ? 'Restart, new dice' : 'Same fleets, new dice'}</button><button class="btn" data-b="setup">${R.live ? 'New battle' : 'Change fleets'}</button></div>` : ''}</div>`;
   if (!R || bt.setup) {
     o += `<p class="muted" style="margin:6px 0 12px">Pick two fleets. Play yours against the computer turn by turn, or watch the computer play both, phase by phase.</p>
+    ${(() => { const sv = loadSave(); return `<section class="panel bresume">${sv ? `<div><b>${sv.done ? 'Last game' : 'Game in progress'}:</b> ${esc(sv.names[0])} against ${esc(sv.names[1])}, ${sv.done ? 'finished' : 'turn ' + Math.max(1, sv.turn)}, ${sv.vp ? sv.vp[0] + ' to ' + sv.vp[1] + ' VP, ' : ''}saved ${esc(new Date(sv.saved).toLocaleString())}.</div>
+      <div class="row"><button class="btn pri" data-b="resume">${sv.done ? 'Open it' : 'Resume'}</button><button class="btn" data-b="discard">Discard</button>` : '<div class="muted">Your game is saved in this browser after every order. You can also save it to a file and open it here on any device.</div><div class="row">'}<label class="btn">Open a save file<input type="file" id="bopen" accept=".json,application/json" hidden></label></div></section>`; })()}
     <section class="panel bsetup">
       <div class="bside"><h2 style="--c:${bt.cfg.col[0]}">Your fleet</h2><select id="bfa" aria-label="Your fleet">${opts(bt.cfg.a)}</select>${sw(0)}</div>
       <div class="bvs" aria-hidden="true">vs</div>
@@ -4278,8 +4409,8 @@ function renderUnitPanel() {
   const R = bt.rep, f = btFrame(bt.i), el = $('#bunit');
   if (bt.sel == null) { el.innerHTML = `<p class="muted" style="margin:0">Tap a ship on the table or in the lists below to see its state.</p>`; return; }
   const u = f.units.find(x => x.id === bt.sel), m = R.meta[bt.sel];
-  const boxes = s => { let h = ''; const crossedW = Math.min(s.S, Math.floor(s.wh / 2)); for (let b = 0; b < s.S; b++) h += `<i class="${b < s.dmg ? 'x' : ''}"></i>`; return `<div class="bbox" title="Structure">${h}</div><div class="muted" style="font-size:12px">${s.S - Math.min(s.S, s.dmg)} of ${s.S} structure left${s.ablMax ? ` · ablative ${s.abl}/${s.ablMax}` : ''} · ${crossedW} weapons box${crossedW === 1 ? '' : 'es'} crossed out</div>${s.crits.length ? `<div class="bcrit">Critical hits: ${s.crits.map(esc).join(', ')}</div>` : ''}${s.boarders ? `<div class="bcrit">${s.boarders} enemy team${s.boarders > 1 ? 's' : ''} aboard</div>` : ''}`; };
-  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${u.st}${u.crip ? ' · crippled' : ''}${u.stun ? ` · ${u.stun} ion marker${u.stun > 1 ? 's' : ''}` : ''}`;
+  const boxes = s => { let h = ''; const crossedW = Math.min(s.S, Math.floor(s.wh / 2)); for (let b = 0; b < s.S; b++) h += `<i class="${b < s.dmg ? 'x' : ''}"></i>`; return `<div class="bbox" title="Structure">${h}</div><div class="muted" style="font-size:12px">${s.S - Math.min(s.S, s.dmg)} of ${s.S} structure left${s.ablMax ? ` · ablative ${s.abl}/${s.ablMax}` : ''} · ${rt('weapbox', `${crossedW} weapons box${crossedW === 1 ? '' : 'es'} crossed out`)}</div>${s.crits.length ? `<div class="bcrit">Critical hits: ${s.crits.map(esc).join(', ')}</div>` : ''}${s.boarders ? `<div class="bcrit">${s.boarders} enemy team${s.boarders > 1 ? 's' : ''} aboard</div>` : ''}`; };
+  const state = u.dead ? (u.cap ? 'Captured' : 'Destroyed') : u.wd ? 'Left the table' : `${u.v}" a turn, ${rt('state', u.st)}${u.crip ? ' · ' + rt('crippled', 'crippled') : ''}${u.stun ? ' · ' + rt('ion', `${u.stun} ion marker${u.stun > 1 ? 's' : ''}`) : ''}`;
   el.innerHTML = `<div class="buh"><h2 style="--c:${R.col[m.side]}">${esc(unitLabel(m))}</h2><span class="muted">${esc(m.type)} · ${m.pts} pts</span></div>
     <div class="muted" style="margin:2px 0 8px">${state}${m.escort ? ` · ${u.ships} of ${m.n} ships` : ''}${u.craft ? ` · ${u.craft} flight${u.craft > 1 ? 's' : ''} aboard` : ''}</div>
     ${u.sec.map(s => `${u.sec.length > 1 ? `<div class="lab" style="margin-top:6px">${esc(s.arc)} section${s.dead ? ' (destroyed)' : ''}</div>` : ''}${boxes(s)}`).join('')}
@@ -4552,6 +4683,10 @@ view.addEventListener('click', e => {
   else if (a === 'run') { readBattleCfg(); const m = $('input[name="bmode"]:checked'); if (m) bt.cfg.mode = m.value; bt.setup = false; runBattle(); }
   else if (a === 'again') { bt.cfg.seed = 1 + Math.floor(Math.random() * 99999); runBattle(); }
   else if (a === 'setup') { stopPlay(); bt.setup = true; renderBattle(); }
+  else if (a === 'undo') { if (canUndo()) undoLast(); }
+  else if (a === 'savefile') saveFile();
+  else if (a === 'resume') { const sv = loadSave(); if (sv) { bt.setup = false; bt.zoom = 1; bt.panX = bt.panY = 0; bt.sel = null; startLive(sv); renderBattle(); } }
+  else if (a === 'discard') confirmBox('Discard the saved game?', 'It cannot be brought back unless you saved it to a file.', 'Discard', () => { localStorage.removeItem(BSAVE); renderBattle(); });
   else if (a === 'first') { stopPlay(); bgo(0); }
   else if (a === 'last') { stopPlay(); bgo(1e9); }
   else if (a === 'prev') { stopPlay(); bgo(bt.i - 1); }
@@ -4608,7 +4743,8 @@ view.addEventListener('click', e => {
 });
 view.addEventListener('change', e => {
   if (route() !== 'battle') return;
-  if (e.target.id === 'bfull') { bt.full = e.target.checked; renderLog(); }
+  if (e.target.id === 'bopen') { const f = e.target.files && e.target.files[0]; if (f) openSaveFile(f); e.target.value = ''; }
+  else if (e.target.id === 'bfull') { bt.full = e.target.checked; renderLog(); }
   else if (e.target.name === 'bmode') bt.cfg.mode = e.target.value;
   else if (e.target.dataset.ent) { const o = bt.ent[e.target.dataset.id], u = liveUnit(+e.target.dataset.id); if (e.target.dataset.ent === 'x') o.x = Math.max(0, Math.min(72, +e.target.value || 0)); else o.v = Math.max(bt.rep.need.need === 'move' ? 1 : 0, Math.min(4 * u.E, Math.round(+e.target.value || 0))); applyEntry(); }
   else if (e.target.dataset.fo) { bt.forders[e.target.dataset.fo] = e.target.value ? +e.target.value : null; renderDecision(); drawBattle(); }
