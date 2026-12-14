@@ -4,7 +4,7 @@
 const TOKENS = /*TOKENS*/null;
 const BCOL = [['Blue', '#2F6BFF'], ['Red', '#E5483B'], ['Green', '#2FB85A'], ['Gold', '#E0A82E'], ['Purple', '#9B5CE6'], ['Orange', '#F07A2A'], ['Teal', '#22B5B0'], ['Grey', '#9AA3AD']];
 const bt = {
-  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null },
+  cfg: { a: null, b: null, col: ['#2F6BFF', '#E5483B'], seed: 1 + Math.floor(Math.random() * 99999), scen: 'pitched', mode: 'play', morale: null, precision: false },
   arcOn: true, arcHide: new Set(), tdeg: 45,
   plots: {}, launch: {}, strike: null, ent: {}, fsel: null, forders: {}, fover: null, psel: null,
   rep: null, i: 0, sel: null, zoom: 1, panX: 0, panY: 0, playing: null, tween: null, full: false,
@@ -87,7 +87,7 @@ function runBattle() {
 const BSAVE = 'bfc-battle-v1';
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
 const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
-function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)] }; }
+function gameRules(A, Bf) { return { morale: bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), admiral: [!!(A && A.admiral), !!(Bf && Bf.admiral)], precision: !!bt.cfg.precision }; }
 function startLive(sv) {
   stopPlay();
   BFCSIM.setSeed(sv.seed);
@@ -243,7 +243,7 @@ function autoOrdersFor(u) {
 }
 function autoOrders() {
   bt.forders = autoOrdersFor(liveUnit(bt.fsel)); bt.fover = null;
-  bt.fsplit = {}; bt.fboard = { marines: null, torp: null }; bt.fdcOn = false; bt.gord = {};
+  bt.fsplit = {}; bt.fboard = { marines: null, torp: null }; bt.fdcOn = false; bt.gord = {}; bt.fgrav = {};
 }
 // fire-direction centre group the unit being fired can fire with (members other than itself), or null
 function fdcGroup(u) {
@@ -260,10 +260,10 @@ function fireUse(u, ord, split, board) {
   if (board && board.torp) used.add(board.torp.target);
   return { used, groups };
 }
-function ordersOf(ord, split) {
-  const out = [];
-  for (const [k, t] of Object.entries(ord || {})) { if (t == null || (split && split[k])) continue; const [sec, grp] = k.split(':').map(Number); out.push({ sec, grp, target: t }); }
-  for (const [k, list] of Object.entries(split || {})) { const [sec, grp] = k.split(':').map(Number); for (const p of list) if (p.t != null && p.af > 0) out.push({ sec, grp, target: p.t, af: p.af }); }
+function ordersOf(ord, split, grav) {
+  const out = [], gv = k => grav && grav[k] && grav[k] !== 'auto' ? { grav: grav[k] } : {};
+  for (const [k, t] of Object.entries(ord || {})) { if (t == null || (split && split[k])) continue; const [sec, grp] = k.split(':').map(Number); out.push({ sec, grp, target: t, ...gv(k) }); }
+  for (const [k, list] of Object.entries(split || {})) { const [sec, grp] = k.split(':').map(Number); for (const p of list) if (p.t != null && p.af > 0) out.push({ sec, grp, target: p.t, af: p.af, ...gv(k) }); }
   return out;
 }
 // the site header wraps to two rows on narrow screens: the pinned battle table sits just below it
@@ -301,6 +301,8 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  gravity: ['Graviton projector', 'If the attack does damage, the firing player pushes the target up to 2 inches in any direction or turns it up to 45 degrees. A ship pushed into another stops, and each takes an attack of half the other\'s starting structure at multiplier 3, armour only. Pushed off the table, it has left. Titans and platforms can only be turned.'],
+  precision: ['Precision strikes', 'When an attack made only by small craft scores a critical hit, the attacker may choose Command or Shields instead of rolling. The computer picks Shields while they are up, otherwise Command.'],
   nerve: ['Morale and withdrawal', 'In the End phase every unit that has lost at least half its structure rolls a d6: Green passes on 4+, Regular 3+, Veteran 2+. On a failure it withdraws: full speed for the nearest edge, firing only at ships that attacked it that turn, and it scores as withdrawn. A fleet that has lost half its starting points to destruction or withdrawal breaks, and the battle ends.'],
   admiral: ['Admiral', 'Once a game, the admiral may re-roll one roll for the fleet or seize the initiative after it is rolled. A Command critical on the flagship stops the admiral until repaired; if the flagship is destroyed or captured, the enemy scores the admiral\'s cost.'],
   split: ['Splitting fire', 'A group may divide its firepower between several targets in the same arc. Each target uses one fire control, and each portion is a separate attack.'],
@@ -462,7 +464,8 @@ function fireRows(u, ord, split, tag, fc, used, foes, opt) {
     } else {
       body = `<div class="bsel"><select data-fo="${tag}${key}" aria-label="Target for ${esc(WNAME(gp.type))}"><option value="">Hold fire</option>${opts.map(([e, v]) => opt(e, v, cur === e.id, cur !== e.id && !used.has(e.id) && used.size >= fc)).join('')}</select>${!tag && split && opts.length >= 2 && af >= 2 && fc >= 2 ? `<button type="button" class="btn sm" data-b="fsplit" data-k="${key}" title="Divide this group's AF between targets in the same arc">Split</button>` : ''}</div>`;
     }
-    rows += `<div class="bgrp">${head}${body}${!tag && u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>${rt('overcharge', 'Overcharge')} (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
+    const grav = !tag && gp.type === 'graviton' && opts.length ? `<label class="lab2">${rt('gravity', 'Gravity')} if it does damage<select data-fgrav="${key}">${[['auto', 'Best for me (push off the table if it can, or break its arcs on this ship)'], ['away', 'Push 2" away from this ship'], ['edge', 'Push 2" towards the nearest edge'], ['left', 'Turn it 45 degrees left'], ['right', 'Turn it 45 degrees right']].map(([v, l]) => `<option value="${v}"${(bt.fgrav[key] || 'auto') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '';
+    rows += `<div class="bgrp">${head}${body}${grav}${!tag && u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>${rt('overcharge', 'Overcharge')} (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
   }));
   return rows;
 }
@@ -516,8 +519,9 @@ function renderBattle() {
       </div>
       ${(() => { const A = bfleet(bt.cfg.a), Bf = bfleet(bt.cfg.b), mor = bt.cfg.morale != null ? bt.cfg.morale : moraleDefault(A, Bf), adm = [A, Bf].map((f, i) => f && f.admiral ? (i ? 'the opponent' : 'you') : null).filter(Boolean), doc = [A, Bf].filter(f => f && f.doctrine);
         return `<div class="bopt"><label class="chk"><input type="checkbox" id="bmor"${mor ? ' checked' : ''}><span>${rt('nerve', 'Morale and withdrawal')}: crew quality, nerve tests and fleet break${A && A.morale || Bf && Bf.morale ? '' : ' (every unit Regular)'}</span></label>
+        <label class="chk"><input type="checkbox" id="bprec"${bt.cfg.precision ? ' checked' : ''}><span>${rt('precision', 'Precision strikes')}: small craft criticals hit Shields or Command</span></label>
         <span class="muted">${adm.length ? `Admirals: ${adm.join(' and ')} (from the fleet). ` : ''}${doc.length ? 'Fleet doctrines are not played yet: they are ignored in this game.' : ''}</span></div>`; })()}
-      <p class="muted bnote">Not played by the computer yet: scenarios other than Pitched battle, terrain, mines and mine layers, graviton pushes, fleet doctrines and precision strikes. Electronic warfare is off.</p>
+      <p class="muted bnote">Not played yet: scenarios other than Pitched battle, terrain, mines and mine layers, fleet doctrines, ramming, tractor beams, FTL reserves and electronic warfare.</p>
     </section>`;
     view.innerHTML = o; return;
   }
@@ -727,6 +731,7 @@ function evText(e, R) {
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
   if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'grav') return e.rot ? `Gravity from ${nm(e.from)} turns ${nm(e.u)} ${Math.abs(e.rot)} degrees ${e.rot > 0 ? 'left' : 'right'}.` : `Gravity from ${nm(e.from)} pushes ${nm(e.u)} ${e.push}"${e.into != null ? ` into ${nm(e.into)}: both ships take a collision attack` : ''}.`;
   if (e.t === 'nerve') return `${nm(e.u)} takes a nerve test: ${e.roll} against ${e.pass}+, ${e.ok ? 'it holds' : '<b>it withdraws</b>'}.`;
   if (e.t === 'reroll') return `The admiral re-rolls ${nm(e.u)}'s nerve test: ${e.from} becomes ${e.to}.`;
   if (e.t === 'seize') return `<b>${esc(bt.rep.names[e.side])}'s admiral seizes the initiative.</b>`;
@@ -972,7 +977,7 @@ view.addEventListener('click', e => {
   else if (a === 'go-fire' || a === 'go-auto') {
     if (a === 'go-auto') { liveAdvance({ unit: bt.fsel, auto: true }); return; }
     const over = bt.fover ? { sec: +bt.fover.split(':')[0], grp: +bt.fover.split(':')[1] } : null;
-    const dec = { unit: bt.fsel, orders: ordersOf(bt.forders, bt.fsplit), over };
+    const dec = { unit: bt.fsel, orders: ordersOf(bt.forders, bt.fsplit, bt.fgrav), over };
     const b = bt.fboard || {}; if (b.marines || b.torp) dec.board = { ...(b.marines ? { marines: b.marines } : {}), ...(b.torp ? { torp: b.torp } : {}) };
     const fg = bt.fdcOn && fdcGroup(liveUnit(bt.fsel));
     if (fg) dec.fdc = fg.members.map(m => ({ unit: m.id, orders: ordersOf(bt.gord[m.id] || {}) }));
@@ -1024,6 +1029,8 @@ view.addEventListener('change', e => {
   else if (e.target.dataset.b === 'lnch') bt.launch[bt.psel] = e.target.checked;
   else if (['bfa', 'bfb', 'bseed'].includes(e.target.id)) { readBattleCfg(); if (e.target.id !== 'bseed') { bt.cfg.morale = null; renderBattle(); } }
   else if (e.target.id === 'bmor') bt.cfg.morale = e.target.checked;
+  else if (e.target.id === 'bprec') bt.cfg.precision = e.target.checked;
+  else if (e.target.dataset.fgrav) { bt.fgrav[e.target.dataset.fgrav] = e.target.value; }
 });
 view.addEventListener('input', e => { if (route() === 'battle' && e.target.id === 'bscrub') { stopPlay(); bgo(+e.target.value); } });
 function applyEntry() {

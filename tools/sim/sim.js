@@ -162,7 +162,7 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   const fromArc = attacker ? arcOf(u, attacker) : 'fore';
   if (s.prow && fromArc === 'fore') A += 2;
   if (fromArc === 'aft') A -= +(process.env.AFT || 1);   // AFT=2: experiment, aft hits ignore 2 armour
-  if (['massdriver', 'salvo', 'smart', 'bomber', 'nuke'].includes(kind)) Sh = 0;
+  if (['massdriver', 'salvo', 'smart', 'bomber', 'nuke', 'ram'].includes(kind)) Sh = 0;
   if (kind === 'kinetic' || kind === 'ion') Sh = Math.max(0, Sh - 1);
   if (kind === 'lance') A = Math.max(1, A - 1);
   let d = A + Sh;
@@ -181,8 +181,12 @@ function defence(u, s, kind, attacker, game, extra = {}) {
 }
 
 // ---------- damage ----------
-function crit(u, s, game) {
-  const k = ['command', 'targeting', 'surge', 'drives', 'shields', 'fire'][d6() - 1];
+function crit(u, s, game, precise) {
+  // precision strikes (optional rule): an attack made only by small craft picks Shields while they are up and not yet
+  // knocked out, otherwise Command if it isn't already, instead of rolling
+  let k = null;
+  if (precise) k = s.Sh > 0 && !s.crits.shields ? 'shields' : !s.crits.command ? 'command' : null;
+  if (!k) k = ['command', 'targeting', 'surge', 'drives', 'shields', 'fire'][d6() - 1];
   LOG(game, { t: 'crit', u: u.id, sec: s.arc, k });
   if (k === 'surge') return hullHit(u, s, d3(), game);
   if (s.crits[k]) return hullHit(u, s, 1, game);
@@ -311,12 +315,13 @@ function attack(u, attacker, fp, kind, game, opts = {}) {
     if (kind === 'lance' && b > a) [a, b] = [b, a];
     let hb = chart(c, a), wb = chart(c, b);
     if (kind === 'disruptor') { wb += hb; hb = 0; }
-    if (hb + wb > 0 && a === b) crit(u, s, game);
+    if (hb + wb > 0 && a === b) crit(u, s, game, game.precision && (kind === 'craft' || kind === 'bomber'));
     if (kind === 'thermal' && hb + wb > 0 && a >= 5) {   // a Fire critical hit: one already burning costs a box instead
       game.stats.thermalFires = (game.stats.thermalFires || 0) + 1;
       if (s.crits.fire && !OLD_DC) hullHit(u, s, 1, game); else s.crits.fire = 1;
     }
     if (ev) { ev.dice.push([a, b]); ev.hull += hb; ev.weap += wb; }
+    if (opts.out) opts.out.dmg = (opts.out.dmg || 0) + hb + wb;
     if (hb) hullHit(u, s, hb, game);
     s.wh += wb;
     hullTot += hb;
@@ -983,7 +988,7 @@ function fireOrders(u, game, orders, over, extra = {}) {
       if (over && over.sec === sec && over.grp === grp && u.sys.overcharge && !LAUNCHERS.includes(g.type)) { fp = Math.floor(fp * 1.5); u.overNow = true; }
       targets.add(t); any = true;
       if (!plan.has(t)) plan.set(t, []);
-      plan.get(t).push({ s, g, fp, r: pv.r, v: 0, saf });
+      plan.get(t).push({ s, g, fp, r: pv.r, v: 0, saf, grav: o.grav });
     }
     if (any) slots--;
   }
@@ -1065,11 +1070,11 @@ function resolveFire(u, game, plan, pool, foes) {
       // combinable types join the group's pool and fire together after every member has chosen its targets
       if (pool && !['siege', 'torpedo', 'swarm'].includes(g.type)) {
         if (!pool.has(t)) pool.set(t, {});
-        const pt = pool.get(t); pt[g.type] = pt[g.type] || { fp: 0, from: u }; pt[g.type].fp += it.fp;
+        const pt = pool.get(t); pt[g.type] = pt[g.type] || { fp: 0, from: u, grav: it.grav }; pt[g.type].fp += it.fp;
         continue;
       }
       const key = ['siege', 'torpedo'].includes(g.type) ? g.type + Math.random() : g.type;
-      byType[key] = byType[key] || { type: g.type, fp: 0 };
+      byType[key] = byType[key] || { type: g.type, fp: 0, grav: it.grav };
       byType[key].fp += it.fp;
     }
     for (const a of Object.values(byType)) {
@@ -1082,7 +1087,9 @@ function resolveFire(u, game, plan, pool, foes) {
       }
       const lrs = a.type === 'siege' && u.sys.lrs && dist(u, t) <= 36 ? 1 : 0;
       const recon = a.type === 'siege' && game.craft.some(c => c.side === u.side && c.state === 'out' && c.role === 'recon' && dist(c, t) <= 12) ? 1 : 0;
-      attack(t, u, a.fp, a.type, game, { colBonus: lrs + recon });
+      const out = {};
+      attack(t, u, a.fp, a.type, game, { colBonus: lrs + recon, out });
+      if (a.type === 'graviton' && out.dmg > 0) gravity(u, t, game, a.grav);
       if (a.type === 'siege') for (const o of game.units) if (o !== t && alive(o) && dist(o, t) <= 2) attack(o, u, Math.floor(a.fp / 2), 'siege', game);
     }
   }
@@ -1263,6 +1270,45 @@ function endPhase(game) {
 }
 
 // ---------- victory points ----------
+// graviton projectors: an attack that does damage pushes the target up to 2 inches or turns it up to 45 degrees,
+// chosen by the firing player. A player may order 'away' (push 2" straight away from the firer), 'edge' (2" towards
+// the nearest table edge), 'left'/'right' (turn 45), or 'auto', which the computer uses: push off the table if it can,
+// otherwise the turn or push that leaves the target's guns bearing least on the firer. Titans and platforms only turn.
+// A target pushed into another ship stops there and both suffer an attack: AF half the other's starting structure,
+// range multiplier 3, armour only. One pushed off the table has left it. GRAV=0 turns pushes off (the old simulator).
+const GRAV = process.env.GRAV !== '0';
+const baseR = u => u.titan ? 1.57 : u.escort ? 0.63 : u.group === 'Capital' ? 1.18 : 0.79;   // base radius in inches (32/40/60/80 mm)
+function bearOn(t, pose, f) { let b = 0; for (const s of t.sections) for (const g of s.groups) if (!['flak', 'mine'].includes(g.type) && !s.dead && bears({ ...t, ...pose }, s, g, f)) b += g.af; return b; }
+function gravity(f, t, game, choice) {
+  if (!GRAV || !alive(t)) return;
+  const fixed = t.titan || t.platform, away = Math.atan2(t.y - f.y, t.x - f.x);
+  const edges = [[t.x, Math.PI], [W - t.x, 0], [t.y, -Math.PI / 2], [H - t.y, Math.PI / 2]].sort((a, b) => a[0] - b[0]);
+  const opts = [];
+  if (!fixed) { opts.push({ k: 'away', dir: away }); opts.push({ k: 'edge', dir: edges[0][1] }); }
+  opts.push({ k: 'left', rot: 45 }, { k: 'right', rot: -45 });
+  let pick = opts.find(o => o.k === choice);
+  if (!pick) {   // auto
+    if (!fixed && edges[0][0] <= 2) pick = opts.find(o => o.k === 'edge');
+    else {
+      let best = null, bv = Infinity;
+      for (const o of opts) { const pose = o.rot ? { hd: norm(t.hd + o.rot) } : { x: t.x + 2 * Math.cos(o.dir), y: t.y + 2 * Math.sin(o.dir) }; const v = bearOn(t, pose, f) + (o.rot ? 0 : 0.5); if (v < bv) { bv = v; best = o; } }
+      pick = best;
+    }
+  }
+  if (pick.rot) { t.hd = norm(t.hd + pick.rot); LOG(game, { t: 'grav', u: t.id, from: f.id, rot: pick.rot }); return; }
+  // push in small steps, stopping at another ship's base
+  const x0 = t.x, y0 = t.y; let hit = null;
+  for (let d = 0.25; d <= 2 + 1e-9; d += 0.25) {
+    const nx = x0 + d * Math.cos(pick.dir), ny = y0 + d * Math.sin(pick.dir);
+    hit = game.units.find(o => o !== t && alive(o) && Math.hypot(o.x - nx, o.y - ny) < baseR(o) + baseR(t));
+    if (hit) break;
+    t.x = nx; t.y = ny;
+  }
+  t.x = snap(t.x); t.y = snap(t.y);
+  LOG(game, { t: 'grav', u: t.id, from: f.id, push: +(Math.hypot(t.x - x0, t.y - y0)).toFixed(1), into: hit ? hit.id : null });
+  if (offTable(t)) { t.withdrawn = true; LOG(game, { t: 'offtable', u: t.id }); return; }
+  if (hit) { attack(t, hit, Math.floor(S(hit) / 2) * 3, 'ram', game); attack(hit, t, Math.floor(S(t) / 2) * 3, 'ram', game); }
+}
 // morale: the nerve test target by crew quality, and whether a unit has lost half its structure
 const QUAL_PASS = { green: 4, regular: 3, veteran: 2 };
 function halfLost(u) {
@@ -1364,6 +1410,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   // optional rules from the fleets (Battle page): morale and withdrawal for the whole game, an admiral per side
   game.morale = !!opts.morale;
+  game.precision = !!opts.precision;
   game.startPts = [0, 1].map(x => game.units.filter(u => u.side === x).reduce((a, u) => a + u.pts, 0));
   game.adm = [0, 1].map(x => { const a = opts.admiral && opts.admiral[x]; if (!a) return null; const f = game.units.find(u => u.side === x && u.flag) || null; return { flag: f, used: false, cost: B.admiralCost(game.limit) }; });
   game.asp = game.units.filter(u => u.sys.asp);
@@ -1514,7 +1561,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
           const members = fdcMembers(centre, game), pool = new Map(), fired = [u];
           fireOrders(u, game, dec.orders, dec.over, { pool, board: dec.board });
           for (const m of dec.fdc) { const mu = members.find(x => x.id === m.unit && x !== u); if (mu && !mu.fired) { fireOrders(mu, game, m.orders, m.over, { pool, board: m.board }); fired.push(mu); } }
-          for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (alive(t)) attack(t, a.from, a.fp, type, game); }
+          for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (!alive(t)) continue; const out = {}; attack(t, a.from, a.fp, type, game, { out }); if (type === 'graviton' && out.dmg > 0) gravity(a.from, t, game, a.grav); }
           game.stats.fdcGroups = (game.stats.fdcGroups || 0) + 1;
           owe[1 - s] += fired.length - 1;
           yield { phase: 'fire', game, unit: u, group: fired };
@@ -1535,7 +1582,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         const grp = game.units.filter(f => f.side === s && alive(f) && !f.fired && dist(f, fdc) <= 6);
         const pool = new Map();
         for (const m of [fdc, ...grp.filter(f => f !== fdc)]) fireUnit(m, game, pool);
-        for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (alive(t)) attack(t, a.from, a.fp, type, game); }
+        for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (!alive(t)) continue; const out = {}; attack(t, a.from, a.fp, type, game, { out }); if (type === 'graviton' && out.dmg > 0) gravity(a.from, t, game, a.grav); }
         game.stats.fdcGroups = (game.stats.fdcGroups || 0) + 1;
         owe[1 - s] += grp.length - 1;
         yield { phase: 'fire', game, unit: fdc, group: grp };
@@ -1594,4 +1641,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, gravity, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
