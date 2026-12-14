@@ -180,13 +180,13 @@ const packFile = (kind, name, designs, fleets = []) => ({ format: 'battlefleet-c
 /* ---------------------------------------------------------------- routing */
 function nav(r) { if (location.hash !== '#' + r) location.hash = r; else render(); }
 window.addEventListener('hashchange', render);
-function route() { const h = location.hash.slice(1); return ['shipyard', 'library', 'fleets', 'browse', 'print'].includes(h) ? h : 'shipyard'; }
+function route() { const h = location.hash.slice(1); return ['shipyard', 'library', 'fleets', 'browse', 'battle', 'print'].includes(h) ? h : 'shipyard'; }
 function render() {
   const r = route();
   for (const a of $$('.tabs a')) a.toggleAttribute('aria-current', false), a.getAttribute('href') === '#' + (r === 'print' ? ui.back : r) && a.setAttribute('aria-current', 'page');
-  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', print: 'Print' }[r] + ' · Battlefleet Commander: The Reclamation Age';
+  document.title = { shipyard: 'Shipyard', library: 'Library', fleets: 'Fleets', browse: 'Browse', battle: 'Battle', print: 'Print' }[r] + ' · Battlefleet Commander: The Reclamation Age';
   if (r === 'library' && linkState.checked && Date.now() - linkState.checked > 600000) checkLinkedUpdates();
-  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else renderPrint();
+  if (r === 'shipyard') renderYard(); else if (r === 'library') renderLib(); else if (r === 'fleets') renderFleets(); else if (r === 'browse') { if (cloud.sb) loadBrowse(); else renderBrowse(); } else if (r === 'battle') renderBattle(); else renderPrint();
   renderAcct();
 }
 
@@ -812,6 +812,8 @@ view.addEventListener('click', e => {
 });
 
 /*CLOUD*/
+
+/*BATTLE*/
 
 /* ---------------------------------------------------------------- start */
 load();

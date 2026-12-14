@@ -229,3 +229,11 @@ These change the game in the simulator only; they are not rules.
 
 Results are evidence for playtesting, not answers on their own. A suggested value far from the current
 one is a reason to look, especially when all four sample fleets agree.
+
+## Step by step (battle viewer)
+
+`playSteps(fleetA, fleetB, opts)` is the same game as `play()` as a generator: it yields `{ phase, game, unit }`
+after deployment, movement, ordnance, each unit's fire and the End phase, then returns the result. With
+`opts.log = true` the game also keeps `game.log`, an event list (attacks with their dice, critical hits, launches,
+salvos, boardings, captures, losses). `play()` drains `playSteps()`, so batch results are unchanged with the
+same seed. The Shipyard's Battle page inlines this file (build.py wraps it as `BFCSIM`) and plays it in the browser.
