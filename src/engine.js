@@ -66,7 +66,7 @@ const BFC = (() => {
     fdc:        { name: 'Fire-direction centre',   pct: 0.05, ppm: 0.5, big: true, module: 'Core', note: 'Friendly ships within 6" combine fire with it as one squadron' },
     tender:     { name: 'Repair tender',           pct: 0.10, ppm: 0.3, big: true, module: 'Core', note: 'End phase: restore 1 structure to another friendly ship within 3"' },
     lrs:        { name: 'Long-range sensors',      pct: 0.05, ppm: 1, module: 'Core', note: 'Siege cannons +1 column within 36"; scan 84", ignore stealth fields' },
-    hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.25', note: 'Shields do not drop under strain' },
+    hardened:   { name: 'Hardened shields',        pct: 0, calc: 'hardened', needs: 'shields', module: 'Core', hint: 'Shields cost 5% per level instead of 4%; defence value +0.35', note: 'Shields do not drop under strain' },
     decoy:      { name: 'Decoy launchers',         pct: 0.03, calc: 'decoy', needs: 'pd', module: 'Core', hint: '3% mass, +10 points per 4 point defence AF', note: 'Once a turn, intercept a smart salvo or bomber pool at half point defence' },
     overcharge: { name: 'Reactor overcharge',      pct: 0, calc: 'overcharge', needs: 'weapons', module: 'Core', hint: '0.1 mass per AF of the largest group; adds a sixth of that group\'s offence', note: 'Once a turn, one group fires at 1.5 x AF; on a d6 roll of 1, Power surge' },
     thrusters:  { name: 'Combat thrusters',        pct: 0.03, ppm: 0.2, needs: 'engine', module: 'Core', note: 'Once per game, 2 extra engine points for one move', oneShot: true },
@@ -201,7 +201,10 @@ const BFC = (() => {
   const classFactor = (c, platform) => platform || !c ? 1 : c.name === 'Destroyer' ? 1.05
     : c.name === 'Dreadnought' || c.name === 'Superdreadnought' ? 1.20 : c.group === 'Capital' ? 1.15 : 1;
   const hullFactor = (c, M, platform, gunShare = 1) => 1 + (classFactor(c, platform) - 1) * Math.max(0, Math.min(1, gunShare));
-  const speedFactor = E => 0.9 + 0.05 * E;
+  // speed factor by engine rating: each step up is worth less than the one before (measured under alternating
+  // movement, 13 December 2026); platforms (engine 0) stay at 0.90
+  const SPEED_F = [0.90, 0.94, 0.99, 1.05, 1.09, 1.12, 1.15];
+  const speedFactor = E => E <= 6 ? SPEED_F[Math.max(0, E | 0)] : 1.15 + 0.03 * (E - 6);
   const maxStructure = M => Math.floor(2 + M / 4);
   const marineBoxes = S => { let n = 0; for (let i = 1; i <= S; i++) if ((S - i) % 4 === 2) n++; return n; };
   const crewTeams = S => Math.ceil(S / 4);
@@ -294,7 +297,7 @@ const BFC = (() => {
     if (spinals > 2) errors.push('At most 2 weapon groups may be spinal.');
     const pd = Math.max(0, h.pd | 0);
     if (pd > 2 * S) errors.push(`Point defence is limited to twice the structure (${2 * S} AF).`);
-    if (pd) { add('pd', `Point defence ${pd} AF`, up(pd * 0.25 * tm)); O += pd * 0.5; }
+    if (pd) { add('pd', `Point defence ${pd} AF`, up(pd * 0.25 * tm)); O += pd * 0.3; }
     const fcx = h.fcx | 0;
     if (fcx) add('fc', `Extra fire control +${fcx}`, fcx * 1);
     if (fcx > 2) errors.push('Fire control can be raised by at most 2 above the class base.');
@@ -343,7 +346,7 @@ const BFC = (() => {
       if (h.prow) errors.push('A defence platform cannot have an armoured prow.');
       if (sys.thrusters) errors.push('A defence platform cannot have combat thrusters.');
     }
-    const dPer = A + shV + (hard && Sh ? 0.25 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.6 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
+    const dPer = A + shV + (hard && Sh ? 0.35 : 0) + (ctx.group === 'Escort' && !ctx.platform ? 1 : 0) + (h.agile ? 0.7 : 0) + (h.prow ? 0.8 : 0) - (ctx.titan || ctx.platform ? 1 : 0);
     const Seff = S + (ctx.group === 'Escort' && !ctx.platform ? 1.5 : 0.75) * abl;
     return { items, used, O, craftO, gunShare: O > 0 ? (O - craftO) / O : 1, S, abl, Seff, dPer, D: Seff * dPer, extras, mult, groups, pd, bays, errors, warnings, A, Sh, fcx, marines, btorp, top };
   }

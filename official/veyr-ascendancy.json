@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "veyr-ascendancy",
- "pack_version": 15,
- "changelog": "Rules 1.7 system points by hull mass (13 December 2026): systems cost points per mass of the hull that carries them instead of flat points (long-range sensors, command bridge and area shield projector 1 a mass, interdiction field and tractor beam 0.8, enhanced sensors 0.75, fire-direction centre 0.5, launch catapults 0.33, repair tender 0.3, combat thrusters 0.2, stealth field projector 3). Escorts with systems are cheaper, big hulls with several systems dearer.",
+ "pack_version": 16,
+ "changelog": "Rules 1.7 rebalance for alternating movement (13 December 2026): speed factor by engine rating (0.90, 0.94, 0.99, 1.05, 1.09, 1.12, 1.15 for engines 0 to 6), point defence 0.3 offence per AF (was 0.5), hardened shields +0.35 defence (was 0.25), armoured prow +0.8 defence (was 0.6). New sample fleet chosen under the new rules.",
  "order": 10,
  "name": "Veyr Ascendancy",
  "rules_version": "1.7",
@@ -19,7 +19,17 @@
    "morale": false,
    "units": [
     {
-     "design": "official-varrakhai",
+     "design": "official-vrennis",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-vrennis",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-vrennath",
      "n": 1,
      "q": "regular"
     },
@@ -29,23 +39,13 @@
      "q": "regular"
     },
     {
-     "design": "official-vethaar",
-     "n": 1,
+     "design": "official-tavrek",
+     "n": 5,
      "q": "regular"
     },
     {
-     "design": "official-ommeth",
-     "n": 1,
-     "q": "regular"
-    },
-    {
-     "design": "official-zhaal",
-     "n": 2,
-     "q": "regular"
-    },
-    {
-     "design": "official-vrakkath",
-     "n": 2,
+     "design": "official-ruusk",
+     "n": 4,
      "q": "regular"
     }
    ]

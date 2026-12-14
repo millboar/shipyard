@@ -382,3 +382,19 @@ Riley's change: a unit that breaks through scores half its points, a quarter if 
 | Full points (old) | 1320 | 547 | 38 / 3 / 1 |
 | Half points | 828 | 597 | 24 / 7 / 11 |
 | Half points, old pull to the edge | 819 | 547 | 27 / 5 / 10 |
+
+## Rebalance for alternating movement (13 December 2026)
+
+Per-feature tests on every faction's five lists (VP lost per point saved, 2 games a seat; about 1.7 is fair value):
+firepower 1.8 to 2.5, structure 1.0 to 2.0, armour 1.3 to 2.1, shields 1.1 to 3.3, engine 0.4 to 1.2 for a step down from
+engine 4 or 5 (Meridian, engine 3.5: 2.5 for a step down, 0.65 for a step up; Kestrel 0.05 for a step up), armoured prow 2.6 to
+3.4, point defence 0.4 to 0.5, hardened shields about 3. Main weapons were near fair (thermal 1.8, ion 1.6, beam 1.6, mass
+driver 2.3, plasma 2.1). Applied, about halfway to the measured values: speed factor by engine rating 0.90, 0.94, 0.99, 1.05,
+1.09, 1.12, 1.15 (engines 0 to 6; was 0.9 + 0.05 x engine), point defence 0.3 offence per AF (0.5), hardened shields +0.35
+defence (0.25), armoured prow +0.8 (0.6). These move faction margins little (official designs 1% to 4% cheaper).
+
+Faction strength depends mostly on which ships a list draws: 20 random fleets per faction against the other factions' lists
+put Veyr +118 and the Peacekeepers -182, the rest within about 90 of each other (each ±50), while the template lists ranked
+Thalassan and Vantage near the top. New sample fleets were chosen by scoring 20 to 60 candidates per faction against the
+lists, then a 3-per-faction finalist matrix (40 games a pairing) and the most even set, confirmed on fresh dice at 40 games a
+pairing: Thalassan +81, Solarian +78, Meridian +5, Vantage -23, Kestrel -30, Veyr -47, Peacekeepers -63.

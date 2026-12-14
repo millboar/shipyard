@@ -4,8 +4,8 @@
  "kind": "pack",
  "official": true,
  "id": "solarian-remnant",
- "pack_version": 14,
- "changelog": "Rules 1.7 system points by hull mass (13 December 2026): systems cost points per mass of the hull that carries them instead of flat points (long-range sensors, command bridge and area shield projector 1 a mass, interdiction field and tractor beam 0.8, enhanced sensors 0.75, fire-direction centre 0.5, launch catapults 0.33, repair tender 0.3, combat thrusters 0.2, stealth field projector 3). Escorts with systems are cheaper, big hulls with several systems dearer. New sample fleet (the old one rose to 1509), chosen against the other six sample fleets: Almoner, Count, Duke, Cavalcade, Armiger x3, Page x4, Page x6 (1492).",
+ "pack_version": 15,
+ "changelog": "Rules 1.7 rebalance for alternating movement (13 December 2026): speed factor by engine rating (0.90, 0.94, 0.99, 1.05, 1.09, 1.12, 1.15 for engines 0 to 6), point defence 0.3 offence per AF (was 0.5), hardened shields +0.35 defence (was 0.25), armoured prow +0.8 defence (was 0.6). New sample fleet chosen under the new rules.",
  "order": 13,
  "name": "Solarian Remnant",
  "rules_version": "1.7",
@@ -19,7 +19,17 @@
    "morale": false,
    "units": [
     {
-     "design": "official-almoner",
+     "design": "official-provost",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-chivalry",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-constable",
      "n": 1,
      "q": "regular"
     },
@@ -29,13 +39,13 @@
      "q": "regular"
     },
     {
-     "design": "official-duke",
-     "n": 1,
+     "design": "official-baron",
+     "n": 3,
      "q": "regular"
     },
     {
-     "design": "official-cavalcade",
-     "n": 1,
+     "design": "official-squire",
+     "n": 2,
      "q": "regular"
     },
     {
@@ -44,13 +54,8 @@
      "q": "regular"
     },
     {
-     "design": "official-page",
-     "n": 4,
-     "q": "regular"
-    },
-    {
-     "design": "official-page",
-     "n": 6,
+     "design": "official-knight",
+     "n": 3,
      "q": "regular"
     }
    ]
