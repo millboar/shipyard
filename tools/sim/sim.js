@@ -1211,9 +1211,12 @@ function decideDark(game, u, m) {
   return false;
 }
 // the scans a player's unit can make now: how many, and each blip in range with the roll it needs
+const OLD_SCANS = process.env.OLD_SCANS === '1';   // escort squadrons scanning once per ship, as before 13 December 2026
 function scanOptions(u, game) {
   const range = u.sys.lrs ? 84 : 72;
-  return { n: u.dark ? 0 : (u.escort ? shipsLeft(u) : 1), cand: game.units.filter(t => t.side !== u.side && alive(t) && t.hidden && dist(t, u) <= range).map(t => ({ t: t.id, need: scanNumber(t, u, game), r: Math.round(dist(t, u)) })) };
+  // one scan a unit: an escort squadron scans once, from its lead ship (Riley, 13 December 2026), and a scan reveals
+  // a whole squadron or none of it
+  return { n: u.dark ? 0 : 1, cand: game.units.filter(t => t.side !== u.side && alive(t) && t.hidden && dist(t, u) <= range).map(t => ({ t: t.id, need: scanNumber(t, u, game), r: Math.round(dist(t, u)) })) };
 }
 function scanPhase(game, picks) {   // picks: a player's scans by side, { unitId: [targetId, ...] }
   const ew = game.ew;
@@ -1236,7 +1239,7 @@ function scanPhase(game, picks) {   // picks: a player's scans by side, { unitId
       continue;
     }
     for (const u of game.units.filter(x => x.side === side && alive(x))) {
-      const scans = u.escort ? shipsLeft(u) : 1, range = u.sys.lrs ? 84 : 72;
+      const scans = OLD_SCANS ? (u.escort ? shipsLeft(u) : 1) : 1, range = u.sys.lrs ? 84 : 72;
       for (let k = 0; k < scans; k++) {
         const cand = game.units.filter(t => t.side !== side && alive(t) && t.hidden && dist(t, u) <= range)
           .map(t => { const n = scanNumber(t, u, game); return { t, p: n <= 1 ? 1 : n > 6 ? 0 : (7 - n) / 6 }; })

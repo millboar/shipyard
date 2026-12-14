@@ -313,7 +313,7 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
-  ew: ['Electronic warfare', 'Units start as blips. At the start of the Fire phase each unit may scan one enemy blip within 72" (escort squadrons once per ship): a d6 of the scan number or more identifies it. Only identified ships can be fired at. A blip that fires or launches is revealed at the end of the Fire phase. Recon flights reveal every blip within 12".'],
+  ew: ['Electronic warfare', 'Units start as blips. At the start of the Fire phase each unit may scan one enemy blip within 72" (an escort squadron scans once, from its lead ship): a d6 of the scan number or more identifies it. Only identified ships can be fired at. A blip that fires or launches is revealed at the end of the Fire phase. Recon flights reveal every blip within 12".'],
   dark: ['Running dark', 'A unit that runs dark when it activates can\'t fire, launch or use shields that turn, and scans against it need 2 more (4 with stealth). A stealth ship that ran dark and is more than 24" from every enemy becomes a blip again in the End phase.'],
   gravity: ['Graviton projector', 'If the attack does damage, the firing player pushes the target up to 2 inches in any direction or turns it up to 45 degrees. A ship pushed into another stops, and each takes an attack of half the other\'s starting structure at multiplier 3, armour only. Pushed off the table, it has left. Titans and platforms can only be turned.'],
   precision: ['Precision strikes', 'When an attack made only by small craft scores a critical hit, the attacker may choose Command or Shields instead of rolling. The computer picks Shields while they are up, otherwise Command.'],
@@ -369,10 +369,10 @@ function renderDecision0() {
     for (const u of mine) {
       const o = BFCSIM.scanOptions(u, g); if (!o.n || !o.cand.length) continue;
       const cur = bt.scans[u.id] || [];
-      rows += `<div class="bgrp"><div><b>${esc(unitLabel(R.meta[u.id]))}</b> <span class="muted">${o.n} scan${o.n > 1 ? 's' : ''}${u.sys.sensors ? ', enhanced sensors' : ''}${u.sys.lrs ? ', long-range sensors' : ''}</span></div>
+      rows += `<div class="bgrp"><div><b>${esc(unitLabel(R.meta[u.id]))}</b> <span class="muted">${R.meta[u.id].escort ? 'one scan, from the lead ship' : '1 scan'}${u.sys.sensors ? ', enhanced sensors' : ''}${u.sys.lrs ? ', long-range sensors' : ''}</span></div>
         ${Array.from({ length: o.n }, (_, k) => `<select data-scan="${u.id}|${k}" aria-label="Scan ${k + 1}"><option value="">No scan</option>${o.cand.slice().sort((a, b) => a.need - b.need).map(c => `<option value="${c.t}"${cur[k] === c.t ? ' selected' : ''}${c.need > 6 ? ' disabled' : ''}>Blip ${blipLetter(c.t)} at ${c.r}": ${c.need <= 1 ? 'certain' : c.need > 6 ? 'out of reach' : `needs ${c.need}+`}</option>`).join('')}</select>`).join('')}</div>`;
     }
-    el.innerHTML = `<h2>Turn ${g.turn}: scans</h2><p class="muted bhelp">Each unit may ${rt('ew', 'scan')} one enemy blip (an escort squadron one per ship). Roll a d6: the scan number starts at 2, +1 for each full 12" beyond the first 12", +2 if the blip runs dark or has stealth (+4 for both). An identified ship can be fired at.</p>
+    el.innerHTML = `<h2>Turn ${g.turn}: scans</h2><p class="muted bhelp">Each unit may ${rt('ew', 'scan')} one enemy blip; an escort squadron scans once, from its lead ship, and a scan reveals a whole squadron. Roll a d6: the scan number starts at 2, +1 for each full 12" beyond the first 12", +2 if the blip runs dark or has stealth (+4 for both). An identified ship can be fired at.</p>
       <div class="bplot">${rows || '<p class="muted">None of your units can reach a blip.</p>'}</div>
       <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-scan">Scan</button></div>`;
     return;
