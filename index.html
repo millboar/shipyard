@@ -2011,7 +2011,7 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       }
       if (game.scen === 'breakthrough' && !u.platform) {
         const ey = defEdgeY(game), left = Math.abs(ey - pose.y);
-        if (u.side === game.attacker) sc -= left * 0.015 * u.pts;   // attackers press on for the defender's edge
+        if (u.side === game.attacker) sc -= left * (process.env.BREAK_W ? +process.env.BREAK_W : 0.015 * BREAK_K) * u.pts;   // attackers press on for the defender's edge
         else sc -= Math.max(0, left - 12) * 0.006 * u.pts;          // defenders hold the line within 12 inches of it
       }
       if (game.scen === 'assault' && !u.platform) {
@@ -2080,7 +2080,7 @@ function applyMove(u, m) {
   if (offTable(u) && !u.withdrawn) {
     const G = u._game;
     if (G && G.scen === 'convoy' && u.freighter && end.path && end.path.some(q => (shortX(1 - G.attacker) === 0 ? q[0] > W : q[0] < 0))) { u.withdrawn = true; u.escaped = true; const v = Math.round(G.limit * 0.1); G.objVP[u.side] += v; LOG(G, { t: 'escape', u: u.id, vp: v }); }
-    else if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = crippled(u) ? Math.ceil(u.pts / 2) : u.pts; G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
+    else if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = breakVP(u); G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
     else { u.withdrawn = true; LOG(G, { t: 'offtable', u: u.id }); }
   }
 }
@@ -2760,13 +2760,18 @@ const lineMate = (u, game) => u.doc === 'line' && game.units.some(f => f !== u &
 // declared when a ship activates, naming an enemy ship its move passes within 1 inch of. The target evades on a d6 of 4+
 // (3+ if its engine rating is higher; platforms never evade). Otherwise each ship suffers one attack with AF equal to the
 // other ship's starting structure x the rammer's speed / 4, multiplier 3, armour only, and neither may fire this turn.
+// Before the target rolls, the rammer takes a morale test (Green 4+, Regular 3+, Veteran 2+): on a failure its crew lose
+// their nerve, the ram is called off, and the ship finishes its move and fires as normal (OLD_RAM=1 skips the test).
+const OLD_RAM = process.env.OLD_RAM === '1';
+const ramNerve = u => OLD_RAM ? 1 : (7 - (QUAL_PASS[u.q] || 3)) / 6;
 const pathNear = (path, t, r) => { for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.y - ay) * dy) / L)) : 0; if (Math.hypot(ax + dx * k - t.x, ay + dy * k - t.y) <= r) return true; } return path.length === 1 && Math.hypot(path[0][0] - t.x, path[0][1] - t.y) <= r; };
 function ramTargets(u, path, game) { if (!game.ram || u.platform || !path) return []; return game.units.filter(t => t.side !== u.side && alive(t) && pathNear(path, t, 1 + baseR(t))).map(t => t.id); }
 const ramS = u => u.escort ? u.shipS : S(u);   // a squadron rams with one ship (its lead), and is hit as one ship
 function doRam(u, t, game) {
   if (!alive(u) || !alive(t)) return;
+  if (!OLD_RAM) { const nr = d6(), nn = QUAL_PASS[u.q] || 3; if (nr < nn) { LOG(game, { t: 'ram', u: u.id, tgt: t.id, nerve: nr, nneed: nn, balk: true }); return; } u.ramNerve = nr; }
   const evadeOn = t.platform ? 7 : t.E > u.E ? 3 : 4, roll = d6(), evaded = roll >= evadeOn;
-  LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded });
+  LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded, ...(OLD_RAM ? {} : { nerve: u.ramNerve, nneed: QUAL_PASS[u.q] || 3 }) });
   if (evaded) return;
   const v = u.v;
   attack(t, u, Math.floor(ramS(u) * v / 4) * 3, 'ram', game);
@@ -2777,7 +2782,7 @@ function doRam(u, t, game) {
 function aiRam(u, path, game) {
   let best = null, bv = 0;
   for (const id of ramTargets(u, path, game)) {
-    const t = game.units.find(x => x.id === id), pHit = t.platform ? 1 : t.E > u.E ? 1 / 3 : 1 / 2;
+    const t = game.units.find(x => x.id === id), pHit = ramNerve(u) * (t.platform ? 1 : t.E > u.E ? 1 / 3 : 1 / 2);
     const dealt = Math.min(expBoxes(Math.floor(ramS(u) * u.v / 4) * 3, Math.max(1, t.sections[0].A || 0)), remaining(t)) * valuePerBox(t);
     const taken = Math.min(expBoxes(Math.floor(ramS(t) * u.v / 4) * 3, Math.max(1, u.sections[0].A || 0)), remaining(u)) * valuePerBox(u);
     // a ram that lands stops both ships firing this turn: the rammer loses its own fire and denies the target's
@@ -3003,6 +3008,9 @@ function snapEntry(game, side, u, p) {
   return best;
 }
 // a breakthrough attacker leaving by the defender's edge has broken through
+// a unit that breaks through scores half its points, a quarter if crippled, rounded up (BREAK_FULL=1: full, half if crippled)
+const BREAK_FULL = process.env.BREAK_FULL === '1', BREAK_K = BREAK_FULL ? 1 : 0.5;
+const breakVP = u => Math.ceil(u.pts * BREAK_K / (crippled(u) ? 2 : 1));
 const defEdgeY = game => game.attacker === 0 ? H : 0;   // the defender's long edge (the attacker crosses the table towards it)
 function exitThrough(game, u, path) {
   if (game.scen !== 'breakthrough' || u.side !== game.attacker) return false;
@@ -4777,7 +4785,7 @@ const SCEN_RULE = {
   assault: ['Planetary assault', 'A planet 6" across sits 12" from the defender\'s edge; the defender\'s platforms start within 12" of it. In the End phase each attacker\'s cruiser or capital within 6" of the planet\'s edge that moved 4" or less and fired no weapons bombards it, scoring half its points (once per ship). From turn 3 the defender scores 5% a turn with more points of uncrippled units than the attacker within 12" of the planet\'s edge.'],
   anchor: ['Caught at anchor', 'The fleets use the short edges. The defender starts on the table within 24" of its edge at speed 0, beside a free starbase (a Bulwark gun platform) 6" from its edge. Cold drives: on turn 1 the defender\'s units spend only half their engine points, and the attacker has the initiative. The attacker scores 10% of the game size if the starbase is destroyed; the defender 10% if it is still there at the end.'],
   convoy: ['Convoy raid', 'The defender and six free freighters enter from the defender\'s short edge; the freighters run for the far short edge at full speed (they move themselves). The attacker enters from either long edge at least 48" from the defender\'s short edge. 10 turns. The attacker scores 10% of the game size for each freighter destroyed, 5% for each crippled at the end; the defender 10% for each that escapes.'],
-  breakthrough: ['Breakthrough', 'The attacker must break through the defender\'s edge. An attacker\'s unit that leaves by the defender\'s edge scores its full points for the attacker (half if crippled) and does not count as withdrawn. From turn 3, at the end of each turn, the defender scores 5% of the game size if it has more points of uncrippled units than the attacker within 12" of its edge.'],
+  breakthrough: ['Breakthrough', 'The attacker must break through the defender\'s edge. An attacker\'s unit that leaves by the defender\'s edge scores half its points for the attacker (a quarter if crippled), rounded up, and does not count as withdrawn. From turn 3, at the end of each turn, the defender scores 5% of the game size if it has more points of uncrippled units than the attacker within 12" of its edge.'],
 };
 // optional rules for this game: morale (the setup switch, on by default when either fleet uses it) and each fleet's admiral
 const moraleDefault = (A, Bf) => !!((A && A.morale) || (Bf && Bf.morale));
@@ -5023,7 +5031,7 @@ const RULE = {
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
   terrain: ['Terrain', 'Gas cloud: +1 defence per 3" of cloud the line of fire crosses. Dust cloud: +1 defence per inch crossed; a d6 for each 3" moved inside, a 1 costs a structure box. Asteroid field: blocks a line of fire passing right through, +2 defence for a target inside; moving as dust. Planet: blocks lines of fire; a ship that touches it is destroyed. Wrecks: +1 defence per wreck base crossed; a d6 per wreck moved through, a 1 costs a box.'],
   ftl: ['FTL arrivals and escapes', 'Before deployment, hold up to half your units in reserve. From turn 2 each rolls to arrive (4+ on turn 2, 3+ on turn 3, 2+ later) anywhere at least 24" from every enemy ship, facing any way, at any speed up to its maximum; its shields count as 0 until the End phase. A unit that starts the turn at half its top speed or more may jump out instead of firing: it is removed in the End phase and counts as withdrawn. No ship may arrive or jump out within 36" of an interdiction field.'],
-  ram: ['Ramming', 'Declare a ram when the ship activates, naming an enemy ship its move passes within 1 inch of. The target evades on a d6 of 4+, or 3+ if its engine rating is higher. Otherwise each ship takes one attack: AF = the other ship\'s starting structure x the rammer\'s speed / 4, multiplier 3, armour only. Neither ship may fire that turn.'],
+  ram: ['Ramming', 'Declare a ram when the ship activates, naming an enemy ship its move passes within 1 inch of. The rammer first takes a morale test (Green 4+, Regular 3+, Veteran 2+): if it fails, the crew lose their nerve, the ram is called off, and the ship finishes its move and fires as normal. Then the target evades on a d6 of 4+, or 3+ if its engine rating is higher. Otherwise each ship takes one attack: AF = the other ship\'s starting structure x the rammer\'s speed / 4, multiplier 3, armour only. Neither ship may fire that turn.'],
   tractor: ['Tractor beam', 'Instead of firing one weapon group, lock on to an enemy ship of lower mass (or a small craft) within 6 inches. On a 4+ the ship must move at speed 0 next turn and counts as stationary.'],
   mines: ['Mines', 'A mine layer group drops one marker on the path its ship moved, with its current AF (an escort squadron one a turn); each group keeps up to 3. In the ordnance step point defence and flak may sweep enemy mines within 6" and minesweepers within 2"; then each mine attacks the nearest enemy ship within 2" at multiplier 3 and is removed.'],
   ew: ['Electronic warfare', 'Units start as blips. At the start of the Fire phase each unit may scan one enemy blip within 72" (an escort squadron scans once, from its lead ship): a d6 of the scan number or more identifies it. Only identified ships can be fired at. A blip that fires or launches is revealed at the end of the Fire phase. Recon flights reveal every blip within 12".'],
@@ -5156,7 +5164,7 @@ function renderDecision0() {
         <div class="bpinfo">${rt('legs', c.v + '"')} · ${rt('state', `${stName} (defence ${def})`)} · ${ent ? '' : `${rt('turncost', `engine ${c.cost} of ${c.E}`)} · `}${rt('handling', `turns ${pl.turns.length} of ${c.lim}`)}${c.spare >= 1 && u.agileThr ? ' · ' + rt('agile', 'agile +1') : ''}</div>
         ${u.sys.thrusters && !u.thrUsed ? `<label class="chk sm"><input type="checkbox" data-b="thr"${pl.thr ? ' checked' : ''}><span>Fire ${rt('thrusters', 'combat thrusters')} (+2 engine points, once a game)</span></label>` : ''}`}
         ${u.sections.some(sc => !sc.dead && (sc.layers || []).length) ? `<label class="lab2">${rt('mines', 'Lay a mine')} on this move<select data-mine="${u.id}">${MINE_OPTS.map(([k, l]) => `<option value="${k}"${(bt.mine[u.id] || 'auto') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-        ${g.ram && !u.platform ? (() => { const rts = BFCSIM.ramTargets(u, c.pose.path, g).filter(id => enemiesOf(n.side).some(e => e.id === id)); return rts.length ? `<label class="lab2">${rt('ram', 'Ram')} an enemy this move passes within 1" of<select data-ram="${u.id}"><option value="">No ram</option>${rts.map(id => `<option value="${id}"${bt.ram[u.id] === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>` : ''; })() : ''}
+        ${g.ram && !u.platform ? (() => { const rts = BFCSIM.ramTargets(u, c.pose.path, g).filter(id => enemiesOf(n.side).some(e => e.id === id)); return rts.length ? `<label class="lab2">${rt('ram', 'Ram')} an enemy this move passes within 1" of (morale test ${BFCSIM.QUAL_PASS[u.q] || 3}+ first)<select data-ram="${u.id}"><option value="">No ram</option>${rts.map(id => `<option value="${id}"${bt.ram[u.id] === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>` : ''; })() : ''}
         ${g.ew ? `<label class="chk sm"><input type="checkbox" data-dark="${u.id}"${bt.dark && bt.dark[u.id] ? ' checked' : ''}><span>${rt('dark', 'Run dark')} this turn: harder to scan, but no firing, launching or shields${u.sys.stealth ? ' (stealth)' : ''}</span></label>` : ''}
         ${bt.launch[u.id] !== undefined ? `<label class="chk sm"><input type="checkbox" data-b="lnch"${bt.launch[u.id] ? ' checked' : ''}${g.turn === 1 ? ' disabled' : ''}><span>${rt('launch', 'Launch small craft')}${g.turn === 1 ? ' (not on the turn it arrives)' : ` (${u.hangar.filter(k => k.state === 'aboard' && k.ready).length} ready)`}</span></label>` : ''}
         ${c.errors.map(e => `<div class="bcrit">${esc(e)}</div>`).join('')}${c.off ? `<div class="bcrit">This move leaves the table: the unit withdraws.</div>` : ''}</div>`;
@@ -5595,7 +5603,8 @@ function evText(e, R) {
   if (e.t === 'arrive' && e.reinf) return e.ok ? `${nm(e.u)} arrives this turn${e.need > 1 ? ` (rolled ${e.roll}, needed ${e.need}+)` : ''}.` : `${nm(e.u)} is delayed (rolled ${e.roll}, needed ${e.need}+).`;
   if (e.t === 'arrive') return e.ok ? `<b>${nm(e.u)} arrives from FTL</b> (rolled ${e.roll}, needed ${e.need}+).` : `${nm(e.u)} stays in reserve (rolled ${e.roll}, needed ${e.need}+).`;
   if (e.t === 'jump') return `${nm(e.u)} spools its drive to jump out.`;
-  if (e.t === 'ram') return `${nm(e.u)} rams ${nm(e.tgt)}: ${e.evaded ? `evaded (${e.roll}, needed ${e.need}+)` : `<b>it hits</b> (evade roll ${e.roll}, needed ${e.need}+); neither ship fires this turn`}.`;
+  if (e.t === 'ram' && e.balk) return `${nm(e.u)} tries to ram ${nm(e.tgt)}, but <b>the crew lose their nerve</b> (morale test ${e.nerve}, needed ${e.nneed}+). The ram is called off.`;
+  if (e.t === 'ram') return `${nm(e.u)} rams ${nm(e.tgt)}${e.nerve != null ? ` (morale test ${e.nerve}, needed ${e.nneed}+)` : ''}: ${e.evaded ? `evaded (${e.roll}, needed ${e.need}+)` : `<b>it hits</b> (evade roll ${e.roll}, needed ${e.need}+); neither ship fires this turn`}.`;
   if (e.t === 'tractor') return `${nm(e.u)}'s tractor beam ${e.ok ? `<b>holds ${nm(e.tgt)}</b>: speed 0 next turn` : `misses ${nm(e.tgt)}`} (rolled ${e.roll}).`;
   if (e.t === 'mine') return e.craft ? `A minelayer flight drops a ${e.af} AF mine.` : `${nm(e.u)} lays a ${e.af} AF mine.`;
   if (e.t === 'sweep') return `${e.by === 'sweeper' ? 'A minesweeper' : nm(e.by)} clears ${e.af} AF from a mine${e.left ? ` (${e.left} left)` : ', removing it'}.`;

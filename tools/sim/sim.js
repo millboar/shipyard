@@ -749,7 +749,7 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
       }
       if (game.scen === 'breakthrough' && !u.platform) {
         const ey = defEdgeY(game), left = Math.abs(ey - pose.y);
-        if (u.side === game.attacker) sc -= left * 0.015 * u.pts;   // attackers press on for the defender's edge
+        if (u.side === game.attacker) sc -= left * (process.env.BREAK_W ? +process.env.BREAK_W : 0.015 * BREAK_K) * u.pts;   // attackers press on for the defender's edge
         else sc -= Math.max(0, left - 12) * 0.006 * u.pts;          // defenders hold the line within 12 inches of it
       }
       if (game.scen === 'assault' && !u.platform) {
@@ -818,7 +818,7 @@ function applyMove(u, m) {
   if (offTable(u) && !u.withdrawn) {
     const G = u._game;
     if (G && G.scen === 'convoy' && u.freighter && end.path && end.path.some(q => (shortX(1 - G.attacker) === 0 ? q[0] > W : q[0] < 0))) { u.withdrawn = true; u.escaped = true; const v = Math.round(G.limit * 0.1); G.objVP[u.side] += v; LOG(G, { t: 'escape', u: u.id, vp: v }); }
-    else if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = crippled(u) ? Math.ceil(u.pts / 2) : u.pts; G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
+    else if (G && end.path && exitThrough(G, u, end.path)) { u.withdrawn = true; u.broke = true; const v = breakVP(u); G.objVP[u.side] += v; LOG(G, { t: 'broke', u: u.id, vp: v }); }
     else { u.withdrawn = true; LOG(G, { t: 'offtable', u: u.id }); }
   }
 }
@@ -1498,13 +1498,18 @@ const lineMate = (u, game) => u.doc === 'line' && game.units.some(f => f !== u &
 // declared when a ship activates, naming an enemy ship its move passes within 1 inch of. The target evades on a d6 of 4+
 // (3+ if its engine rating is higher; platforms never evade). Otherwise each ship suffers one attack with AF equal to the
 // other ship's starting structure x the rammer's speed / 4, multiplier 3, armour only, and neither may fire this turn.
+// Before the target rolls, the rammer takes a morale test (Green 4+, Regular 3+, Veteran 2+): on a failure its crew lose
+// their nerve, the ram is called off, and the ship finishes its move and fires as normal (OLD_RAM=1 skips the test).
+const OLD_RAM = process.env.OLD_RAM === '1';
+const ramNerve = u => OLD_RAM ? 1 : (7 - (QUAL_PASS[u.q] || 3)) / 6;
 const pathNear = (path, t, r) => { for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.y - ay) * dy) / L)) : 0; if (Math.hypot(ax + dx * k - t.x, ay + dy * k - t.y) <= r) return true; } return path.length === 1 && Math.hypot(path[0][0] - t.x, path[0][1] - t.y) <= r; };
 function ramTargets(u, path, game) { if (!game.ram || u.platform || !path) return []; return game.units.filter(t => t.side !== u.side && alive(t) && pathNear(path, t, 1 + baseR(t))).map(t => t.id); }
 const ramS = u => u.escort ? u.shipS : S(u);   // a squadron rams with one ship (its lead), and is hit as one ship
 function doRam(u, t, game) {
   if (!alive(u) || !alive(t)) return;
+  if (!OLD_RAM) { const nr = d6(), nn = QUAL_PASS[u.q] || 3; if (nr < nn) { LOG(game, { t: 'ram', u: u.id, tgt: t.id, nerve: nr, nneed: nn, balk: true }); return; } u.ramNerve = nr; }
   const evadeOn = t.platform ? 7 : t.E > u.E ? 3 : 4, roll = d6(), evaded = roll >= evadeOn;
-  LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded });
+  LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded, ...(OLD_RAM ? {} : { nerve: u.ramNerve, nneed: QUAL_PASS[u.q] || 3 }) });
   if (evaded) return;
   const v = u.v;
   attack(t, u, Math.floor(ramS(u) * v / 4) * 3, 'ram', game);
@@ -1515,7 +1520,7 @@ function doRam(u, t, game) {
 function aiRam(u, path, game) {
   let best = null, bv = 0;
   for (const id of ramTargets(u, path, game)) {
-    const t = game.units.find(x => x.id === id), pHit = t.platform ? 1 : t.E > u.E ? 1 / 3 : 1 / 2;
+    const t = game.units.find(x => x.id === id), pHit = ramNerve(u) * (t.platform ? 1 : t.E > u.E ? 1 / 3 : 1 / 2);
     const dealt = Math.min(expBoxes(Math.floor(ramS(u) * u.v / 4) * 3, Math.max(1, t.sections[0].A || 0)), remaining(t)) * valuePerBox(t);
     const taken = Math.min(expBoxes(Math.floor(ramS(t) * u.v / 4) * 3, Math.max(1, u.sections[0].A || 0)), remaining(u)) * valuePerBox(u);
     // a ram that lands stops both ships firing this turn: the rammer loses its own fire and denies the target's
@@ -1741,6 +1746,9 @@ function snapEntry(game, side, u, p) {
   return best;
 }
 // a breakthrough attacker leaving by the defender's edge has broken through
+// a unit that breaks through scores half its points, a quarter if crippled, rounded up (BREAK_FULL=1: full, half if crippled)
+const BREAK_FULL = process.env.BREAK_FULL === '1', BREAK_K = BREAK_FULL ? 1 : 0.5;
+const breakVP = u => Math.ceil(u.pts * BREAK_K / (crippled(u) ? 2 : 1));
 const defEdgeY = game => game.attacker === 0 ? H : 0;   // the defender's long edge (the attacker crosses the table towards it)
 function exitThrough(game, u, path) {
   if (game.scen !== 'breakthrough' || u.side !== game.attacker) return false;
