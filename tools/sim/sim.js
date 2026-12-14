@@ -45,6 +45,12 @@ const OFF = new Set((process.env.AI_OFF || '').split(',').filter(Boolean));   //
 const oldAI = side => (SIDE_AI ? SIDE_AI[side] : AI) === 'old';
 const setEW = v => { EW = v ? (typeof v === 'string' ? EW_VARIANTS[v] : v) : null; };
 const d6 = () => 1 + Math.floor(rng() * 6);
+// a re-roll's dice: their own stream (keyed by turn, target and a counter), so the game's other rolls stay the same
+function altDice(game, a, b) {
+  let t = (game.turn * 7919 + (a | 0) * 104729 + String(b).length * 31 + (game.altN = (game.altN || 0) + 1) * 2654435761) | 0;
+  const r = () => { t = t + 0x6D2B79F5 | 0; let k = Math.imul(t ^ t >>> 15, 1 | t); k = k + Math.imul(k ^ k >>> 7, 61 | k) ^ k; return ((k ^ k >>> 14) >>> 0) / 4294967296; };
+  return [1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6)];
+}
 // event log for the battle viewer: play(..., { log: true }) or playSteps() fill game.log; batch runs leave it off
 const LOG = (game, e) => { if (game && game.log) { e.turn = game.turn; game.log.push(e); } };
 const d3 = () => 1 + Math.floor(rng() * 3);
@@ -162,6 +168,10 @@ function shieldsOf(u, s, game) {
   if (!s.sys.hardened && u.attacks >= (lineMate(u, game) ? 3 : 2)) sh -= 1;
   return Math.max(0, sh);
 }
+// Escort screen: a friendly escort within 3 inches of the ship and closer to the attacker (SCREEN_RULE tests variants:
+// '6' within 6 inches, 'any' within 3 inches on any side, 'nofast' as written but escorts keep the fast bonus)
+const SCREEN_RULE = process.env.SCREEN_RULE || '';
+const screened = (u, attacker, game) => game.units.some(e => e.side === u.side && e.escort && alive(e) && dist(e, u) <= (SCREEN_RULE === '6' ? 6 : 3) && (SCREEN_RULE === 'any' || dist(e, attacker) < dist(u, attacker)));
 function defence(u, s, kind, attacker, game, extra = {}) {
   let A = s.A, Sh = shieldsOf(u, s, game);
   const fromArc = attacker ? arcOf(u, attacker) : 'fore';
@@ -176,11 +186,11 @@ function defence(u, s, kind, attacker, game, extra = {}) {
   if (u.escort && kind !== 'scatter') d += 1;
   if (u.agileNow) d += dbl;
   // VFAST=n: experiment with two gradations, fast +1 and very fast (n inches or more) +2; otherwise fast is +FASTDEF
-  const noFast = u.escort && game.docSide && game.docSide[u.side] === 'screen';   // Escort screen: your escorts never gain the fast bonus
+  const noFast = u.escort && game.docSide && game.docSide[u.side] === 'screen' && SCREEN_RULE !== 'nofast';   // Escort screen: your escorts never gain the fast bonus
   if (u.fast && kind !== 'scatter' && !noFast) d += dbl * (VFAST > 0 ? (u.vfast ? 2 : 1) : +(process.env.FASTDEF || 2));
   if (u.mfast && kind !== 'scatter' && !noFast) d += dbl;
   if (u.doc === 'raider' && (u.fast || u.mfast) && kind !== 'scatter') d += 1;   // Raider tactics: 1 more for fast, never doubled
-  if (u.doc === 'screen' && attacker && game.units.some(e => e.side === u.side && e.escort && alive(e) && dist(e, u) <= 3 && dist(e, attacker) < dist(u, attacker))) d += 1;
+  if (u.doc === 'screen' && attacker && screened(u, attacker, game)) d += 1;
   if (u.slow) d -= 1;
   if (u.stat) d -= 2;
   if (u.titan) d -= 1;
@@ -196,7 +206,10 @@ function crit(u, s, game, precise) {
   // precision strikes (optional rule): an attack made only by small craft picks Shields while they are up and not yet
   // knocked out, otherwise Command if it isn't already, instead of rolling
   let k = null;
-  if (precise) k = s.Sh > 0 && !s.crits.shields ? 'shields' : !s.crits.command ? 'command' : null;
+  // a player may choose instead: 'command', 'shields' (Command if the ship has no shields) or 'roll' (as normal)
+  if (precise === 'command') k = 'command';
+  else if (precise === 'shields') k = s.Sh > 0 ? 'shields' : 'command';
+  else if (precise && precise !== 'roll') k = s.Sh > 0 && !s.crits.shields ? 'shields' : !s.crits.command ? 'command' : null;
   if (!k) k = ['command', 'targeting', 'surge', 'drives', 'shields', 'fire'][d6() - 1];
   LOG(game, { t: 'crit', u: u.id, sec: s.arc, k });
   if (k === 'surge') return hullHit(u, s, d3() + (u.doc === 'damage' ? 1 : 0), game);
@@ -326,17 +339,21 @@ function attack(u, attacker, fp, kind, game, opts = {}) {
   }
   u.attacks++;
   game.stats.attacks++;
-  const ev = game.log ? { t: 'attack', from: attacker ? attacker.id : null, src: opts.src || null, u: u.id, sec: s.arc, kind, fp, def: dfn, col: Math.max(0, col), dice: [], hull: 0, weap: 0 } : null;
+  const ev = game.log ? { t: 'attack', from: attacker ? attacker.id : null, src: opts.src || null, rng: attacker ? Math.round(dist(attacker, u)) : null, ...(u.doc === 'screen' && attacker && screened(u, attacker, game) ? { scr: 1 } : {}), u: u.id, sec: s.arc, kind, fp, def: dfn, col: Math.max(0, col), dice: [], hull: 0, weap: 0 } : null;
   if (ev) LOG(game, ev);
   if (col < 1) return 0;
-  let hullTot = 0;
+  let hullTot = 0, rolled = false, redo = false;
   while (col > 0 && !s.dead) {
     const c = Math.min(24, col); col -= c;
     let a = d6(), b = d6();
+    // the admiral's re-roll of one of a player's attacks (game.rr, from the fire decision): count the player's attacks
+    // that roll dice and re-roll the chosen one's dice together, from a separate stream so every other roll is unchanged
+    if (!rolled) { rolled = true; const R = game.rr; if (R && attacker && attacker.side === R.side && (ev && (ev.rri = R.i + 1), ++R.i === R.n)) { const A = admReady(game, R.side); if (A) { A.used = true; redo = true; } } }
+    if (redo) { const a0 = a, b0 = b; [a, b] = altDice(game, u.id, s.arc); LOG(game, { t: 'reroll', u: attacker.id, tgt: u.id, what: 'attack', from: [a0, b0], to: [a, b] }); }
     if (kind === 'lance' && b > a) [a, b] = [b, a];
     let hb = chart(c, a), wb = chart(c, b);
     if (kind === 'disruptor') { wb += hb; hb = 0; }
-    if (hb + wb > 0 && a === b) crit(u, s, game, game.precision && (kind === 'craft' || kind === 'bomber'));
+    if (hb + wb > 0 && a === b) crit(u, s, game, game.precision && (kind === 'craft' || kind === 'bomber') ? (game.precPick && game.precPick[1 - u.side]) || 'auto' : null);
     if (kind === 'thermal' && hb + wb > 0 && a >= 5) {   // a Fire critical hit: one already burning costs a box instead
       game.stats.thermalFires = (game.stats.thermalFires || 0) + 1;
       if (s.crits.fire && !OLD_DC) hullHit(u, s, 1, game); else s.crits.fire = 1;
@@ -616,6 +633,10 @@ function potFP(u, s, g, r) {
   if (u.sections.some(x => x.crits.targeting)) fp /= 2;
   return fp;
 }
+// Long-range gunnery: the computer fights at its usual range and takes the column shifts as they come. Chasing the long
+// range bonus measured worse (126 games: -132 VP a game chasing it, -32 ignoring it). GUNPREF=full chases it again
+const SCREEN_W = process.env.SCREEN_W != null ? +process.env.SCREEN_W : 0;   // measured: screening on purpose costs more than it saves
+const gunPref = (u, r) => { const m = process.env.GUNPREF || '0'; if (u.doc !== 'gunnery' || m === 'full') return colShift(u, r); return m === '0' ? 0 : m === 'near' ? (r <= 12 ? -1 : 0) : m === 'far' ? (r > 24 ? 1 : 0) : colShift(u, r); };
 // expected value one unit's guns take off another at each range, guns assumed to bear (thermal fires add a box)
 function pairGain(u, e, game) {
   const key = u.id + '>' + e.id;
@@ -626,7 +647,7 @@ function pairGain(u, e, game) {
     for (const s of u.sections) for (const gr of s.groups) {
       const fp = potFP(u, s, gr, r); if (!fp) continue;
       const L = LAUNCHERS.includes(gr.type), k = L ? (gr.type === 'smart' ? 2 : 3) * 0.75 : 1;
-      const b = expBoxes(fp * k, defence(e, sE, L ? (gr.type === 'smart' ? 'smart' : 'salvo') : gr.type, null, game), L ? 0 : colShift(u, r));
+      const b = expBoxes(fp * k, defence(e, sE, L ? (gr.type === 'smart' ? 'smart' : 'salvo') : gr.type, null, game), L ? 0 : gunPref(u, r));
       g += b + (gr.type === 'thermal' && fp >= 5 && b > 0.3 ? 0.5 : 0);
     }
     X[r] = Math.min(g, remaining(e)) * vE;
@@ -768,6 +789,19 @@ function chooseMoveRange(u, enemies, game, opts = {}) {
           if (u.side === game.attacker) sc -= Math.min(...fr.map(f => dist(pose, predict(f)))) * 0.008 * u.pts;   // hunt the freighters
           else { const cx = fr.reduce((a, f) => a + predict(f).x, 0) / fr.length, cy = fr.reduce((a, f) => a + predict(f).y, 0) / fr.length; sc -= Math.max(0, Math.hypot(pose.x - cx, pose.y - cy) - 8) * 0.008 * u.pts; }   // escort them
         }
+      }
+      // Escort screen: escorts stand within 3 inches of a screened ship, on the enemy's side of it, and screened ships keep
+      // an escort between themselves and the enemy (SCREEN_W scales it; 0 turns it off)
+      if (SCREEN_W && game.docSide && game.docSide[u.side] === 'screen' && !u.platform) {
+        const foe = pe(e0), w = SCREEN_W * 0.05;
+        if (u.escort) {
+          let v = 0;
+          for (const f of friends) if (f.doc === 'screen' && !f.platform) {
+            const d = dist(pose, f), front = dist(pose, foe) < dist(f, foe);
+            v += f.pts * (d <= 3 && front ? 1 : front ? Math.max(0, 1 - (d - 3) / 9) * 0.4 : 0);
+          }
+          sc += w * Math.min(v, 2 * Math.max(...friends.map(f => f.pts)));
+        } else if (u.doc === 'screen' && friends.some(f => f.escort && dist(pose, f) <= 3 && dist(f, foe) < dist(pose, foe))) sc += w * u.pts;
       }
       if (SCEN === 'obj' && game.turn >= 2 && !u.platform) {
         const od = Math.min(...OBJS().map(o => dist(pose, o))), ov = game.limit * 0.02 * (game.turns - game.turn + 1) / 6;
@@ -1347,20 +1381,38 @@ function scanOptions(u, game) {
   const range = u.sys.lrs ? 84 : 72;
   // one scan a unit: an escort squadron scans once, from its lead ship (Riley, 13 December 2026), and a scan reveals
   // a whole squadron or none of it
-  return { n: u.dark ? 0 : 1, cand: game.units.filter(t => t.side !== u.side && alive(t) && t.hidden && dist(t, u) <= range).map(t => ({ t: t.id, need: scanNumber(t, u, game), r: Math.round(dist(t, u)) })) };
+  return { n: u.dark ? 0 : 1, cand: [...game.units.filter(t => t.side !== u.side && alive(t) && t.hidden), ...liveDecoys(game, 1 - u.side)].filter(t => dist(t, u) <= range).map(t => ({ t: t.id, need: scanNumber(t, u, game), r: Math.round(dist(t, u)) })) };
+}
+const OLD_DUMMY = process.env.OLD_DUMMY === '1';
+const liveDecoys = (game, side) => (game.decoys || []).filter(d => !d.gone && d.entered && (side == null || d.side === side));
+// after each Move phase the dummy blips follow their units (the k-th dummy shadows the k-th unit still on the table)
+function decoyMove(game) {
+  for (const d of game.decoys || []) {
+    if (d.gone) continue;
+    const us = game.units.filter(u => u.side === d.side && alive(u) && !u.platform && u.entered);
+    if (!us.length) continue;
+    const L = us[d.k % us.length], c = Math.cos(rad(L.hd)), s = Math.sin(rad(L.hd));
+    let tx = L.x + d.ox * s + d.oy * c, ty = L.y - d.ox * c + d.oy * s;
+    tx = Math.max(2, Math.min(W - 2, tx)); ty = Math.max(2, Math.min(H - 2, ty));
+    const dd = Math.hypot(tx - d.x, ty - d.y), step = d.entered ? Math.min(1, 12 / Math.max(dd, 1e-9)) : 1;
+    d.x = snap(d.x + (tx - d.x) * step); d.y = snap(d.y + (ty - d.y) * step); d.hd = L.hd; d.v = L.v; d.entered = true;
+  }
+  game.dummies = [0, 1].map(x => (game.decoys || []).filter(d => d.side === x && !d.gone).length);
 }
 function scanPhase(game, picks) {   // picks: a player's scans by side, { unitId: [targetId, ...] }
   const ew = game.ew;
   // recon flights reveal every enemy blip within 12 inches
   for (const c of game.craft) if (c.state === 'out' && c.role === 'recon')
-    for (const t of game.units) if (t.side !== c.side && alive(t) && t.hidden && dist(c, t) <= 12) t.hidden = false;
+    { for (const t of game.units) if (t.side !== c.side && alive(t) && t.hidden && dist(c, t) <= 12) t.hidden = false;
+      for (const d of liveDecoys(game, 1 - c.side)) if (dist(c, d) <= 12) { d.gone = true; LOG(game, { t: 'scan', from: null, u: d.id, ok: true, dummy: true, recon: true }); } }
   for (const side of [0, 1]) {
     if (picks && picks[side]) {   // the player's own scans
       for (const u of game.units.filter(x => x.side === side && alive(x) && !x.dark)) {
         const o = scanOptions(u, game), list = (picks[side][u.id] || []).slice(0, o.n);
         for (const tid of list) {
-          const t = game.units.find(x => x.id === tid), c = o.cand.find(x => x.t === tid);
-          if (!t || !c || !t.hidden) continue;
+          const t = game.units.find(x => x.id === tid) || liveDecoys(game, 1 - side).find(x => x.id === tid), c = o.cand.find(x => x.t === tid);
+          if (!t || !c || (!t.decoy && !t.hidden)) continue;
+          if (t.decoy) { const roll = d6(), ok = c.need <= 1 || (c.need <= 6 && roll >= c.need); game.stats.scans = (game.stats.scans || 0) + 1; LOG(game, { t: 'scan', from: u.id, u: t.id, need: c.need, roll, ok, dummy: true }); if (ok) t.gone = true; continue; }
           const roll = d6(), ok = c.need <= 1 || (c.need <= 6 && roll >= c.need);
           game.stats.scans = (game.stats.scans || 0) + 1;
           LOG(game, { t: 'scan', from: u.id, u: t.id, need: c.need, roll, ok });
@@ -1372,13 +1424,15 @@ function scanPhase(game, picks) {   // picks: a player's scans by side, { unitId
     for (const u of game.units.filter(x => x.side === side && alive(x))) {
       const scans = OLD_SCANS ? (u.escort ? shipsLeft(u) : 1) : 1, range = u.sys.lrs ? 84 : 72;
       for (let k = 0; k < scans; k++) {
-        const cand = game.units.filter(t => t.side !== side && alive(t) && t.hidden && dist(t, u) <= range)
+        // the computer can't tell a dummy from a real blip: each counts as the average hidden enemy unit
+        const hid = game.units.filter(t => t.side !== side && alive(t) && t.hidden), avg = hid.length ? hid.reduce((a, t) => a + t.pts, 0) / hid.length : 100;
+        const cand = [...hid, ...(OLD_DUMMY ? [] : liveDecoys(game, 1 - side))].filter(t => dist(t, u) <= range && !t.scannedNow)
           .map(t => { const n = scanNumber(t, u, game); return { t, p: n <= 1 ? 1 : n > 6 ? 0 : (7 - n) / 6 }; })
-          .filter(c => c.p > 0).sort((a, b) => b.p * b.t.pts - a.p * a.t.pts);
+          .filter(c => c.p > 0).sort((a, b) => b.p * (b.t.decoy ? avg : b.t.pts) - a.p * (a.t.decoy ? avg : a.t.pts));
         if (!cand.length) break;
-        const dummies = game.dummies[1 - side], all = game.units.filter(t => t.side !== side && alive(t) && t.hidden).length;
         game.stats.scans = (game.stats.scans || 0) + 1;
-        if (dummies && rng() < dummies / (dummies + all)) { if (d6() >= 4) game.dummies[1 - side]--; continue; }   // a dummy blip soaks the scan
+        if (OLD_DUMMY) { const dummies = game.dummies[1 - side], all = hid.length; if (dummies && rng() < dummies / (dummies + all)) { if (d6() >= 4) game.dummies[1 - side]--; continue; } }   // a dummy blip soaks the scan
+        if (!OLD_DUMMY && cand[0].t.decoy) { const d = cand[0].t; if (rng() < cand[0].p) { d.gone = true; LOG(game, { t: 'scan', from: u.id, u: d.id, ok: true, dummy: true }); } continue; }
         const { t, p } = cand[0];
         if (rng() < p) { t.hidden = false; LOG(game, { t: 'scan', from: u.id, u: t.id, ok: true }); }
       }
@@ -1508,7 +1562,9 @@ function ramTargets(u, path, game) { if (!game.ram || u.platform || !path) retur
 const ramS = u => u.escort ? u.shipS : S(u);   // a squadron rams with one ship (its lead), and is hit as one ship
 function doRam(u, t, game) {
   if (!alive(u) || !alive(t)) return;
-  if (!OLD_RAM) { const nr = d6(), nn = QUAL_PASS[u.q] || 3; if (nr < nn) { LOG(game, { t: 'ram', u: u.id, tgt: t.id, nerve: nr, nneed: nn, balk: true }); return; } u.ramNerve = nr; }
+  if (!OLD_RAM) { let nr = d6(); const nn = QUAL_PASS[u.q] || 3;
+    if (nr < nn && game.rrRam === u.id) { const A = admReady(game, u.side); if (A) { A.used = true; const r0 = nr; nr = altDice(game, u.id, 'ram')[0]; LOG(game, { t: 'reroll', u: u.id, what: 'ram', from: r0, to: nr }); } }
+    if (nr < nn) { LOG(game, { t: 'ram', u: u.id, tgt: t.id, nerve: nr, nneed: nn, balk: true }); return; } u.ramNerve = nr; }
   const evadeOn = t.platform ? 7 : t.E > u.E ? 3 : 4, roll = d6(), evaded = roll >= evadeOn;
   LOG(game, { t: 'ram', u: u.id, tgt: t.id, roll, need: evadeOn, evaded, ...(OLD_RAM ? {} : { nerve: u.ramNerve, nneed: QUAL_PASS[u.q] || 3 }) });
   if (evaded) return;
@@ -1561,12 +1617,35 @@ function arrivalSpot(u, game) {
     const p = { x, y }; if (!arrivalOK(u, p, game)) continue;
     const near = foes.length ? Math.min(...foes.map(e => dist(e, p))) : 30;
     const behind = foes.reduce((a, e) => a + (arcOf(e, p) === 'aft' ? e.pts : 0), 0) / 100;
-    const v = -Math.abs(near - 26) + behind;
+    const v = process.env.ARR !== 'old' ? -Math.abs(near - 24.5) * 0.5 + behind * 2 + foes.reduce((a, e) => a + (dist(e, p) <= 36 ? e.pts / 100 : 0), 0) * 0.5 : -Math.abs(near - 26) + behind;
     if (v > bv) { bv = v; best = p; }
   }
   if (!best) return null;
   const tgt = foes.length ? foes.reduce((a, e) => (dist(e, best) < dist(a, best) ? e : a)) : { x: W / 2, y: H / 2 };
   return { x: best.x, y: best.y, hd: norm(bearing(best, tgt)), v: Math.min(4 * u.E, Math.max(0, Math.round(2 * u.E))) };
+}
+// Raider tactics: before its first move the computer tries its usual entry point and points on the short edges (0, 6 and
+// 12 inches from its own edge), and enters wherever its move scores best (OLD_RAIDER=1: usual entry point only)
+const OLD_RAIDER = process.env.OLD_RAIDER === '1';
+function raiderPick(u, pick, game) {
+  const home = { x: u.x, y: u.y, hd: u.hd }, cands = [home];
+  for (const sg of entrySegs(game, u.side, u).filter(g => g.short)) for (const t of [0, 6, 12]) { const p = segPoint(sg, t); cands.push({ x: p.x, y: p.y, hd: sg.hd }); }
+  let best = null, at = home;
+  for (const c of cands) { Object.assign(u, c); game.xcache = new Map(); const m = pick(u); if (m && (!best || m.sc > best.sc + (c === home ? 0 : 1e-9))) { best = m; at = c; } }
+  Object.assign(u, at); game.xcache = new Map();
+  if (at !== home) LOG(game, { t: 'raid', u: u.id });
+  return best;
+}
+// the computer's FTL reserves (AI_RES picks a test strategy: none, one, fast, quarter, half)
+function aiReserves(x, game) {
+  const m = process.env.AI_RES_SIDE != null && +process.env.AI_RES_SIDE !== x ? 'none' : process.env.AI_RES || 'one', mine = game.units.filter(u => u.side === x && !u.platform && !u.reinf);
+  const cap = Math.floor(game.units.filter(u => u.side === x).length / 2);
+  const byFast = mine.slice().sort((a, b) => b.E - a.E || b.pts - a.pts);
+  if (m === 'one') return byFast.slice(0, Math.min(1, cap));
+  if (m === 'fast') return byFast.filter(u => u.E >= 4).slice(0, Math.min(cap, Math.max(1, Math.floor(mine.length / 4))));
+  if (m === 'quarter') return byFast.slice(0, Math.min(cap, Math.max(1, Math.floor(mine.length / 4))));
+  if (m === 'half') return byFast.slice(0, cap);
+  return [];
 }
 // escape: a unit that started the turn at half its top speed or more may jump out instead of firing; it is removed in the
 // End phase and counts as withdrawn
@@ -1698,7 +1777,19 @@ function entrySlots(us, given, len = W) {
   return out;
 }
 // ---------- scenarios ----------
-// a freighter heads for the far short edge at full speed, leaving the table there if it can
+// Caught at anchor: a defender's unit starts within 24 inches of its short edge, on the table, clear of the starbase,
+// other units (2 inches) and planets
+function anchorOK(u, p, game) {
+  const d = 1 - game.attacker, sx0 = shortX(d), x = +p.x, y = +p.y;
+  if (!(x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1) || Math.abs(x - sx0) > 24) return false;
+  if (game.units.some(f => f !== u && f.side === d && !f.reserve && Math.hypot(f.x - x, f.y - y) < 2)) return false;
+  return !(game.terrain || []).some(k => k.type === 'planet' && Math.hypot(k.x - x, k.y - y) < k.r + 1);
+}
+// a freighter heads for the far short edge at full speed, leaving the table there if it can. The six move as one
+// squadron (one activation): the lead's move is copied by the rest, each from its own position (OLD_CONVOY=1: six
+// separate activations, as before)
+const OLD_CONVOY = process.env.OLD_CONVOY === '1';
+const convoyLead = (game, side) => game.units.find(f => f.freighter && f.side === side && alive(f) && !f.movedNow);
 function convoyMove(u, game) {
   const goal = shortX(1 - game.attacker) === 0 ? W : 0;
   let best = null, bs = -Infinity;
@@ -1835,6 +1926,14 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       const plats = game.units.filter(u => u.side === d && u.platform && !u.starbase), ships = game.units.filter(u => u.side === d && !u.platform);
       plats.forEach((u, i) => { const ang = (i + 1) * 360 / (plats.length + 1); u.x = snap(sb.x + dir * 4 + 8 * Math.cos(rad(ang)) * 0.6); u.y = snap(sb.y + 8 * Math.sin(rad(ang))); u.hd = sb.hd; });
       ships.forEach((u, i) => { const col = Math.floor(i / 6), row = i % 6; u.x = sx0 + dir * (12 + col * 6); u.y = 6 + row * 7.2; u.hd = dir > 0 ? 0 : 180; u.v = 0; u.entered = true; });
+      // a player defending places its own ships and platforms (dec.place: id -> {x, y, hd}); anything left out or not
+      // allowed keeps the standard layout
+      if ((opts.human || [])[d]) {
+        const mine = [...plats, ...ships], def = new Map(mine.map(u => [u, [u.x, u.y, u.hd]]));
+        const dec = (yield { phase: 'deploy', need: 'anchor', side: d, game }) || {};
+        for (const u of mine) [u.x, u.y, u.hd] = def.get(u);
+        for (const u of mine) { const q = (dec.place || {})[u.id]; if (q && anchorOK(u, q, game)) { u.x = snap(+q.x); u.y = snap(+q.y); if (q.hd != null) u.hd = norm(+q.hd); } }
+      }
     }
     if (game.scen === 'convoy') {   // six freighters that cost nothing, entering with the defender from its short edge
       const sg = shortSeg(shortX(d));
@@ -1843,7 +1942,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   }
   if (Array.isArray(opts.terrain)) for (const k of opts.terrain) game.terrain.push({ type: k.type, r: TERRAIN_R[k.type] || 4, x: +k.x, y: +k.y });
   else if (opts.terrain === 'random') randomTerrain(game);
-  game.precision = !!opts.precision;
+  game.precision = !!opts.precision; game.precPick = [null, null];
   game.ram = !!opts.ram; game.tractor = opts.tractor !== false;
   // fleet doctrines: each unit the fleet's doctrine covers carries it as u.doc (Duelling code and Stealth doctrine are
   // not played yet); game.docSide for the "your" drawbacks that reach the whole fleet
@@ -1853,6 +1952,13 @@ function* playSteps(fleetA, fleetB, opts = {}) {
   game.adm = [0, 1].map(x => { const a = opts.admiral && opts.admiral[x]; if (!a) return null; const f = game.units.find(u => u.side === x && u.flag) || null; return { flag: f, used: false, cost: B.admiralCost(game.limit) }; });
   game.asp = game.units.filter(u => u.sys.asp);
   game.dummies = [fleetA, fleetB].map((fl, x) => game.ew ? Math.floor(fleetPoints(fl) / (game.docSide && game.docSide[x] === 'stealth' ? 250 : 500)) : 0);
+  // dummy blips on the table (OLD_DUMMY=1: counted only, as before): each shadows one of its fleet's units at an
+  // offset, at most 12 inches a turn, and is removed when an enemy scan or recon flight finds it
+  game.decoys = [];
+  if (game.ew && !OLD_DUMMY) for (const x of [0, 1]) for (let k = 0; k < game.dummies[x]; k++) {
+    const seg = entrySegs(game, x)[0], p = segPoint(seg, segLen(seg) * (0.15 + 0.7 * rng()));
+    game.decoys.push({ id: 9000 + x * 100 + k, side: x, decoy: true, x: p.x, y: p.y, hd: seg.hd, v: 6, k, ox: (rng() - 0.5) * 14, oy: (rng() - 0.5) * 6, entered: false, gone: false, sys: {}, sections: [] });
+  }
   if (!game.ew) for (const u of game.units) u.hidden = false;
   else for (const u of game.units) if (u.sys.stealth) u.dark = true;   // a stealth ship starts the game running dark
   // terrain placed by the players: taking turns, two pieces each, the computer at random (a player is asked for theirs)
@@ -1889,7 +1995,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     const dec = (yield { phase: 'deploy', need: 'reserves', side: x, game, max: Math.floor(game.units.filter(u => u.side === x).length / 2) }) || {};
     const ids = (dec.reserve || []).filter(id => mine.some(u => u.id === id)).slice(0, Math.floor(game.units.filter(u => u.side === x).length / 2));
     for (const u of mine) if (ids.includes(u.id)) { u.reserve = true; u.entered = true; }
-  }
+  } else if (aiReserves(x, game).length) for (const u of aiReserves(x, game)) { u.reserve = true; u.entered = true; }
   yield { phase: 'deploy', game };
   for (game.turn = 1; game.turn <= game.turns; game.turn++) {
     // initiative: each side rolls a d6, high roll wins. A tie goes to the player with fewer units left (not destroyed,
@@ -1932,6 +2038,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if ((dec.launch || {})[u.id]) launchOK.add(u.id);
       }
       if (dec.strike != null) strikeOverride[side] = dec.strike;
+      if (dec.prec) game.precPick[side] = dec.prec;
     }
     for (const u of game.units) u.vStart = u.v;   // for escapes: speed at the start of the turn
     if (game.turn >= 2) for (const u of game.units) if (u.reserve && u.reinf && !u.dead) {   // Meeting engagement reinforcements
@@ -1954,11 +2061,16 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       const finish = (u, m, mine, ram) => {
         const path = m && m.pose && m.pose.path;
         const tgt = ram === undefined ? (game.ram && !u.routing ? aiRam({ ...u, x: m ? m.pose.x : u.x, y: m ? m.pose.y : u.y, hd: m ? m.pose.hd : u.hd, v: m && m.p ? m.p.v : u.v }, path, game) : null) : (ram != null && ramTargets(u, path, game).includes(ram) ? game.units.find(x => x.id === ram) : null);
+        if (u.freighter && !OLD_CONVOY) for (const f of game.units.filter(q => q !== u && q.freighter && alive(q) && !q.movedNow)) {
+          const pose = m && m.p ? simulateMove(f, m.p) : null, goal = shortX(1 - game.attacker) === 0 ? W : 0;
+          const ok = pose && !pose.path.some(q => offTable(q) && !(goal === W ? q[0] > W : q[0] < 0));
+          applyMove(f, ok ? { p: m.p, pose, st: m.st || moveState(m.p.v), thr: m.thr } : convoyMove(f, game)); f.movedNow = true;
+        }
         applyMove(u, m); layMines(u, game, path, mine);
         if (tgt) doRam(u, tgt, game);
         u.movedNow = true; game.stats.activations = (game.stats.activations || 0) + 1;
       };
-      const activate = u => { game.xcache = new Map(); const m = u.freighter ? convoyMove(u, game) : u.routing ? routeMove(u) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m, undefined, (human[u.side] || !game.ram) ? null : undefined); };
+      const activate = u => { game.xcache = new Map(); const m = u.freighter ? convoyMove(u, game) : u.routing ? routeMove(u) : u.doc === 'raider' && !u.entered && !OLD_DEPLOY && !OLD_RAIDER ? raiderPick(u, pick, game) : pick(u); u.dark = u.routing ? false : decideDark(game, u, m); if (!u.routing) launchNow(u); finish(u, m, undefined, (human[u.side] || !game.ram) ? null : undefined); };
       // the player's own activation: a unit and its move (speed change, turns, combat thrusters), launch, strike target
       const humanMove = function* (s, ready, bonus) {
         const dec = (yield { phase: 'move', need: 'move', side: s, game, ready: ready.map(u => u.id), bonus }) || {};
@@ -1983,7 +2095,10 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         u.dark = !!game.ew && !!dec.dark;   // running dark: no firing, launching or shields this turn
         if (dec.launch && !u.dark) launchNow(u);
         if (dec.strike != null) strikeOverride[s] = dec.strike;
+        if (dec.prec) game.precPick[s] = dec.prec;
+        game.rrRam = dec.reroll === 'ram' ? u.id : null;
         finish(u, m, dec.mine, dec.ram != null ? dec.ram : null);
+        game.rrRam = null;
         return u;
       };
       for (const u of game.units) if (alive(u) && u.platform && !human[u.side]) activate(u);   // computer platforms only turn: they count as moved
@@ -2003,7 +2118,8 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (!pending(s).length) s = 1 - s;
         let u;
         // a withdrawing unit moves itself (full speed for the nearest edge): a player's go once they have no other
-        if (human[s] && pending(s).some(x => !x.routing && !x.freighter)) u = yield* humanMove(s, pending(s).filter(x => !x.routing && !x.freighter), false);
+        const mayOrder = x => !x.routing && (!x.freighter || (!OLD_CONVOY && x === convoyLead(game, s)));
+        if (human[s] && pending(s).some(mayOrder)) u = yield* humanMove(s, pending(s).filter(mayOrder), false);
         else if (human[s]) { u = pending(s)[0]; activate(u); }
         else { u = nextOf(s); activate(u); }
         if (opts.log || human[0] || human[1]) yield { phase: 'move', game, unit: u };
@@ -2011,7 +2127,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         if (!bridgeUsed[s] && !oldAI(s) && !OFF.has('bridge')) {
           const br = bridgeOf(s);
           const near = f => br.some(b => dist(b, f) <= 12);
-          const cand = br.length && near(u) ? pending(s).filter(f => near(f) && !f.routing) : [];
+          const cand = br.length && near(u) ? pending(s).filter(f => near(f) && !f.routing && (!f.freighter || f === convoyLead(game, s))) : [];
           if (cand.length) {
             let v = null;
             if (human[s]) v = yield* humanMove(s, cand, true);
@@ -2055,6 +2171,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     for (const side of [0, 1]) if (strikeOverride[side] != null) { const t = game.units.find(e => e.id === strikeOverride[side] && alive(e)); if (t) game.strikeT[side] = t; }
     game.boardT = BOARD ? [0, 1].map(side => boardTarget(game, side)) : null;
     for (const c of game.craft) if (c.state === 'out') craftMove(game, c);
+    if (game.decoys && game.decoys.length) decoyMove(game);
     yield { phase: 'move', game };
     for (const u of game.units) if (u.Ecold != null) { u.E = u.Ecold; u.Ecold = null; }   // drives warm after turn 1
     // Fire phase
@@ -2075,7 +2192,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
     }
     if (game.ew) {
       const picks = [null, null];
-      for (const x of [0, 1]) if ((opts.human || [])[x] && game.units.some(u => u.side === x && alive(u) && !u.dark) && game.units.some(t => t.side !== x && alive(t) && t.hidden)) {
+      for (const x of [0, 1]) if ((opts.human || [])[x] && game.units.some(u => u.side === x && alive(u) && !u.dark) && (game.units.some(t => t.side !== x && alive(t) && t.hidden) || liveDecoys(game, 1 - x).length)) {
         const dec = (yield { phase: 'scan', need: 'scan', side: x, game }) || {};
         picks[x] = dec.scans || {};
       }
@@ -2094,6 +2211,7 @@ function* playSteps(fleetA, fleetB, opts = {}) {
         const u = ready(s).find(x => x.id === dec.unit) || ready(s)[0];
         const fdcC = dec.fdc && !dec.auto ? fdcCentre(u, game) : null, lineM = dec.fdc && !dec.auto && !fdcC ? lineMembers(u, game) : [];
         const centre = fdcC || (lineM.length > 1 ? u : null);
+        game.rr = { side: s, n: dec.reroll != null ? +dec.reroll : -1, i: 0 };   // numbers the attacks these orders make (rri)
         if (dec.jump && canJump(u, game)) { u.fired = true; u.jump = true; LOG(game, { t: 'jump', u: u.id }); yield { phase: 'fire', game, unit: u }; if (owe[s] > 0) { owe[s]--; continue; } s = 1 - s; continue; }
         if (centre) {   // the player's fire-direction centre group: every member's orders pool by target and type
           const members = fdcC ? fdcMembers(centre, game) : lineM, pool = new Map(), fired = [u];
@@ -2101,10 +2219,11 @@ function* playSteps(fleetA, fleetB, opts = {}) {
           for (const m of dec.fdc) { const mu = members.find(x => x.id === m.unit && x !== u); if (mu && !mu.fired) { fireOrders(mu, game, m.orders, m.over, { pool, board: m.board }); fired.push(mu); } }
           for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (!alive(t)) continue; const out = {}; attack(t, a.from, a.fp, type, game, { out }); if (type === 'graviton' && out.dmg > 0) gravity(a.from, t, game, a.grav); }
           game.stats.fdcGroups = (game.stats.fdcGroups || 0) + 1;
-          owe[1 - s] += fired.length - 1;
+          owe[1 - s] += fired.length - 1; game.rr = null;
           yield { phase: 'fire', game, unit: u, group: fired };
         } else {
           if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over, { board: dec.board, tractor: dec.tractor });
+          game.rr = null;
           yield { phase: 'fire', game, unit: u };
         }
         if (owe[s] > 0) { owe[s]--; continue; }
@@ -2194,4 +2313,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, SCEN_INFO, entrySegs, segPoint, snapEntry, lof, terrainOK, TERRAIN_R, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { anchorOK, exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, SCEN_INFO, entrySegs, segPoint, snapEntry, lof, terrainOK, TERRAIN_R, raiderEntry, lineMembers, duelTargets, arrivalOK, arrivalSpot, canJump, ramTargets, tractorTargets, layMines, gravity, scanOptions, scanNumber, QUAL_PASS, halfLost, admReady, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

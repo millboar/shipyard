@@ -406,3 +406,16 @@ put Veyr +118 and the Peacekeepers -182, the rest within about 90 of each other 
 Thalassan and Vantage near the top. New sample fleets were chosen by scoring 20 to 60 candidates per faction against the
 lists, then a 3-per-faction finalist matrix (40 games a pairing) and the most even set, confirmed on fresh dice at 40 games a
 pairing: Thalassan +81, Solarian +78, Meridian +5, Vantage -23, Kestrel -30, Veyr -47, Peacekeepers -63.
+
+## Computer tactics, player choices and dummy blips (13 to 14 December 2026)
+
+Measured on the rebalanced sample fleets (5ed72b8), side 0 only, same dice, VP a game:
+
+- Long-range gunnery: chasing the long range bonus when picking its fighting range cost the computer 132 VP a game (126 games); avoiding short range only, 83; ignoring the doctrine when picking range, 32. The computer now ignores it when picking range and takes the column shifts as they come (`GUNPREF=full` chases the bonus, `near` avoids short range only). Attack events carry their range (`rng`).
+- Escort screen: the bonus applied to about 2% of attacks on screened ships. A pull for escorts to screen (`SCREEN_W`) got it to 5% to 16% but lost more VP than it saved, so it is off by default. Rule variants (`SCREEN_RULE`): within 6 inches, -96; from any side, -81; escorts keep the fast bonus, +19 (as written, -89). The cost is the drawback.
+- FTL reserves: the computer holds its fastest unit back (`AI_RES`: none, one, fast, quarter, half). Arrival spot now 24 to 25 inches from the nearest enemy, behind their facing and near more of them (`ARR=old` for the old). Against holding none, 168 games: one -16, fast -30; earlier quarter 0, half -204. Reserves are roughly break-even.
+- Raider tactics: the computer tries its usual entry point and points on both short edges (0, 6, 12 inches from its edge) and enters where its move scores best (event `raid`; `OLD_RAIDER=1`). 85 of 120 raider units used a short edge. Doctrine: +12 before, +132 now (126 games).
+- Convoy raid: the freighters move as one squadron, one activation, the lead's move copied by the rest (`OLD_CONVOY=1`: six activations). Attacker 22-13-7 (was 11-13-18 on the same fleets).
+- Player choices: `need: 'anchor'` (Caught at anchor defender placement, `dec.place` id -> {x, y, hd}, checked by `anchorOK`); precision strike pick on the move decision (`dec.prec`: auto, command, shields, roll); the convoy lead freighter takes player orders; the admiral's re-roll of one attack from a fire decision (`dec.reroll` = n, the n-th attack those orders made, events numbered `rri`) or a failed ram test (`dec.reroll: 'ram'` on the move decision). Re-rolled dice come from their own stream (`altDice`), so every other roll in the game is unchanged.
+- Dummy blips are counters on the table (`game.decoys`, ids 9000 up): each shadows one of its fleet's units at an offset, moving at most 12 inches a turn, and is removed when an enemy scan or recon flight finds it (scan events with `dummy`). The computer can't tell them from real blips (it counts each as the average hidden enemy). `OLD_DUMMY=1` restores the counted-only dummies. 42 games with the rules variant: 168 dummies found, 551 units identified.
+- Planetary assault and Caught at anchor refuse to start if the defender puts more than 25% of its points into defence platforms (Battle page).
