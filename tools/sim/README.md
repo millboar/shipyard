@@ -302,3 +302,11 @@ Turns are up to 45 degrees. The AI first finds its best move in whole 45-degree 
 - `FINE_SIDE=0` (or 1) gives smaller turns to one side only, for head-to-head tests.
 
 Over 294 games (7 sample fleets, every pairing, both sides) smaller turns against whole turns came out level: about +1 VP a game and 53% wins once the side bias is taken out. The AI judges a pose against where it predicts the enemy will be, so finer facing gains it little; it costs about 4% more time a game.
+
+## Player fire orders: split fire, fire-direction centre groups, boarding (13 December 2026)
+
+The `fire` decision takes more than one target per group and the player's own centre groups and boarding:
+
+- `orders: [{ sec, grp, target, af }]`: several orders for one group split its fire. `af` is the share of the group's current AF fired at that target (`curAF(u, s, g)`); every target must lie in the same arc (`arcKey`: fore, port, stbd, aft, or spinal); each portion is a separate attack and uses one fire control. A launcher's salvo AF is split the same way.
+- `fdc: [{ unit, orders, over }]`: fire as a fire-direction centre group. `fdcCentre(u, game)` is the unfired centre ship the unit is or is within 6 inches of (not shut down by a Targeting critical); `fdcMembers(centre, game)` the unfired friendly ships within 6 inches of it. Every member's combinable fire pools by target and weapon type, each ship's fire control counts separately, and the other player may then fire that many units less one in a row.
+- `board: { marines: { target, n }, torp: { target } }`: each takes the place of one weapon group (the order for the groups beyond the rest is dropped). Marines go to an enemy ship within 2 inches; a boarding torpedo goes at one within 12 inches in any arc, uses one fire control, and the target and its friends within 6 inches may shoot it down with point defence (event `torpstop`). `boardOptions(u, game)` lists what a unit can do.

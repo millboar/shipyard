@@ -226,15 +226,41 @@ function previewMove(u) {
 const enemiesOf = side => bt.rep.game.units.filter(e => e.side !== side && !e.dead && !e.withdrawn);
 const WNAME = t => (B.WEAPONS[t] && B.WEAPONS[t].name) || t;
 // starting orders for the selected unit: each group at the target it does most to, within fire control
-function autoOrders() {
-  const R = bt.rep, u = liveUnit(bt.fsel); bt.forders = {}; bt.fover = null; if (!u) return;
+function autoOrdersFor(u) {
+  const R = bt.rep, out = {}; if (!u) return out;
   const fc = Math.max(1, u.escort ? BFCSIM.shipsLeft(u) : u.FC), used = new Set();
   const opts = [];
   u.sections.forEach((s, si) => s.groups.forEach((g, gi) => {
     for (const e of enemiesOf(u.side)) { const v = BFCSIM.fireView(u, si, gi, e, R.game); if (v.ok) opts.push({ key: si + ':' + gi, e: e.id, score: (v.launcher ? v.fp / 4 : v.col) * (e.pts / 100 + 1) }); }
   }));
   opts.sort((a, b) => b.score - a.score);
-  for (const o of opts) { if (bt.forders[o.key] !== undefined) continue; if (!used.has(o.e) && used.size >= fc) continue; bt.forders[o.key] = o.e; used.add(o.e); }
+  for (const o of opts) { if (out[o.key] !== undefined) continue; if (!used.has(o.e) && used.size >= fc) continue; out[o.key] = o.e; used.add(o.e); }
+  return out;
+}
+function autoOrders() {
+  bt.forders = autoOrdersFor(liveUnit(bt.fsel)); bt.fover = null;
+  bt.fsplit = {}; bt.fboard = { marines: null, torp: null }; bt.fdcOn = false; bt.gord = {};
+}
+// fire-direction centre group the unit being fired can fire with (members other than itself), or null
+function fdcGroup(u) {
+  const R = bt.rep; if (!u) return null;
+  const c = BFCSIM.fdcCentre(u, R.game); if (!c) return null;
+  const mem = BFCSIM.fdcMembers(c, R.game).filter(m => m !== u && R.need.ready.includes(m.id));
+  return mem.length ? { centre: c, members: mem } : null;
+}
+// targets the unit engages with its orders (fire control), and how many groups fire
+function fireUse(u, ord, split, board) {
+  const used = new Set(); let groups = 0;
+  for (const [k, t] of Object.entries(ord || {})) if (t != null && !(split && split[k])) { used.add(t); groups++; }
+  for (const list of Object.values(split || {})) { let any = false; for (const p of list) if (p.t != null && p.af > 0) { used.add(p.t); any = true; } if (any) groups++; }
+  if (board && board.torp) used.add(board.torp.target);
+  return { used, groups };
+}
+function ordersOf(ord, split) {
+  const out = [];
+  for (const [k, t] of Object.entries(ord || {})) { if (t == null || (split && split[k])) continue; const [sec, grp] = k.split(':').map(Number); out.push({ sec, grp, target: t }); }
+  for (const [k, list] of Object.entries(split || {})) { const [sec, grp] = k.split(':').map(Number); for (const p of list) if (p.t != null && p.af > 0) out.push({ sec, grp, target: p.t, af: p.af }); }
+  return out;
 }
 // the site header wraps to two rows on narrow screens: the pinned battle table sits just below it
 // the battle page in portrait pins the table to the top of the screen and lets the site header scroll away;
@@ -271,6 +297,9 @@ const RULE = {
   salvo: ['Missile salvo', 'Launchers place a salvo marker that strikes the target in the next ordnance step. Point defence can intercept it.'],
   ion: ['Ion marker', 'Moves a unit\'s weapons one column right until the End phase; at most 3 on a unit.'],
   crippled: ['Crippled', 'A unit that has lost at least half its structure, or every weapons box. It gives up half its points as VP even if it survives.'],
+  split: ['Splitting fire', 'A group may divide its firepower between several targets in the same arc. Each target uses one fire control, and each portion is a separate attack.'],
+  fdc: ['Fire-direction centre', 'Every friendly ship within 6 inches of the centre ship may combine fire with it and each other as if one squadron. Each ship still uses one fire control on a target. The group fires as one turn of the fire step; the other player may then fire that many units in a row.'],
+  boarding: ['Boarding', 'Instead of firing one weapon group, a ship within 2 inches of an enemy ship may send marine teams across, or launch a boarding torpedo at one within 12 inches (one fire control; point defence may shoot it down). Teams fight in the End phase.'],
   weapbox: ['Weapons box', 'A box on the damage track; each takes two hits before it is crossed out. Each box crossed out cuts the unit\'s AF.'],
 };
 const rt = (key, text) => RULE[key] ? `<span class="brule" tabindex="0" data-rule="${key}">${text}</span>` : text;
@@ -372,21 +401,52 @@ function renderDecision0() {
   }
   if (n.need === 'fire') {
     const u = liveUnit(bt.fsel), m = R.meta[bt.fsel];
-    const foes = enemiesOf(n.side), fc = Math.max(1, u.escort ? BFCSIM.shipsLeft(u) : u.FC), used = new Set(Object.values(bt.forders).filter(x => x != null));
-    let rows = '';
-    u.sections.forEach((s, si) => s.groups.forEach((gp, gi) => {
-      if (['flak', 'mine'].includes(gp.type)) return;
-      const key = si + ':' + gi, cur = bt.forders[key];
-      const opts = foes.map(e => [e, BFCSIM.fireView(u, si, gi, e, R.game)]).filter(x => x[1].ok);
-      rows += `<div class="bgrp"><div><b>${esc(WNAME(gp.type))}</b> <span class="muted">${gp.af} AF${u.sections.length > 1 ? ', ' + esc(s.arc) + ' section' : ''}, ${gp.spinal && gp.spinal !== 'none' ? rt('spinal', 'spinal') : esc((gp.arcs || []).join(', '))}</span></div>
-        ${opts.length ? `<select data-fo="${key}" aria-label="Target for ${esc(WNAME(gp.type))}"><option value="">Hold fire</option>${opts.map(([e, v]) => { const dis = cur !== e.id && !used.has(e.id) && used.size >= fc; return `<option value="${e.id}"${cur === e.id ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[e.id]))}: ${v.launcher ? `salvo ${v.fp} AF, strikes next turn` : `firepower ${v.fp} vs defence ${v.def}, column ${v.col}`} (${Math.round(v.r)}")${dis ? ', fire control is full' : ''}</option>`; }).join('')}</select>` : `<div class="muted" style="font-size:13px">${esc(foes.length ? (BFCSIM.fireView(u, si, gi, foes.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0], R.game).why || 'No target') : 'No target')}</div>`}
-        ${u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>${rt('overcharge', 'Overcharge')} (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
-    }));
-    el.innerHTML = `<h2>Turn ${R.game.turn}: your fire</h2><p class="muted bhelp">Pick a unit to fire next. Each group fires once, at one target; this unit can engage ${rt('fc', `${fc} target${fc > 1 ? 's' : ''}`)}. ${rt('firepower', 'Firepower')} divided by ${rt('defence', 'defence')} gives the ${rt('column', 'column')}. ${rt('pd', 'Point defence')} fires on its own at ships within 6".</p>
+    const foes = enemiesOf(n.side), fc = fcOf(u), use = fireUse(u, bt.forders, bt.fsplit, bt.fboard);
+    const fg = fdcGroup(u), bo = BFCSIM.boardOptions(u, R.game), nb = (bt.fboard.marines ? 1 : 0) + (bt.fboard.torp ? 1 : 0);
+    const nGroups = u.sections.reduce((a, s) => a + (s.dead ? 0 : s.groups.filter(g => !['flak', 'mine'].includes(g.type)).length), 0);
+    const tooMany = nb && use.groups > nGroups - nb;
+    const opt = (e, v, sel, dis) => `<option value="${e.id}"${sel ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[e.id]))}: ${v.launcher ? `salvo ${v.fp} AF, strikes next turn` : `firepower ${v.fp} vs defence ${v.def}, column ${v.col}`} (${Math.round(v.r)}")${dis ? ', fire control is full' : ''}</option>`;
+    const boardHtml = (bo.inMarines.length || bo.inTorp.length) ? `<div class="bgrp bboard"><div><b>${rt('boarding', 'Boarding')}</b> <span class="muted">each action takes the place of one weapon group</span></div>
+      ${bo.inMarines.length ? `<label class="lab2">Send marines across (${bo.marines} team${bo.marines > 1 ? 's' : ''} aboard)<select data-bm="t"><option value="">No</option>${bo.inMarines.map(id => `<option value="${id}"${bt.fboard.marines && bt.fboard.marines.target === id ? ' selected' : ''}>${esc(unitLabel(R.meta[id]))}</option>`).join('')}</select></label>${bt.fboard.marines ? `<label class="lab2">Teams <input type="number" min="1" max="${bo.marines}" value="${bt.fboard.marines.n}" data-bm="n" style="width:4em"></label>` : ''}` : ''}
+      ${bo.inTorp.length ? `<label class="lab2">Launch a boarding torpedo (${bo.torps} left)<select data-btp="1"><option value="">No</option>${bo.inTorp.map(id => { const dis = !use.used.has(id) && use.used.size >= fc && !(bt.fboard.torp && bt.fboard.torp.target === id); return `<option value="${id}"${bt.fboard.torp && bt.fboard.torp.target === id ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(unitLabel(R.meta[id]))}${dis ? ', fire control is full' : ''}</option>`; }).join('')}</select></label>` : ''}
+      ${tooMany ? `<div class="bcrit">Set ${use.groups - (nGroups - nb)} weapon group${use.groups - (nGroups - nb) > 1 ? 's' : ''} to Hold fire to make room for boarding.</div>` : ''}</div>` : '';
+    let mem = '';
+    if (fg) {
+      mem = `<label class="chk sm bfdc"><input type="checkbox" data-fdc="1"${bt.fdcOn ? ' checked' : ''}><span>Fire as a ${rt('fdc', 'fire-direction centre')} group with ${fg.members.map(x => esc(unitLabel(R.meta[x.id]))).join(', ')}</span></label>`;
+      if (bt.fdcOn) for (const x of fg.members) {
+        const o = bt.gord[x.id] || {}, uu = fireUse(x, o);
+        mem += `<div class="bplot bmem"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(R.meta[x.id]))}</h3><span class="muted">${rt('fc', `targets ${uu.used.size} of ${fcOf(x)}`)}</span></div>${fireRows(x, o, null, x.id + '|', fcOf(x), uu.used, foes, opt) || '<p class="muted">No weapon groups can fire.</p>'}</div>`;
+      }
+    }
+    const rows = fireRows(u, bt.forders, bt.fsplit, '', fc, use.used, foes, opt);
+    el.innerHTML = `<h2>Turn ${R.game.turn}: your fire</h2><p class="muted bhelp">Pick a unit to fire next. Each group fires once, into one arc; it may ${rt('split', 'split')} its AF between targets in that arc. This unit can engage ${rt('fc', `${fc} target${fc > 1 ? 's' : ''}`)}. ${rt('firepower', 'Firepower')} divided by ${rt('defence', 'defence')} gives the ${rt('column', 'column')}. ${rt('pd', 'Point defence')} fires on its own at ships within 6".</p>
       <div class="bulist">${n.ready.map(id => `<button type="button" class="bud${bt.fsel === id ? ' on' : ''}" data-b="fsel" data-id="${id}">${esc(unitLabel(R.meta[id]))}</button>`).join('')}</div>
-      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('fc', `targets ${used.size} of ${fc}`)}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}${whyNot(u, foes)}</div>
-      <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-fire">Fire</button><button class="btn" data-b="go-auto" title="Let the computer choose this unit's targets">Choose for me</button></div>`;
+      <div class="bplot"><div class="buh"><h3 style="--c:${R.col[n.side]}">${esc(unitLabel(m))}</h3><span class="muted">${rt('fc', `targets ${use.used.size} of ${fc}`)}</span></div>${rows || '<p class="muted">No weapon groups can fire.</p>'}${boardHtml}${whyNot(u, foes)}</div>
+      ${mem}
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-b="go-fire"${tooMany ? ' disabled' : ''}>${bt.fdcOn && fg ? `Fire all ${fg.members.length + 1}` : 'Fire'}</button><button class="btn" data-b="go-auto" title="Let the computer choose this unit's targets">Choose for me</button></div>`;
   }
+}
+const fcOf = u => Math.max(1, u.escort ? BFCSIM.shipsLeft(u) : u.FC);
+// one row per weapon group: a target select (or, split, a target and AF per portion), overcharge for the unit fired
+function fireRows(u, ord, split, tag, fc, used, foes, opt) {
+  const R = bt.rep; let rows = '';
+  u.sections.forEach((s, si) => s.groups.forEach((gp, gi) => {
+    if (['flak', 'mine'].includes(gp.type)) return;
+    const key = si + ':' + gi, cur = ord[key], sp = split && split[key], af = BFCSIM.curAF(u, s, gp);
+    const opts = foes.map(e => [e, BFCSIM.fireView(u, si, gi, e, R.game)]).filter(x => x[1].ok);
+    const head = `<div><b>${esc(WNAME(gp.type))}</b> <span class="muted">${af} AF${u.sections.length > 1 ? ', ' + esc(s.arc) + ' section' : ''}, ${gp.spinal && gp.spinal !== 'none' ? rt('spinal', 'spinal') : esc((gp.arcs || []).join(', '))}</span></div>`;
+    let body;
+    if (!opts.length) body = `<div class="muted" style="font-size:13px">${esc(foes.length ? (BFCSIM.fireView(u, si, gi, foes.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0], R.game).why || 'No target') : 'No target')}</div>`;
+    else if (sp) {
+      const arc = sp[0] && sp[0].t != null ? BFCSIM.arcKey(u, gp, foes.find(e => e.id === sp[0].t) || {}) : null, left = af - sp.reduce((a, p) => a + p.af, 0);
+      body = `<div class="bsplit">${sp.map((p, i) => `<div class="bsp"><select data-fs="${key}|${i}" aria-label="Target ${i + 1}"><option value="">Choose a target</option>${opts.filter(([e]) => i === 0 || !arc || BFCSIM.arcKey(u, gp, e) === arc).map(([e, v]) => opt(e, v, p.t === e.id, p.t !== e.id && !used.has(e.id) && used.size >= fc)).join('')}</select><label><input type="number" min="0" max="${af}" value="${p.af}" data-fsa="${key}|${i}" aria-label="AF at target ${i + 1}"> AF</label><button type="button" class="btn sm" data-b="fsrm" data-k="${key}" data-i="${i}" aria-label="Remove this target">&times;</button></div>`).join('')}
+        <div class="row"><button type="button" class="btn sm" data-b="fsadd" data-k="${key}">Add a target</button><button type="button" class="btn sm" data-b="funsplit" data-k="${key}">One target</button><span class="muted" style="font-size:12px">${left > 0 ? left + ' AF unused' : 'all AF assigned'}${arc ? ' · targets in the ' + (arc === 'spinal' ? 'spinal cone' : arc === 'stbd' ? 'starboard' : arc) + ' arc' : ''}</span></div></div>`;
+    } else {
+      body = `<div class="bsel"><select data-fo="${tag}${key}" aria-label="Target for ${esc(WNAME(gp.type))}"><option value="">Hold fire</option>${opts.map(([e, v]) => opt(e, v, cur === e.id, cur !== e.id && !used.has(e.id) && used.size >= fc)).join('')}</select>${!tag && split && opts.length >= 2 && af >= 2 && fc >= 2 ? `<button type="button" class="btn sm" data-b="fsplit" data-k="${key}" title="Divide this group's AF between targets in the same arc">Split</button>` : ''}</div>`;
+    }
+    rows += `<div class="bgrp">${head}${body}${!tag && u.sys.overcharge && !BFCSIM.LAUNCHERS.includes(gp.type) && opts.length ? `<label class="chk sm"><input type="checkbox" data-fov="${key}"${bt.fover === key ? ' checked' : ''}><span>${rt('overcharge', 'Overcharge')} (x1.5, power surge on a 1)</span></label>` : ''}</div>`;
+  }));
+  return rows;
 }
 // enemy units no group of this unit can fire at, and why (out of arc, out of range, no line of fire...)
 function whyNot(u, foes) {
@@ -645,7 +705,8 @@ function evText(e, R) {
   if (e.t === 'salvo') return `${nm(e.from)} launches ${kind(e.kind === 'nuclear' ? 'nuclear missiles' : e.kind === 'smart' ? 'smart' : 'salvo')} (${e.af} AF) at ${nm(e.u)}; it strikes next turn.`;
   if (e.t === 'launch') return `${nm(e.from)} launches ${esc(e.role === 'gunship' ? 'a gunship' : (B.craftStats({ role: e.role, weight: 'medium' }).label || e.role).replace(/^Medium /, 'a ').toLowerCase())}.`;
   if (e.t === 'offtable') return `${nm(e.u)} leaves the table.`;
-  if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}.`;
+  if (e.t === 'board') return `${e.n} boarding team${e.n > 1 ? 's' : ''} go aboard ${nm(e.u)}${e.how === 'torpBoard' ? ' by boarding torpedo' : e.how === 'marinesSent' ? ' from a ship alongside' : ''}.`;
+  if (e.t === 'torpstop') return `Point defence from ${nm(e.by)} destroys a boarding torpedo aimed at ${nm(e.u)}.`;
   if (e.t === 'capture') return `<b>${nm(e.u)} is captured.</b>`;
   return '';
 }
@@ -740,12 +801,27 @@ function drawDecision(x, v, R, f) {
   if (n.need === 'fire') {
     const u = liveUnit(bt.fsel); if (!u) return;
     x.strokeStyle = '#FFFFFF'; x.lineWidth = 2; x.beginPath(); x.arc(sx(v, u.x), sy(v, u.y), R.meta[u.id].base / 2 * v.ppi + 8, 0, Math.PI * 2); x.stroke();
-    const per = {};
-    for (const [key, tid] of Object.entries(bt.forders)) if (tid != null) { const [si, gi] = key.split(':').map(Number), fv = BFCSIM.fireView(u, si, gi, liveUnit(tid), R.game); if (fv.ok) (per[tid] = per[tid] || []).push(fv); }
-    for (const [tid, list] of Object.entries(per)) {
-      const t = liveUnit(+tid); x.strokeStyle = R.col[n.side]; x.lineWidth = 2.5; x.setLineDash([8, 5]); x.beginPath(); x.moveTo(sx(v, u.x), sy(v, u.y)); x.lineTo(sx(v, t.x), sy(v, t.y)); x.stroke(); x.setLineDash([]);
-      x.font = '700 12px Figtree, sans-serif'; x.fillStyle = '#FFFFFF'; x.textAlign = 'center';
-      x.fillText(list.map(fv => fv.launcher ? 'salvo' : 'col ' + fv.col).join(' + '), sx(v, t.x), sy(v, t.y) - R.meta[t.id].base * v.ppi * 0.6 - 6);
+    // a line from each firing ship to each target it engages, labelled with the column of each attack (split
+    // portions at their share of the group's firepower); fire-direction centre members and boarding too
+    const per = {}, add = (from, tid, label) => { const k = from.id + '>' + tid; (per[k] = per[k] || { from, tid, labels: [] }).labels.push(label); };
+    const plan = (sh, ord, split) => {
+      for (const [key, tid] of Object.entries(ord || {})) if (tid != null && !(split && split[key])) { const [si, gi] = key.split(':').map(Number), fv = BFCSIM.fireView(sh, si, gi, liveUnit(tid), R.game); if (fv.ok) add(sh, tid, fv.launcher ? 'salvo' : 'col ' + fv.col); }
+      for (const [key, list] of Object.entries(split || {})) { const [si, gi] = key.split(':').map(Number), af = BFCSIM.curAF(sh, sh.sections[si], sh.sections[si].groups[gi]); for (const p of list) { if (p.t == null || !p.af) continue; const fv = BFCSIM.fireView(sh, si, gi, liveUnit(p.t), R.game); if (fv.ok) add(sh, p.t, fv.launcher ? 'salvo ' + p.af : 'col ' + Math.floor(Math.floor(fv.fp * p.af / af) / fv.def)); } }
+    };
+    plan(u, bt.forders, bt.fsplit);
+    if (bt.fboard && bt.fboard.marines) add(u, bt.fboard.marines.target, 'marines ' + bt.fboard.marines.n);
+    if (bt.fboard && bt.fboard.torp) add(u, bt.fboard.torp.target, 'boarding torpedo');
+    const fg = bt.fdcOn && fdcGroup(u);
+    if (fg) for (const m of fg.members) { plan(m, bt.gord[m.id]); x.strokeStyle = '#FFFFFF'; x.lineWidth = 1.5; x.setLineDash([3, 3]); x.beginPath(); x.arc(sx(v, m.x), sy(v, m.y), R.meta[m.id].base / 2 * v.ppi + 6, 0, Math.PI * 2); x.stroke(); x.setLineDash([]); }
+    const labels = {};
+    for (const { from, tid, labels: l } of Object.values(per)) {
+      const t = liveUnit(+tid); if (!t) continue;
+      x.strokeStyle = R.col[n.side]; x.lineWidth = from === u ? 2.5 : 1.5; x.setLineDash([8, 5]); x.beginPath(); x.moveTo(sx(v, from.x), sy(v, from.y)); x.lineTo(sx(v, t.x), sy(v, t.y)); x.stroke(); x.setLineDash([]);
+      (labels[tid] = labels[tid] || []).push(...l);
+    }
+    for (const [tid, l] of Object.entries(labels)) {
+      const t = liveUnit(+tid); x.font = '700 12px Figtree, sans-serif'; x.fillStyle = '#FFFFFF'; x.textAlign = 'center';
+      x.fillText(l.join(' + '), sx(v, t.x), sy(v, t.y) - R.meta[t.id].base * v.ppi * 0.6 - 6);
     }
   }
 }
@@ -865,10 +941,24 @@ view.addEventListener('click', e => {
   }
   else if (a === 'fsel') { bt.fsel = +t.dataset.id; bt.sel = bt.fsel; autoOrders(); battleUpdate(); }
   else if (a === 'go-fire' || a === 'go-auto') {
-    const orders = Object.entries(bt.forders).filter(([, tid]) => tid != null).map(([k, tid]) => { const [sec, grp] = k.split(':').map(Number); return { sec, grp, target: tid }; });
+    if (a === 'go-auto') { liveAdvance({ unit: bt.fsel, auto: true }); return; }
     const over = bt.fover ? { sec: +bt.fover.split(':')[0], grp: +bt.fover.split(':')[1] } : null;
-    liveAdvance(a === 'go-auto' ? { unit: bt.fsel, auto: true } : { unit: bt.fsel, orders, over });
+    const dec = { unit: bt.fsel, orders: ordersOf(bt.forders, bt.fsplit), over };
+    const b = bt.fboard || {}; if (b.marines || b.torp) dec.board = { ...(b.marines ? { marines: b.marines } : {}), ...(b.torp ? { torp: b.torp } : {}) };
+    const fg = bt.fdcOn && fdcGroup(liveUnit(bt.fsel));
+    if (fg) dec.fdc = fg.members.map(m => ({ unit: m.id, orders: ordersOf(bt.gord[m.id] || {}) }));
+    liveAdvance(dec);
   }
+  else if (a === 'fsplit') {   // split a group's fire: half its AF at the current target, half at the next in the same arc
+    const u = liveUnit(bt.fsel), k = t.dataset.k, [si, gi] = k.split(':').map(Number), g = u.sections[si].groups[gi], af = BFCSIM.curAF(u, u.sections[si], g);
+    const opts = enemiesOf(u.side).filter(e => BFCSIM.fireView(u, si, gi, e, bt.rep.game).ok);
+    const first = opts.find(e => e.id === bt.forders[k]) || opts[0], same = opts.filter(e => e !== first && BFCSIM.arcKey(u, g, e) === BFCSIM.arcKey(u, g, first));
+    bt.fsplit[k] = [{ t: first ? first.id : null, af: Math.ceil(af / 2) }, { t: same[0] ? same[0].id : null, af: Math.floor(af / 2) }];
+    renderDecision(); drawBattle();
+  }
+  else if (a === 'funsplit') { const k = t.dataset.k, l = bt.fsplit[k]; bt.forders[k] = l && l[0] ? l[0].t : null; delete bt.fsplit[k]; renderDecision(); drawBattle(); }
+  else if (a === 'fsadd') { bt.fsplit[t.dataset.k].push({ t: null, af: 0 }); renderDecision(); }
+  else if (a === 'fsrm') { const l = bt.fsplit[t.dataset.k]; l.splice(+t.dataset.i, 1); if (l.length < 2) { bt.forders[t.dataset.k] = l[0] ? l[0].t : null; delete bt.fsplit[t.dataset.k]; } renderDecision(); drawBattle(); }
   else if (a === 'ssd') { const m = bt.rep.meta[bt.sel]; if (m) showDisplay(m.design, m.escort ? m.n : undefined); }
 });
 view.addEventListener('change', e => {
@@ -877,7 +967,24 @@ view.addEventListener('change', e => {
   else if (e.target.id === 'bfull') { bt.full = e.target.checked; renderLog(); }
   else if (e.target.name === 'bmode') bt.cfg.mode = e.target.value;
   else if (e.target.dataset.ent) { const o = bt.ent[e.target.dataset.id], u = liveUnit(+e.target.dataset.id); if (e.target.dataset.ent === 'x') o.x = Math.max(0, Math.min(72, +e.target.value || 0)); else o.v = Math.max(bt.rep.need.need === 'move' ? 1 : 0, Math.min(4 * u.E, Math.round(+e.target.value || 0))); applyEntry(); }
-  else if (e.target.dataset.fo) { bt.forders[e.target.dataset.fo] = e.target.value ? +e.target.value : null; renderDecision(); drawBattle(); }
+  else if (e.target.dataset.fo) {
+    const v = e.target.value ? +e.target.value : null, k = e.target.dataset.fo;
+    if (k.includes('|')) { const [uid, key] = k.split('|'); (bt.gord[uid] = bt.gord[uid] || {})[key] = v; } else bt.forders[k] = v;
+    renderDecision(); drawBattle();
+  }
+  else if (e.target.dataset.fs) { const [k, i] = e.target.dataset.fs.split('|'); bt.fsplit[k][+i].t = e.target.value ? +e.target.value : null; renderDecision(); drawBattle(); }
+  else if (e.target.dataset.fsa) {
+    const [k, i] = e.target.dataset.fsa.split('|'), u = liveUnit(bt.fsel), [si, gi] = k.split(':').map(Number), af = BFCSIM.curAF(u, u.sections[si], u.sections[si].groups[gi]);
+    const l = bt.fsplit[k], others = l.reduce((a, p, j) => a + (j === +i ? 0 : p.af), 0); l[+i].af = Math.max(0, Math.min(af - others, Math.round(+e.target.value || 0)));
+    renderDecision(); drawBattle();
+  }
+  else if (e.target.dataset.fdc) {
+    bt.fdcOn = e.target.checked; bt.gord = {};
+    if (bt.fdcOn) { const fg = fdcGroup(liveUnit(bt.fsel)); if (fg) for (const m of fg.members) bt.gord[m.id] = autoOrdersFor(m); }
+    renderDecision(); drawBattle();
+  }
+  else if (e.target.dataset.bm) { const v = e.target.value ? +e.target.value : null, b = bt.fboard; if (e.target.dataset.bm === 't') b.marines = v ? { target: v, n: (b.marines && b.marines.n) || BFCSIM.marinesHome(liveUnit(bt.fsel)) } : null; else if (b.marines) b.marines.n = Math.max(1, Math.min(BFCSIM.marinesHome(liveUnit(bt.fsel)), Math.round(+e.target.value || 1))); renderDecision(); drawBattle(); }
+  else if (e.target.dataset.btp) { const v = e.target.value ? +e.target.value : null; bt.fboard.torp = v ? { target: v } : null; renderDecision(); drawBattle(); }
   else if (e.target.dataset.fov) { bt.fover = e.target.checked ? e.target.dataset.fov : null; renderDecision(); }
   else if (e.target.id === 'barcon') { bt.arcOn = e.target.checked; drawBattle(); }
   else if (e.target.dataset.arc) { e.target.checked ? bt.arcHide.delete(e.target.dataset.arc) : bt.arcHide.add(e.target.dataset.arc); drawBattle(); }

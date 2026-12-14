@@ -942,27 +942,95 @@ function fireUnit(u, game, pool) {   // pool: a fire-direction centre group's co
   if (over && plan.size && (oldAI(u.side) || OFF.has('ocharge') || u.overNow)) { u.overNow = false; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, over[0], d3(), game); } }
   resolveFire(u, game, plan, pool, foes);
 }
-// a player's fire orders: [{ sec, grp, target }] (section and group indexes, target unit id) and the group to
+// a player's fire orders: [{ sec, grp, target, af }] (section and group indexes, target unit id) and the group to
 // overcharge, if any ({ sec, grp }). Groups that cannot bear or reach are skipped; fire control is enforced.
-function fireOrders(u, game, orders, over) {
+// Splitting fire: several orders for one group, each with af, the share of the group's current AF it fires at that
+// target; every target must lie in the same arc, and each portion is a separate attack using one fire control.
+// extra.pool: a fire-direction centre group's shared pool (see playSteps). extra.board: boarding actions, each instead
+// of one weapon group: { marines: { target, n }, torp: { target } }.
+const curAF = (u, s, g) => Math.floor(g.af * boxesLeft(u, s) / s.S);
+const arcKey = (u, g, t) => g.spinal && g.spinal !== 'none' ? 'spinal' : arcOf(u, t);
+function fireOrders(u, game, orders, over, extra = {}) {
   const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
   u.fired = true;
   if (u.dark) return;
   const plan = new Map(), targets = new Set(), fcMax = Math.max(1, u.escort ? shipsLeft(u) : u.FC);
-  for (const o of orders || []) {
-    const s = u.sections[o.sec], g = s && s.groups[o.grp], t = foes.find(e => e.id === o.target);
-    if (!s || !g || !t || s.dead || ['flak', 'mine'].includes(g.type)) continue;
-    if (!targets.has(t) && targets.size >= fcMax) continue;
-    const pv = fireView(u, o.sec, o.grp, t, game); if (!pv.ok) continue;
-    let fp = pv.fp;
-    if (over && over.sec === o.sec && over.grp === o.grp && u.sys.overcharge && !LAUNCHERS.includes(g.type)) { fp = Math.floor(fp * 1.5); u.overNow = true; }
-    targets.add(t);
-    if (!plan.has(t)) plan.set(t, []);
-    plan.get(t).push({ s, g, fp, r: pv.r, v: 0 });
+  const byGroup = new Map();
+  for (const o of orders || []) { const k = o.sec + ':' + o.grp; if (!byGroup.has(k)) byGroup.set(k, []); byGroup.get(k).push(o); }
+  // boarding actions each take the place of one weapon group: fire at most (groups - actions) groups
+  const bd = BOARD ? (extra.board || {}) : {};
+  const nGroups = u.sections.reduce((a, s) => a + (s.dead ? 0 : s.groups.filter(g => !['flak', 'mine'].includes(g.type)).length), 0);
+  let slots = nGroups - (bd.marines ? 1 : 0) - (bd.torp ? 1 : 0);
+  for (const [k, list] of byGroup) {
+    const [sec, grp] = k.split(':').map(Number), s = u.sections[sec], g = s && s.groups[grp];
+    if (!s || !g || s.dead || ['flak', 'mine'].includes(g.type)) continue;
+    if (slots <= 0) break;
+    const split = list.length > 1 || list[0].af != null, af0 = curAF(u, s, g);
+    let arc = null, afLeft = af0, any = false;
+    for (const o of list) {
+      const t = foes.find(e => e.id === o.target); if (!t) continue;
+      if (!targets.has(t) && targets.size >= fcMax) continue;
+      const pv = fireView(u, sec, grp, t, game); if (!pv.ok) continue;
+      if (split) { const a = arcKey(u, g, t); if (arc && a !== arc) continue; arc = a; }
+      let fp = pv.fp, saf = null;
+      if (split) {
+        const share = Math.max(0, Math.min(afLeft, Math.round(o.af != null ? o.af : afLeft)));
+        if (!share || !af0) continue;
+        afLeft -= share; fp = Math.floor(pv.fp * share / af0); saf = share;
+        if (!fp) continue;
+      }
+      if (over && over.sec === sec && over.grp === grp && u.sys.overcharge && !LAUNCHERS.includes(g.type)) { fp = Math.floor(fp * 1.5); u.overNow = true; }
+      targets.add(t); any = true;
+      if (!plan.has(t)) plan.set(t, []);
+      plan.get(t).push({ s, g, fp, r: pv.r, v: 0, saf });
+    }
+    if (any) slots--;
   }
   if (u.overNow && plan.size) { u.overNow = false; const s = over && u.sections[over.sec]; if (d6() === 1) { LOG(game, { t: 'surge', u: u.id }); hullHit(u, s || u.sections[0], d3(), game); } }
-  resolveFire(u, game, plan, null, foes);
+  if (bd.marines) {   // send teams across to an enemy ship within 2 inches
+    const t = foes.find(e => e.id === bd.marines.target), mh = marinesHome(u);
+    if (t && mh > 0 && dist(u, t) <= 2) {
+      const sx = boardSection(t, u);
+      if (sx && sx.rows) {
+        let n = Math.max(1, Math.min(mh, bd.marines.n || mh)), left = n;
+        for (const x of u.sections) if (x.rows && !x.dead) for (const r of x.rows) { const k = Math.min(r.m, left); r.m -= k; left -= k; }
+        putAboard(game, u.side, t, sx, n, 'marinesSent');
+      }
+    }
+  }
+  if (bd.torp) {   // a boarding torpedo at an enemy ship within 12 inches, any arc, one fire control
+    const t = foes.find(e => e.id === bd.torp.target), ts = u.sections.find(x => !x.dead && x.btorp > 0);
+    if (t && ts && dist(u, t) <= 12 && (targets.has(t) || targets.size < fcMax)) {
+      const sx = boardSection(t, u);
+      if (sx && sx.rows) {
+        targets.add(t); ts.btorp--;
+        game.stats.torpLaunched = (game.stats.torpLaunched || 0) + 1;
+        let stopped = false;
+        for (const f of [t, ...pdPool(game, t).filter(x => x !== t)]) {
+          const fp = pdFire(f, 1); if (!fp) continue;
+          const c = Math.floor(fp / 2);
+          if (c >= 1 && chart(c, d6()) > 0) { stopped = true; game.stats.torpStopped = (game.stats.torpStopped || 0) + 1; LOG(game, { t: 'torpstop', u: t.id, by: f.id }); break; }
+        }
+        if (!stopped) putAboard(game, u.side, t, sx, 1, 'torpBoard');
+      }
+    }
+  }
+  resolveFire(u, game, plan, extra.pool || null, foes);
 }
+// fire-direction centre: the unfired centre ship (not shut down by a Targeting critical) that the unit is, or is within
+// 6 inches of, and every unfired friendly ship within 6 inches of that centre
+function fdcCentre(u, game) {
+  const ok = f => f.side === u.side && alive(f) && !f.fired && f.sys.fdc && !f.sections.some(x => x.crits.targeting && x.sys.fdc);
+  if (ok(u)) return u;
+  return game.units.find(f => ok(f) && dist(f, u) <= 6) || null;
+}
+const fdcMembers = (c, game) => game.units.filter(f => f.side === c.side && alive(f) && !f.fired && dist(f, c) <= 6);
+const boardOptions = (u, game) => {   // what boarding actions a unit can take now
+  const foes = game.units.filter(e => e.side !== u.side && alive(e) && !(game.ew && e.hidden));
+  const mh = BOARD ? marinesHome(u) : 0, torps = BOARD ? u.sections.reduce((a, x) => a + (x.dead ? 0 : x.btorp || 0), 0) : 0;
+  const ok = t => { const sx = boardSection(t, u); return sx && sx.rows; };
+  return { marines: mh, torps, inMarines: mh ? foes.filter(t => dist(u, t) <= 2 && ok(t)).map(t => t.id) : [], inTorp: torps ? foes.filter(t => dist(u, t) <= 12 && ok(t)).map(t => t.id) : [] };
+};
 // what one group can do against one target right now: does it bear, the range, firepower, defence and column
 function fireView(u, sec, grp, t, game) {
   const s = u.sections[sec], g = s && s.groups[grp];
@@ -984,7 +1052,7 @@ function resolveFire(u, game, plan, pool, foes) {
     for (const it of list) {
       const g = it.g;
       if (LAUNCHERS.includes(g.type)) {
-        const af = Math.floor(g.af * boxesLeft(u, it.s) / it.s.S) * (g.type === 'nuclear' ? 2 : 1);
+        const af = (it.saf != null ? it.saf : Math.floor(g.af * boxesLeft(u, it.s) / it.s.S)) * (g.type === 'nuclear' ? 2 : 1);
         if (af > 0) { game.next.push({ t, af, smart: g.type === 'smart', nuke: g.type === 'nuclear', from: u.id, x: u.x, y: u.y }); LOG(game, { t: 'salvo', from: u.id, u: t.id, af, kind: g.type }); }
         g.shots++;
         continue;
@@ -1398,8 +1466,19 @@ function* playSteps(fleetA, fleetB, opts = {}) {
       if (human[s]) {   // the player picks a unit and gives its orders
         const dec = (yield { phase: 'fire', need: 'fire', side: s, game, ready: ready(s).map(u => u.id) }) || {};
         const u = ready(s).find(x => x.id === dec.unit) || ready(s)[0];
-        if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over);
-        yield { phase: 'fire', game, unit: u };
+        const centre = dec.fdc && !dec.auto ? fdcCentre(u, game) : null;
+        if (centre) {   // the player's fire-direction centre group: every member's orders pool by target and type
+          const members = fdcMembers(centre, game), pool = new Map(), fired = [u];
+          fireOrders(u, game, dec.orders, dec.over, { pool, board: dec.board });
+          for (const m of dec.fdc) { const mu = members.find(x => x.id === m.unit && x !== u); if (mu && !mu.fired) { fireOrders(mu, game, m.orders, m.over, { pool, board: m.board }); fired.push(mu); } }
+          for (const [t, types] of pool) for (const [type, a] of Object.entries(types)) { if (alive(t)) attack(t, a.from, a.fp, type, game); }
+          game.stats.fdcGroups = (game.stats.fdcGroups || 0) + 1;
+          owe[1 - s] += fired.length - 1;
+          yield { phase: 'fire', game, unit: u, group: fired };
+        } else {
+          if (dec.auto) fireUnit(u, game); else fireOrders(u, game, dec.orders, dec.over, { board: dec.board });
+          yield { phase: 'fire', game, unit: u };
+        }
         if (owe[s] > 0) { owe[s]--; continue; }
         s = 1 - s; continue;
       }
@@ -1447,4 +1526,4 @@ function packFleet(pack, fleetIndex = 0) {
 }
 const fleetPoints = fl => fl.reduce((a, e) => a + B.analyse(e.design, e.n || 1).pts, 0);
 
-module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, checkPlot, fireView, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };
+module.exports = { exchange: (...a) => exchange(...a), prefRange: (...a) => prefRange(...a), play, playSteps, checkPlot, fireView, fdcCentre, fdcMembers, boardOptions, arcKey, curAF, marinesHome, entrySlots, moveState, LAUNCHERS, MAXR, arcOf, vpOf, crippled, boxesLeft, shipsLeft, setSeed, setEW, EW_VARIANTS, packFleet, fleetPoints, makeUnit, B, W, H };

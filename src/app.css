@@ -462,3 +462,13 @@ button.sqc:hover i{color:var(--actink)}
 .btape{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);background:rgba(5,7,12,0.85);color:#FFE9A0;font-size:13px;padding:5px 9px;pointer-events:none;border-left:3px solid #FFD84D}
 .btape b{color:#FFD84D}
 .bmain [data-b=measure]{margin-right:4px}
+.bsel{display:flex;gap:6px;align-items:center}
+.bsel select{flex:1 1 auto;min-width:0}
+.bsplit{display:flex;flex-direction:column;gap:6px}
+.bsp{display:flex;gap:6px;align-items:center}
+.bsp select{flex:1 1 auto;min-width:0}
+.bsp input{width:4em}
+.bsp label{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
+.bboard .lab2{display:flex;flex-direction:column;gap:3px;font-size:13px;margin-top:6px}
+.bfdc{margin-top:10px}
+.bmem{margin-top:8px;border-left:3px dashed var(--rule)}
