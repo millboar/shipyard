@@ -12,9 +12,9 @@
 const fs = require('fs'), path = require('path');
 const sim = require('./sim.js'), B = sim.B;
 const ROOT = path.join(__dirname, '..', '..'), FILE = path.join(__dirname, 'lists.json');
-const FACTIONS = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium', 'peacekeepers'];
+const FACTIONS = ['meridian-directorate', 'kestrel-free-systems', 'veyr-ascendancy', 'thalassan-communion', 'solarian-remnant', 'vantage-consortium', 'peacekeepers', 'aurelian-synod'];
 const SHORT = { 'meridian-directorate': 'Meridian', 'kestrel-free-systems': 'Kestrel', 'veyr-ascendancy': 'Veyr',
-  'thalassan-communion': 'Thalassan', 'solarian-remnant': 'Solarian', 'vantage-consortium': 'Vantage', 'peacekeepers': 'Peacekeepers' };
+  'thalassan-communion': 'Thalassan', 'solarian-remnant': 'Solarian', 'vantage-consortium': 'Vantage', 'peacekeepers': 'Peacekeepers', 'aurelian-synod': 'Aurelian' };
 const pack = id => JSON.parse(fs.readFileSync(path.join(ROOT, 'official', id + '.json')));
 
 const CAP = ['Battleship', 'Dreadnought', 'Battlecruiser', 'Command ship', 'Superdreadnought'];
@@ -30,8 +30,12 @@ const range = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 function usable(d) {
   if (d.sectioned || d.type === 'Assault ship') return false;
   if ((d.hull.weapons || []).some(w => w.type === 'mine')) return false;
-  return B.optionalRules(d).every(r => r.rule === 'Boarding');
+  return B.optionalRules(d).every(r => r.rule === 'Boarding' || techOK(d, r));
 }
+/* Tech levels: the simulator plays them (the engine prices them). Allowed only for a faction whose every hull shares one
+   tech level (the Aurelian Synod, all Advanced, 14 December 2026), so the other factions' lists stay as they were. */
+const ALL_TECH = ['Aurelian Synod'];
+function techOK(d, r) { return r.rule === 'Tech levels' && ALL_TECH.includes(d.faction); }
 
 /* A template says how many ships to draw from each pool before filling with escort squadrons. */
 const TEMPLATES = {
@@ -90,8 +94,9 @@ function load() {
 
 const mode = process.argv[2];
 if (mode === 'build') {
-  const L = {};
-  for (const id of FACTIONS) L[id] = build(id);
+  // lists.js build [faction id ...]: rebuild only those factions and keep the rest of lists.json as it is
+  const only = process.argv.slice(3), L = only.length && fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE)) : {};
+  for (const id of FACTIONS) if (!only.length || only.includes(id)) L[id] = build(id);
   fs.writeFileSync(FILE, JSON.stringify(L, null, 1) + '\n');
   for (const id of FACTIONS) {
     const p = pack(id), name = x => p.designs.find(d => d.id === x).name;
@@ -141,10 +146,10 @@ if (mode === 'build') {
 } else if (mode === 'candidates') {
   // node lists.js candidates <faction id> [count]: candidate sample fleets, one JSON line each.
   // Meridian and Kestrel use only the ships printed in the Fleet Manual; the others any design the lists may use,
-  // core rules only except the Veyr (Boarding is their identity).
+  // core rules only except the Veyr (Boarding is their identity) and the Aurelians (Advanced tech on every hull).
   const id = process.argv[3], count = +(process.argv[4] || 40), p = pack(id);
   const BOOK = { 'meridian-directorate': ['Sovereign', 'Bastion', 'Warden', 'Lancer', 'Picket'], 'kestrel-free-systems': ['Aerie', 'Talon', 'Harrier', 'Corsair', 'Swift'] };
-  const ds = p.designs.filter(d => usable(d) && (BOOK[id] ? BOOK[id].includes(d.name) : (id === 'veyr-ascendancy' || !B.optionalRules(d).length)));
+  const ds = p.designs.filter(d => usable(d) && (BOOK[id] ? BOOK[id].includes(d.name) : (id === 'veyr-ascendancy' || B.optionalRules(d).every(r => techOK(d, r)))));
   const pts = (d, n) => B.analyse(d, n).pts, isEsc = d => B.analyse(d, 2).escort;
   // DDCAP=4 keeps destroyer squadrons (14 mass or more) to 4 ships, for a possible cap on squadron size
   const maxN = d => (d.mass >= 14 && process.env.DDCAP ? +process.env.DDCAP : 6);

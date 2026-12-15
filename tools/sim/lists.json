@@ -1146,5 +1146,165 @@
    ],
    "total": 1499
   }
+ ],
+ "aurelian-synod": [
+  {
+   "name": "sample",
+   "units": [
+    {
+     "design": "official-solstice",
+     "n": 1
+    },
+    {
+     "design": "official-codex",
+     "n": 1
+    },
+    {
+     "design": "official-folio",
+     "n": 1
+    },
+    {
+     "design": "official-folio",
+     "n": 1
+    },
+    {
+     "design": "official-folio",
+     "n": 1
+    },
+    {
+     "design": "official-facet",
+     "n": 4
+    },
+    {
+     "design": "official-lumen",
+     "n": 2
+    }
+   ],
+   "total": 1494
+  },
+  {
+   "name": "line",
+   "units": [
+    {
+     "design": "official-zenith",
+     "n": 1
+    },
+    {
+     "design": "official-ephemeris",
+     "n": 1
+    },
+    {
+     "design": "official-reliquary",
+     "n": 1
+    },
+    {
+     "design": "official-lantern",
+     "n": 1
+    },
+    {
+     "design": "official-lumen",
+     "n": 3
+    },
+    {
+     "design": "official-quill",
+     "n": 2
+    }
+   ],
+   "total": 1471
+  },
+  {
+   "name": "cruisers",
+   "units": [
+    {
+     "design": "official-codex",
+     "n": 1
+    },
+    {
+     "design": "official-reliquary",
+     "n": 1
+    },
+    {
+     "design": "official-folio",
+     "n": 1
+    },
+    {
+     "design": "official-ephemeris",
+     "n": 1
+    },
+    {
+     "design": "official-ephemeris",
+     "n": 1
+    },
+    {
+     "design": "official-lantern",
+     "n": 1
+    },
+    {
+     "design": "official-facet",
+     "n": 4
+    }
+   ],
+   "total": 1499
+  },
+  {
+   "name": "escorts",
+   "units": [
+    {
+     "design": "official-reliquary",
+     "n": 1
+    },
+    {
+     "design": "official-facet",
+     "n": 4
+    },
+    {
+     "design": "official-glint",
+     "n": 4
+    },
+    {
+     "design": "official-quill",
+     "n": 4
+    },
+    {
+     "design": "official-prism",
+     "n": 5
+    },
+    {
+     "design": "official-lumen",
+     "n": 2
+    }
+   ],
+   "total": 1496
+  },
+  {
+   "name": "carrier",
+   "units": [
+    {
+     "design": "official-index",
+     "n": 1
+    },
+    {
+     "design": "official-reliquary",
+     "n": 1
+    },
+    {
+     "design": "official-corona",
+     "n": 1
+    },
+    {
+     "design": "official-prism",
+     "n": 6
+    },
+    {
+     "design": "official-lumen",
+     "n": 4
+    },
+    {
+     "design": "official-facet",
+     "n": 6
+    }
+   ],
+   "total": 1477
+  }
  ]
 }

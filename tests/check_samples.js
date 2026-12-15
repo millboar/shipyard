@@ -26,6 +26,9 @@ Object.assign(sq, {"Armiger":[174,262,349,436,523],"Baron":[188,282,376,470,564]
 /* Peacekeepers roster (official pack version 1). */
 Object.assign(book, {"Custodian":109,"Arbiter":131,"Guarantor":117,"Moratorium":126,"Attache":93,"Consulate":87,"Samaritan":113,"Embargo":163,"Warrant":150,"Legation":121,"Magistrate":179,"Verdict":183,"Sanction":265,"Delegation":229,"Commissioner":368,"Discretion":359,"Embassy":254,"Mandate":395,"Jurisdiction":518,"Assembly":494,"Charter":730,"Accord":781});
 Object.assign(sq, {"Courier":[73,110,146,183,219],"Caveat":[78,117,156,194,233],"Envoy":[104,156,207,259,311],"Observer":[89,133,177,222,266],"Monitor":[109,163,217,271,326],"Safeguard":[122,182,243,304,365],"Mediator":[133,199,265,332,398],"Inspector":[117,175,233,291,350],"Emissary":[181,271,362,452,542],"Deterrent":[199,299,399,499,598],"Ultimatum":[160,240,320,400,479],"Verifier":[165,248,330,413,495]});
+/* Aurelian Synod roster (official pack version 1: Advanced tech on every hull). */
+Object.assign(book, {"Index":170,"Folio":173,"Reliquary":163,"Cipher":157,"Palimpsest":151,"Corona":140,"Lantern":135,"Threshold":241,"Intercession":220,"Pleiad":218,"Codex":258,"Ephemeris":260,"Solstice":361,"Constellation":296,"Conclave":457,"Occultation":458,"Firmament":358,"Zenith":535,"Equinox":725,"Empyrean":677,"Aeon":952,"Remembrance":1055});
+Object.assign(sq, {"Lumen":[106,159,211,263,316],"Glint":[95,142,190,237,284],"Facet":[126,187,250,313,376],"Mirage":[117,175,234,292,350],"Gnomon":[150,225,300,376,450],"Prism":[139,208,279,348,417],"Lens":[146,217,290,362,435],"Shimmer":[182,272,363,454,545],"Stylus":[258,387,516,645,774],"Parallax":[222,332,443,553,664],"Quill":[219,329,439,548,658],"Astrolabe":[234,351,468,585,701]});
 let bad = 0;
 for (const d of S.designs) {
   if (sq[d.name]) {

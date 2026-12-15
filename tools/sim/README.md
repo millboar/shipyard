@@ -50,6 +50,8 @@ node tools/sim/lists.js score kestrel-free-systems k.txt 6 0 2       # average, 
 
 `DDCAP=4` with `candidates` keeps destroyer squadrons (14 mass and up) to 4 ships, as the 13 December 2026 samples were chosen.
 
+`lists.js build aurelian-synod` rebuilds only the named factions and keeps the rest of `lists.json`. Tech levels are left out of the lists like other optional rules, except for a faction whose every hull shares one tech level (the Aurelian Synod, all Advanced, added 14 December 2026).
+
 With one list per faction, a fleet's average depends mostly on which lopsided matchups it lands in, so tuning
 one sample fleet moves another faction's average. Faction balance is better judged across several lists.
 The builder draws each list from a template (capitals, cruisers, carriers, escort squadrons) with a fixed seed,

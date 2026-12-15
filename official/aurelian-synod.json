@@ -1,0 +1,1819 @@
+{
+ "format": "battlefleet-commander-shipyard",
+ "version": 1,
+ "kind": "pack",
+ "official": true,
+ "id": "aurelian-synod",
+ "pack_version": 1,
+ "order": 14,
+ "name": "Aurelian Synod",
+ "rules_version": "1.7",
+ "description": "We Remember the Stars Before You. The Synod is the oldest civilization in Triangulum: crystalline custodians of knowledge whose warships are powerful but few. Every hull is Advanced (+1) tech, so each Aurelian ship costs more and carries more than a rival of the same size, and a 1500-point fleet is only seven or eight units. Armour stays at 3; shields do the work, with shields 2 on every escort and hardened shields 3 on every cruiser, capital and titan section, and an area shield projector on the Reliquary. Precision lances in floating turrets that turn across three arcs are the main gun on almost every hull, reaching 30 inches; golden cores drive reactor overcharge on the dreadnought and superdreadnought and charged spinal lances on the Occultation and the Remembrance titan. Long-range sensors, recon and EW ships find the target first, and carriers fly fighter-bombers, interceptors and racks of crystal drone swarms. Best at long range; outnumbered in every battle.",
+ "changelog": "New official pack (rules 1.7, 14 December 2026): 34 classes from the Lumen corvette to the Remembrance titan, every hull Advanced (+1) tech.",
+ "fleets": [
+  {
+   "id": "official-fleet-aurelian-synod",
+   "name": "Aurelian Synod, 1500 points",
+   "player": "",
+   "limit": 1500,
+   "morale": false,
+   "units": [
+    {
+     "design": "official-solstice",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-codex",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-folio",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-folio",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-folio",
+     "n": 1,
+     "q": "regular"
+    },
+    {
+     "design": "official-facet",
+     "n": 4,
+     "q": "regular"
+    },
+    {
+     "design": "official-lumen",
+     "n": 2,
+     "q": "regular"
+    }
+   ]
+  }
+ ],
+ "designs": [
+  {
+   "id": "official-lumen",
+   "name": "Lumen",
+   "faction": "Aurelian Synod",
+   "type": "Corvette",
+   "mass": 6,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Corvette. \"A single point of light.\" The smallest hull the Synod grows: a picket with a spinal lance and shields 2, which no other navy fits to a corvette.",
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-glint",
+   "name": "Glint",
+   "faction": "Aurelian Synod",
+   "type": "Torpedo boat",
+   "mass": 6,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Torpedo boat. \"Seen once, and then too late.\" Its torpedoes are coherent light folded into a crystal casing; it fires them from the edge of range and turns away.",
+   "squad": 4,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "torpedo",
+      "af": 4,
+      "spinal": "spinal",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-facet",
+   "name": "Facet",
+   "faction": "Aurelian Synod",
+   "type": "Frigate",
+   "mass": 8,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Frigate. \"One face of the whole.\" The common Aurelian escort: a lance turret that covers three arcs, behind shields 2.",
+   "squad": 3,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-mirage",
+   "name": "Mirage",
+   "faction": "Aurelian Synod",
+   "type": "Stealth frigate",
+   "mass": 8,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Stealth frigate. \"Light, bent.\" Its hull folds light around itself; the Synod uses it to watch, far more often than to strike.",
+   "squad": 2,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 1,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-gnomon",
+   "name": "Gnomon",
+   "faction": "Aurelian Synod",
+   "type": "Patrol frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Patrol frigate. \"The shadow that tells the hour.\" Long-range sensors and a lance turret; Gnomons keep station at the edges of Synod space and note every arrival.",
+   "squad": 2,
+   "hull": {
+    "S": 3,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-prism",
+   "name": "Prism",
+   "faction": "Aurelian Synod",
+   "type": "Escort frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Escort frigate. \"Splits what strikes it.\" Heavy point defence, a flak battery and decoy launchers: it screens the battle line from salvos and strike craft, and carries no gun of its own.",
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 7,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 1,
+      "spinal": "none",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "decoy": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-lens",
+   "name": "Lens",
+   "faction": "Aurelian Synod",
+   "type": "Heavy frigate",
+   "mass": 10,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Heavy frigate. \"Gathers light to a point.\" A heavier lance turret behind hardened shields 2, the escort most often seen in an Aurelian line of battle.",
+   "squad": 3,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-shimmer",
+   "name": "Shimmer",
+   "faction": "Aurelian Synod",
+   "type": "Stealth destroyer",
+   "mass": 14,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Stealth destroyer. \"There, and not.\" A lance destroyer that hides in its own refracted light until it chooses to fire.",
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-stylus",
+   "name": "Stylus",
+   "faction": "Aurelian Synod",
+   "type": "Destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Destroyer. \"It writes the record.\" A heavy three-arc lance turret behind hardened shields 2.",
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-parallax",
+   "name": "Parallax",
+   "faction": "Aurelian Synod",
+   "type": "Heavy destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Heavy destroyer. \"Two sightings, and the distance is known.\" The heaviest Aurelian escort: a denser crystal lattice (armour 4, structure 6) under hardened shields 2 and a lance turret.",
+   "squad": 2,
+   "hull": {
+    "S": 6,
+    "A": 4,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 0,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-quill",
+   "name": "Quill",
+   "faction": "Aurelian Synod",
+   "type": "Missile destroyer",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Missile destroyer. \"Marks the page from afar.\" Seeker crystals that home on their target from 48 inches (smart missiles), for striking before the enemy can close, and a lance turret for when it does.",
+   "squad": 2,
+   "hull": {
+    "S": 5,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "smart",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {},
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-astrolabe",
+   "name": "Astrolabe",
+   "faction": "Aurelian Synod",
+   "type": "Recon ship",
+   "mass": 16,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Recon ship. \"Measures the heavens.\" Long-range and enhanced sensors and a recon flight: it finds the target the battle line will kill from range.",
+   "squad": 2,
+   "hull": {
+    "S": 4,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 5,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "lrs": true,
+     "sensors": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-index",
+   "name": "Index",
+   "faction": "Aurelian Synod",
+   "type": "Patrol cruiser",
+   "mass": 24,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Patrol cruiser. \"Every ship that passes, catalogued.\" Long-range sensors, a three-arc lance turret and hardened shields 3; the Synod's answer to an uninvited visitor.",
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 8,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-folio",
+   "name": "Folio",
+   "faction": "Aurelian Synod",
+   "type": "Light cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Light cruiser. \"One leaf of the archive.\" A single heavy lance turret covering three arcs, behind hardened shields 3, the shields most navies keep for their capitals.",
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 5,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-reliquary",
+   "name": "Reliquary",
+   "faction": "Aurelian Synod",
+   "type": "Escort cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Escort cruiser. \"Keeps what must be kept.\" An area shield projector lifts the shields of every ship within 6 inches, up to 4, and a lance turret keeps the enemy at its distance; it guards the fleet's most precious hulls.",
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "asp": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-cipher",
+   "name": "Cipher",
+   "faction": "Aurelian Synod",
+   "type": "Electronic warfare cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Electronic warfare cruiser. \"Read, but not understood.\" Enhanced and long-range sensors and two EW flights: the Synod sees further than anyone, and lets others see very little.",
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true,
+     "sensors": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-palimpsest",
+   "name": "Palimpsest",
+   "faction": "Aurelian Synod",
+   "type": "Stealth cruiser",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Stealth cruiser. \"Written over, never erased.\" A lance cruiser that runs dark behind refracting crystal; it often watches a battle without firing at all.",
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 2,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 2,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 11,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-corona",
+   "name": "Corona",
+   "faction": "Aurelian Synod",
+   "type": "Escort carrier",
+   "mass": 26,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Escort carrier. \"The light around the sun.\" Two interceptor flights and two racks of crystal drone swarms that ring the fleet against strike craft.",
+   "hull": {
+    "S": 6,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-lantern",
+   "name": "Lantern",
+   "faction": "Aurelian Synod",
+   "type": "Fleet tender",
+   "mass": 30,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Fleet tender. \"Carried for those who come after.\" A replenishment and repair ship: a repair tender and two repair shuttles that regrow damaged crystal in the field. Aurelian ships are few, and the Synod does not leave them behind.",
+   "hull": {
+    "S": 7,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 3,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "repair",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true,
+     "tender": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-threshold",
+   "name": "Threshold",
+   "faction": "Aurelian Synod",
+   "type": "Interdictor",
+   "mass": 36,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Interdictor. \"None pass uninvited.\" An interdiction field and tractor beam: the ship the Synod sends when it has decided that a place is not to be visited.",
+   "hull": {
+    "S": 8,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 5,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "interdictor": true,
+     "tractor": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-intercession",
+   "name": "Intercession",
+   "faction": "Aurelian Synod",
+   "type": "Assault ship",
+   "mass": 36,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Assault ship. \"For your own protection.\" Marines, boarding torpedoes and two assault boats. The Synod boards a ship when it wants something aboard kept safe, or kept quiet.",
+   "hull": {
+    "S": 8,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 7,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     },
+     {
+      "kind": "flight",
+      "role": "assault",
+      "weight": "medium",
+      "marine": true
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 2,
+    "abl": 0,
+    "btorp": 2
+   }
+  },
+  {
+   "id": "official-pleiad",
+   "name": "Pleiad",
+   "faction": "Aurelian Synod",
+   "type": "Light carrier",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Light carrier. \"Seven sisters, and more unseen.\" Fighter-bombers, an interceptor and a recon flight, and two crystal drone swarm racks.",
+   "hull": {
+    "S": 8,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 4,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-codex",
+   "name": "Codex",
+   "faction": "Aurelian Synod",
+   "type": "Heavy cruiser",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Heavy cruiser. \"The bound record.\" The largest single lance turret on any Aurelian cruiser, floating above the hull and turning across three arcs.",
+   "hull": {
+    "S": 9,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 18,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-ephemeris",
+   "name": "Ephemeris",
+   "faction": "Aurelian Synod",
+   "type": "Artillery ship",
+   "mass": 38,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Artillery ship. \"Where every star will be.\" A focusing array that throws a burst of light 60 inches (a siege cannon), aimed by long-range sensors, over a lance turret for closer work.",
+   "hull": {
+    "S": 8,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "siege",
+      "af": 11,
+      "spinal": "spinal",
+      "arcs": []
+     },
+     {
+      "type": "lance",
+      "af": 11,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "lrs": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-solstice",
+   "name": "Solstice",
+   "faction": "Aurelian Synod",
+   "type": "Battlecruiser",
+   "mass": 48,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Battlecruiser. \"The longest day.\" A great lance turret on a cruiser's engines: it holds the range while the enemy tries to close it.",
+   "hull": {
+    "S": 10,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 6,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 24,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-constellation",
+   "name": "Constellation",
+   "faction": "Aurelian Synod",
+   "type": "Strike carrier",
+   "mass": 50,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Strike carrier. \"A pattern drawn in many lights.\" Bombers and fighter-bombers launched by catapult and rearmed aboard, an interceptor and two drone swarm racks.",
+   "hull": {
+    "S": 9,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 4,
+    "fcx": 0,
+    "agile": false,
+    "pd": 5,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 3,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true,
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-conclave",
+   "name": "Conclave",
+   "faction": "Aurelian Synod",
+   "type": "Command ship",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Command ship. \"The Synod, in council.\" A command bridge for the elder who speaks for the fleet, and a great lance turret.",
+   "hull": {
+    "S": 12,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 25,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "bridge": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-occultation",
+   "name": "Occultation",
+   "faction": "Aurelian Synod",
+   "type": "Stealth battleship",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Stealth battleship. \"A star, hidden behind another.\" A battleship that runs dark until its charged spinal lance fires.",
+   "hull": {
+    "S": 12,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 40,
+      "spinal": "charged",
+      "arcs": []
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "stealth": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-firmament",
+   "name": "Firmament",
+   "faction": "Aurelian Synod",
+   "type": "Fleet carrier",
+   "mass": 60,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Fleet carrier. \"The whole sky, carried.\" Fighter-bombers, interceptors and an EW flight with launch catapults, and three racks of crystal drone swarms.",
+   "hull": {
+    "S": 11,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 4,
+    "weapons": [
+     {
+      "type": "beam",
+      "af": 11,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true,
+     "catapults": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-zenith",
+   "name": "Zenith",
+   "faction": "Aurelian Synod",
+   "type": "Battleship",
+   "mass": 70,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Battleship. \"The highest point.\" The greatest single lance turret in the line, turning across three arcs above a golden core, with a fire-direction centre so the escorts around it fire as one.",
+   "hull": {
+    "S": 14,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 8,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 35,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "fdc": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-equinox",
+   "name": "Equinox",
+   "faction": "Aurelian Synod",
+   "type": "Dreadnought",
+   "mass": 92,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Dreadnought. \"Day and night in balance.\" Two lance turrets, one above and one below the hull, each covering three arcs; its golden core can be driven past safe limits (reactor overcharge) to fire the greater turret at half again its strength.",
+   "hull": {
+    "S": 19,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 3,
+    "fcx": 0,
+    "agile": false,
+    "pd": 10,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 35,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 10,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "overcharge": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-empyrean",
+   "name": "Empyrean",
+   "faction": "Aurelian Synod",
+   "type": "Super carrier",
+   "mass": 116,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Super carrier. \"The highest heaven.\" A floating lattice of launch rings: bombers, fighter-bombers, interceptors, recon, EW and decoy flights, and four drone swarm racks.",
+   "hull": {
+    "S": 22,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 2,
+    "fcx": 0,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "flak",
+      "af": 2,
+      "spinal": "none",
+      "arcs": []
+     },
+     {
+      "type": "beam",
+      "af": 21,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "bomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "fbomber",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "interceptor",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "recon",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "ew",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "decoy",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     },
+     {
+      "kind": "flight",
+      "role": "swarm",
+      "weight": "medium",
+      "marine": false
+     }
+    ],
+    "sys": {
+     "hardened": true,
+     "catapults": true,
+     "rearm": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-aeon",
+   "name": "Aeon",
+   "faction": "Aurelian Synod",
+   "type": "Superdreadnought",
+   "mass": 120,
+   "sectioned": false,
+   "tech": 1,
+   "notes": "Superdreadnought. \"Older than your oldest record.\" Older than any human colony in Triangulum, and still in service: two vast three-arc lance turrets, the greater driven by an overcharged core, with extra fire control and a command bridge.",
+   "hull": {
+    "S": 24,
+    "A": 3,
+    "prow": false,
+    "Sh": 3,
+    "E": 2,
+    "fcx": 1,
+    "agile": false,
+    "pd": 12,
+    "weapons": [
+     {
+      "type": "lance",
+      "af": 37,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     },
+     {
+      "type": "lance",
+      "af": 13,
+      "spinal": "none",
+      "arcs": [
+       "fore",
+       "port",
+       "stbd"
+      ]
+     }
+    ],
+    "craft": [],
+    "sys": {
+     "hardened": true,
+     "bridge": true,
+     "overcharge": true
+    },
+    "marines": 0,
+    "abl": 0,
+    "btorp": 0
+   }
+  },
+  {
+   "id": "official-remembrance",
+   "name": "Remembrance",
+   "faction": "Aurelian Synod",
+   "type": "Titan",
+   "mass": 152,
+   "sectioned": true,
+   "tech": 1,
+   "notes": "Titan. \"We remember the stars before you.\" A floating cathedral of crystal around a golden core, older than the Synod's own archives can date. Hardened shields 3 on every section, a charged spinal lance and a lance battery in the fore section, lance broadsides, and a command bridge in the stern.",
+   "sections": {
+    "fore": {
+     "S": 10,
+     "A": 3,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 32,
+       "spinal": "charged",
+       "arcs": []
+      },
+      {
+       "type": "lance",
+       "af": 8,
+       "spinal": "none",
+       "arcs": [
+        "fore"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "port": {
+     "S": 10,
+     "A": 3,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 41,
+       "spinal": "none",
+       "arcs": [
+        "port"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "stbd": {
+     "S": 10,
+     "A": 3,
+     "prow": false,
+     "Sh": 3,
+     "E": 0,
+     "fcx": 0,
+     "agile": false,
+     "pd": 6,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 41,
+       "spinal": "none",
+       "arcs": [
+        "stbd"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    },
+    "aft": {
+     "S": 6,
+     "A": 3,
+     "prow": false,
+     "Sh": 3,
+     "E": 2,
+     "fcx": 0,
+     "agile": false,
+     "pd": 4,
+     "weapons": [
+      {
+       "type": "lance",
+       "af": 9,
+       "spinal": "none",
+       "arcs": [
+        "aft"
+       ]
+      }
+     ],
+     "craft": [],
+     "sys": {
+      "hardened": true,
+      "bridge": true
+     },
+     "marines": 0,
+     "abl": 0,
+     "btorp": 0
+    }
+   }
+  }
+ ],
+ "ps": 10
+}
